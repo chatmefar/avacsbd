@@ -700,8 +700,8 @@ function renderUsers(members){
     const ic = document.createElement("span"); ic.innerHTML = iconHtml(mb) + " "; row.appendChild(ic);
     const nm = document.createElement("span");
     nm.style.cssText = `color:${mb.color || "#1663c7"};font-weight:700;cursor:pointer;text-decoration:underline dotted`;
-    nm.textContent = mb.u; nm.title = "See profile";
-    nm.onclick = () => showProfile(mb);
+    nm.textContent = mb.u; nm.title = "Options";
+    nm.onclick = () => { if (mb.u === me.username) showProfile(mb); else openChatMenu(mb.u); };
     row.appendChild(nm);
     if (mb.u !== me.username){
       const b = document.createElement("button"); b.className = "mini-btn blue"; b.textContent = "✉️ Private";
