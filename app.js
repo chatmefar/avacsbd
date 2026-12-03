@@ -400,10 +400,8 @@ function rmmActivate(act){
   else if (act === "filter"){ $("dlgSearchRow").hidden = false; setTimeout(() => $("dlgSearchIn").focus(), 60); }
   else if (act === "info"){
     if (!sel) return toast("Select a room first");
-    get(ref(db, "avacsbd/members/" + sel.id)).then(s2 => {
-      const n = s2.exists() ? Object.keys(s2.val()).length : 0;
-      openList("ℹ️ Info about room", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(sel.name)}</b><br>Topic: ${esc(sel.topic || "—")}<br>Owner: ${esc(sel.owner || "BD Live Chat")}<br>Online now: 👥 ${n}<br>Room ID: ${sel.serial}</div>`);
-    }).catch(() => {});
+    $("roomsModal").hidden = true;
+    showRoomInfo(sel);
   }
 }
 
@@ -412,16 +410,67 @@ let menuUser = null;
 function openChatMenu(u){ menuUser = u; $("chatMenuModal").hidden = false; }
 $("cmClose").onclick = () => { $("chatMenuModal").hidden = true; };
 $("cmInfo").onclick = () => { $("chatMenuModal").hidden = true; if (menuUser) showProfile({ u: menuUser }); };
-$("cmRoom").onclick = async () => {
+let riRoom = null, riMoreOpen = false;
+async function showRoomInfo(room){
+  if (room.serial === undefined) assignSerials();
+  riRoom = room; riMoreOpen = false;
+  const [memS, metaS, votesS, statsS, chatS] = await Promise.all([
+    get(ref(db, "avacsbd/members/" + room.id)).catch(() => null),
+    get(ref(db, "avacsbd/roommeta/" + room.id)).catch(() => null),
+    get(ref(db, "avacsbd/roomvotes/" + room.id)).catch(() => null),
+    get(ref(db, "avacsbd/roomstats/" + room.id)).catch(() => null),
+    get(ref(db, "avacsbd/chat/" + room.id)).catch(() => null)
+  ]);
+  const members = (memS && memS.val()) || {};
+  let male = 0, female = 0;
+  Object.values(members).forEach(m => { const g = (m.gender || "").toLowerCase(); if (g === "male") male++; else if (g === "female") female++; });
+  const meta = (metaS && metaS.val()) || {};
+  const votes = (votesS && votesS.val()) || {};
+  const myVote = !!votes[keyOf(me.username)];
+  const totalMsgs = (statsS && statsS.val() && statsS.val().total) || 0;
+  const todayMsgs = (chatS && chatS.val()) ? Object.keys(chatS.val()).length : 0;
+  const online = Object.keys(members).length;
+  const created = meta.created ? fmtSeen(meta.created) : (DEFAULT_ROOMS.some(r => r.id === room.id) ? "3/Dec/2026" : "—");
+  const lang = meta.lang || (room.id === "bangladesh" ? "Bangla" : "Any");
+  const owner = room.owner || "Faruk Hosen";
+  const row = (k, v) => `<tr><td class="cp-k">${k}</td><td class="cp-v">${v}</td></tr>`;
+  let html = `<table class="cp-table"><tbody>`
+    + row("Name", esc(room.name))
+    + row("Room ID", room.serial)
+    + row("Type", "Common")
+    + row("Rating", Object.keys(votes).length + " votes")
+    + row("Male/Female now", male + "/" + female)
+    + row("Language", esc(lang))
+    + row("Creator", esc(owner))
+    + row("Owner", esc(owner))
+    + row("Date of creation", created)
+    + row("Messages", totalMsgs)
+    + `</tbody></table>`;
+  html += `<div id="riExtra" hidden><table class="cp-table"><tbody>`
+    + row("Topic", esc(room.topic || "—"))
+    + row("Online now", "👥 " + online)
+    + row("Messages today", todayMsgs)
+    + `</tbody></table></div>`;
+  $("riBody").innerHTML = html;
+  $("riVote").textContent = myVote ? "Voted ✔" : "Vote!";
+  $("riMore").textContent = "More";
+  $("roomInfoModal").hidden = false;
+}
+$("riClose").onclick = () => { $("roomInfoModal").hidden = true; };
+$("riMore").onclick = () => { riMoreOpen = !riMoreOpen; $("riExtra").hidden = !riMoreOpen; $("riMore").textContent = riMoreOpen ? "Less" : "More"; };
+$("riVote").onclick = async () => {
+  if (!riRoom) return;
+  const myKey = keyOf(me.username);
+  const s2 = await get(ref(db, "avacsbd/roomvotes/" + riRoom.id + "/" + myKey)).catch(() => null);
+  if (s2 && s2.exists()){ await remove(ref(db, "avacsbd/roomvotes/" + riRoom.id + "/" + myKey)); toast("Vote removed"); }
+  else { await set(ref(db, "avacsbd/roomvotes/" + riRoom.id + "/" + myKey), { u: me.username, t: Date.now() }); toast("⭐ Thanks for your vote!"); }
+  showRoomInfo(riRoom);
+};
+$("cmRoom").onclick = () => {
   $("chatMenuModal").hidden = true;
   if (!chatMode || chatMode.type !== "room") return toast("Open a room first");
   const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id };
-  if (room.serial === undefined) assignSerials();
-  const s2 = await get(ref(db, "avacsbd/members/" + room.id)).catch(() => null);
-  const n = s2 && s2.val() ? Object.keys(s2.val()).length : 0;
-  const mc = await get(ref(db, "avacsbd/chat/" + room.id)).catch(() => null);
-  const mcount = mc && mc.val() ? Object.keys(mc.val()).length : 0;
-  openList("🏠 About room", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(room.name)}</b><br>Topic: ${esc(room.topic || "—")}<br>Owner: ${esc(room.owner || "BD Live Chat")}<br>Online now: 👥 ${n}<br>Messages today: 💬 ${mcount}<br>Room ID: ${room.serial}</div>`);
+  showRoomInfo(room);
 };
 $("cmHistory").onclick = () => { $("chatMenuModal").hidden = true; if (menuUser) openPM(menuUser); };
 $("cmPM").onclick = () => { $("chatMenuModal").hidden = true; if (!menuUser) return; $("qpTo").textContent = menuUser; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); };
@@ -543,7 +592,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -746,6 +795,7 @@ $("btnRoomCreate").onclick = async () => {
   const r = await api({ action: "createroom", user: me.username, token, name, topic: $("newRoomTopic").value.trim() }).catch(() => null);
   if (!r || !r.ok) return toast(r ? r.error : "Server problem");
   $("roomModal").hidden = true;
+  set(ref(db, "avacsbd/roommeta/" + r.room.id), { lang: $("newRoomLang").value, created: Date.now() });
   customRooms.push(r.room); assignSerials(); renderRooms();
   openRoom(r.room);
   toast("Room created! 🎉");
@@ -954,6 +1004,7 @@ async function send(){
   update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
   if (chatMode.type === "room"){
     push(ref(db, "avacsbd/chat/" + chatMode.id), m);
+    update(ref(db, "avacsbd/roomstats/" + chatMode.id), { total: increment(1) });
   } else {
     push(ref(db, "avacsbd/pm/" + chatMode.id), m);
     const otherKey = keyOf(chatMode.other);

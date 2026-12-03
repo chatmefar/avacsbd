@@ -167,6 +167,8 @@
     <input id="newRoomName" maxlength="30" placeholder="e.g. Dhaka Adda">
     <label class="fld-label">Topic (optional)</label>
     <input id="newRoomTopic" maxlength="60" placeholder="What is this room about?">
+    <label class="fld-label">Language</label>
+    <select id="newRoomLang"><option>Any</option><option>Bangla</option><option>English</option><option>Hindi</option><option>Arabic</option></select>
     <div class="modal-btns">
       <button id="btnRoomCancel" class="mini-btn">Cancel</button>
       <button id="btnRoomCreate" class="mini-btn blue">Create</button>
@@ -273,7 +275,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=54"></script>
+<script type="module" src="app.js?v=55"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -347,6 +349,14 @@
       <div class="comm-item" data-act="info">ℹ️ Info about room</div>
     </div>
     <div class="set-btns"><button id="rmmOk" class="set-btn">OK</button></div>
+  </div>
+</div>
+
+<div id="roomInfoModal" class="modal" hidden>
+  <div class="modal-card cp-card">
+    <div class="cp-title"><span>ℹ️ About room</span><button id="riClose" class="users-close">✕</button></div>
+    <div id="riBody"></div>
+    <div class="set-btns"><button id="riMore" class="set-btn">More</button><button id="riVote" class="set-btn">Vote!</button></div>
   </div>
 </div>
 </body>
