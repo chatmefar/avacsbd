@@ -176,6 +176,16 @@ function playRoomSound(){
     a.play().catch(() => {});
   } catch (e) {}
 }
+// Unlock audio on the first tap anywhere (browsers block sound before any touch)
+window.addEventListener("pointerdown", () => {
+  [notifyAlert, playRoomSound].forEach(fn => {
+    try {
+      const a = fn.audio || (fn.audio = new Audio(fn === notifyAlert ? "pm-sound.wav" : "room-sound.wav"));
+      a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {});
+    } catch (e) {}
+  });
+}, { once: true });
+let chatLive = false;
 
 // ---------- Main menu (classic AVACS first screen) ----------
 let pendingSession = null;
@@ -206,12 +216,13 @@ $("aboutOk").onclick = () => $("aboutModal").hidden = true;
 $("exitBack").onclick = () => { $("exitScreen").hidden = true; show("menu"); };
 show("menu");
 
-// restore session (stays behind the Main menu until Connect/Settings)
+// restore session: returning (already logged-in) users go straight in — no menu.
+// Only new / logged-out users see the Main menu first.
 (async () => {
   const saved = JSON.parse(localStorage.getItem("avacsbd_session") || "null");
   if (saved && BACKEND.indexOf("http") === 0){
     const r = await api({ action: "checksession", user: saved.username, token: saved.token }).catch(() => null);
-    if (r && r.ok) pendingSession = { profile: r.profile, token: saved.token };
+    if (r && r.ok) startSession(r.profile, saved.token);
   }
 })();
 
@@ -341,7 +352,7 @@ function addMsg(m){
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
   box.appendChild(d);
-  if (chatMode && chatMode.type === "room" && !own && m.t && Date.now() - m.t < 8000) playRoomSound();
+  if (chatMode && chatMode.type === "room" && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
 let chatPushed = false;
@@ -377,7 +388,9 @@ function openRoom(room){
     applyRoomBg();
     if (!$("roomSettingsModal").hidden) renderRoomSettings();
   }));
+  chatLive = false;
   listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
+  get(ref(db, "avacsbd/chat/" + room.id)).then(() => { chatLive = true; }).catch(() => { chatLive = true; });
   pushChatState();
   sysMsg("You joined " + room.name + " 👋");
 }
@@ -437,7 +450,9 @@ function openPM(otherName){
   $("roomCount").textContent = "1";
   $("messages").innerHTML = "";
   show("chat");
+  chatLive = false;
   listen(onChildAdded(ref(db, "avacsbd/pm/" + pk), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
+  get(ref(db, "avacsbd/pm/" + pk)).then(() => { chatLive = true; }).catch(() => { chatLive = true; });
   pushChatState();
   set(ref(db, "avacsbd/inbox/" + keyOf(me.username) + "/" + keyOf(otherName) + "/unread"), 0);
   sysMsg("Private chat with " + otherName + " 🔒");
