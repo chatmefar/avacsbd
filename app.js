@@ -291,7 +291,7 @@ const layerObs = new MutationObserver((muts) => {
     const el = m.target, id = el.id;
     const i = layerStack.findIndex(l => l.id === id);
     if (el.hidden){ if (i >= 0) layerStack.splice(i, 1); }
-    else if (i < 0) layerStack.push({ id, el });
+    else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
 ["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup"].forEach(id => {
@@ -301,6 +301,7 @@ let lastLayerClose = 0;
 function layerTap(e){
   const top = layerStack[layerStack.length - 1];
   if (!top) return;
+  if (Date.now() - (top.t || 0) < 400) return; // just opened by this same tap — do not close it
   const el = top.el;
   const box = (el.classList.contains("modal") || el.classList.contains("smodal")) ? el.firstElementChild : el;
   if (box && box.contains(e.target)) return;
