@@ -229,3 +229,7 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .cb-g { font-weight: 900; font-size: 19px; }
 .g-m { color: #1663c7; }
 .g-f { color: #e75480; }
+
+/* Profile action buttons: 3 equal buttons, equal gaps */
+.prof-btns { display: flex; gap: 8px; }
+.prof-btns .mini-btn { flex: 1; text-align: center; padding: 8px 2px; font-size: 14.5px; }
