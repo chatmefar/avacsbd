@@ -312,6 +312,7 @@ async function openRoomsDlg(){
   modRooms = {};
   if (rsS && rsS.val()) Object.entries(rsS.val()).forEach(([rid, rs]) => { if (rs && rs.admins && rs.admins[myKey]) modRooms[rid] = true; });
   if (isSuper()) [...DEFAULT_ROOMS, ...customRooms].forEach(r => { modRooms[r.id] = true; });
+  await fetchRoomMsgCounts();
   dlgSelRoom = (chatMode && chatMode.type === "room") ? chatMode.id : null;
   dlgFindOpen = false; dlgPage = 1; dlgSearch = ""; $("dlgSearchIn").value = ""; $("dlgSearchRow").hidden = true;
   renderRoomsDlg();
@@ -320,7 +321,7 @@ async function openRoomsDlg(){
 function dlgRoomRow(room){
   const here = chatMode && chatMode.type === "room" && chatMode.id === room.id;
   const row = document.createElement("div"); row.className = "rrow" + (dlgSelRoom === room.id ? " sel" : "");
-  row.innerHTML = `<span class="rrow-name">${esc(room.name)}${here ? ' <span class="cb-status">✔ here</span>' : ""} <span class="rrow-id">ID: ${room.serial}</span></span><span class="rrow-count" id="rdc-${room.id}">…</span>`;
+  row.innerHTML = `<span class="rrow-name">${esc(room.name)}${here ? ' <span class="cb-status">✔ here</span>' : ""} <span class="rrow-id">ID: ${room.serial} · 💬 ${roomMsgCount[room.id] || 0}</span></span><span class="rrow-count" id="rdc-${room.id}">…</span>`;
   row.onclick = () => { if (dlgSelRoom === room.id) enterDlgRoom(room); else { dlgSelRoom = room.id; renderRoomsDlg(); } };
   get(ref(db, "avacsbd/members/" + room.id)).then(s2 => { const el = $("rdc-" + room.id); if (el) el.textContent = "👥 " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
   return row;
@@ -348,6 +349,7 @@ function renderRoomsDlg(){
   else if (dlgFilter === "private") list = [];
   else list = all;
   if (dlgSearch){ const q = dlgSearch.toLowerCase(); list = list.filter(r => r.name.toLowerCase().includes(q) || String(r.serial) === q || r.id.toLowerCase().includes(q)); }
+  list = [...list].sort(byMsgCount);
   const pages = Math.max(1, Math.ceil(list.length / DLG_PAGE_SIZE));
   if (dlgPage > pages) dlgPage = pages;
   $("rmTitle").textContent = DLG_TITLES[dlgFilter] + ", page " + dlgPage;
@@ -686,6 +688,15 @@ function renderProfile(){
 $("btnProfile").onclick = () => { const b = $("profileBox"); b.hidden = !b.hidden; if (!b.hidden){ profileEditing = false; renderProfile(); } };
 
 // ---------- Rooms ----------
+let roomMsgCount = {};
+async function fetchRoomMsgCounts(){
+  const all = [...DEFAULT_ROOMS, ...customRooms];
+  const counts = {};
+  await Promise.all(all.map(async r => { const s = await get(ref(db, "avacsbd/chat/" + r.id)).catch(() => null); counts[r.id] = s && s.val() ? Object.keys(s.val()).length : 0; }));
+  roomMsgCount = counts;
+  return counts;
+}
+const byMsgCount = (x, y) => (roomMsgCount[y.id] || 0) - (roomMsgCount[x.id] || 0);
 function assignSerials(){
   DEFAULT_ROOMS.forEach((r, i) => { r.serial = i + 1; });
   customRooms.forEach((r, i) => { r.serial = /^\d+$/.test(r.id) ? parseInt(r.id, 10) : DEFAULT_ROOMS.length + i + 1; });
@@ -699,8 +710,13 @@ async function loadRooms(){
 const roomCountWatched = {};
 function renderRooms(){
   const list = $("roomList"); list.innerHTML = "";
+  fetchRoomMsgCounts().then(() => {
+    const rows = [...list.children];
+    rows.sort((x, y) => (roomMsgCount[y.dataset.rid] || 0) - (roomMsgCount[x.dataset.rid] || 0));
+    rows.forEach(r => { list.appendChild(r); const el = r.querySelector(".room-topic"); if (el && !el.dataset.done){ el.dataset.done = 1; el.textContent += " · 💬 " + (roomMsgCount[r.dataset.rid] || 0); } });
+  });
   [...DEFAULT_ROOMS, ...customRooms].forEach(room => {
-    const row = document.createElement("div"); row.className = "room-row";
+    const row = document.createElement("div"); row.className = "room-row"; row.dataset.rid = room.id;
     row.innerHTML = `<div><div class="room-name">${esc(room.name)}</div><div class="room-topic">${esc(room.topic || "")} · ID: ${room.serial}</div></div><div class="room-count" id="rc-${room.id}">…</div>`;
     row.onclick = () => openRoom(room);
     list.appendChild(row);
