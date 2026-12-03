@@ -311,8 +311,24 @@ function openList(title, html){ $("listTitle").textContent = title; $("listBody"
 $("listOk").onclick = () => { $("listModal").hidden = true; };
 $("listClose").onclick = () => { $("listModal").hidden = true; };
 function commAction(act){
-  if (act === "contacts") goHomeTo(() => { const b = $("contactsBox"); if (b){ b.hidden = false; b.scrollIntoView({ behavior: "smooth" }); } });
-  else if (act === "incoming") goHomeTo(() => { const b = $("pmInboxBox"); if (b && !b.hidden) b.scrollIntoView({ behavior: "smooth" }); else toast("No incoming messages yet"); });
+  if (act === "contacts"){
+    openList("📖 Contacts book", "<div class='rs-note'>Loading…</div>");
+    get(ref(db, "avacsbd/contacts/" + keyOf(me.username))).then(s => {
+      if (!s.exists()){ openList("📖 Contacts book", "<div class='rs-note'>You have not added any contacts yet.<br>Open a user's profile and tap ➕ Contact to add.</div>"); return; }
+      const rows = Object.values(s.val()).sort((x, y) => (x.u || "").localeCompare(y.u || ""));
+      openList("📖 Contacts book", rows.map(r => `<div class="list-row" data-u="${esc(r.u)}"><b>👤 ${esc(r.u)}</b><span>✉️ Chat</span></div>`).join(""));
+      $("listBody").querySelectorAll(".list-row").forEach(el => el.onclick = () => { $("listModal").hidden = true; openPM(el.dataset.u); });
+    }).catch(() => openList("📖 Contacts book", "<div class='rs-note'>Could not load.</div>"));
+  }
+  else if (act === "incoming"){
+    openList("📥 Incoming messages", "<div class='rs-note'>Loading…</div>");
+    get(ref(db, "avacsbd/inbox/" + keyOf(me.username))).then(s => {
+      if (!s.exists()){ openList("📥 Incoming messages", "<div class='rs-note'>No incoming messages yet.</div>"); return; }
+      const rows = Object.values(s.val()).sort((x, y) => (y.t || 0) - (x.t || 0));
+      openList("📥 Incoming messages", rows.map(r => `<div class="list-row" data-u="${esc(r.u)}"><b>${esc(r.u)}${r.unread ? ` <span class="pm-badge">${r.unread}</span>` : ""}</b><span>${esc(r.last || "")}</span></div>`).join(""));
+      $("listBody").querySelectorAll(".list-row").forEach(el => el.onclick = () => { $("listModal").hidden = true; openPM(el.dataset.u); });
+    }).catch(() => openList("📥 Incoming messages", "<div class='rs-note'>Could not load.</div>"));
+  }
   else if (act === "outgoing"){
     openList("📤 Outgoing messages", "<div class='rs-note'>Loading…</div>");
     get(ref(db, "avacsbd/outbox/" + keyOf(me.username))).then(s => {
