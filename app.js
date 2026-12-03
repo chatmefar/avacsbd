@@ -292,10 +292,28 @@ show("menu");
 })();
 
 // ---------- News banner ----------
+// News design tags from the News app: [b] [i] [u] [color=#hex] [glow=#hex] [line=#hex]
+function formatNews(t){
+  let s = String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  s = s.replace(/\[b\]([\s\S]*?)\[\/b\]/gi, "<b>$1</b>")
+       .replace(/\[i\]([\s\S]*?)\[\/i\]/gi, "<i>$1</i>")
+       .replace(/\[u\]([\s\S]*?)\[\/u\]/gi, "<u>$1</u>")
+       .replace(/\[color=(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/color\]/gi, '<span style="color:$1">$2</span>')
+       .replace(/\[glow=(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/glow\]/gi, '<span style="text-shadow:0 0 6px $1, 0 0 14px $1">$2</span>')
+       .replace(/\[line=(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/line\]/gi, '<span style="text-decoration:underline;text-decoration-color:$1;text-underline-offset:3px">$2</span>');
+  return s;
+}
 async function loadNews(){
   if (BACKEND.indexOf("http") !== 0) return;
   const r = await api({ action: "news" }).catch(() => null);
-  if (r && r.ok && r.news){ $("newsText").textContent = r.news; $("newsBanner").hidden = false; }
+  if (r && r.ok && r.news){
+    let txt = r.news, secs = 18;
+    const sm = txt.match(/\[speed=(\d+)\]/);
+    if (sm){ secs = Math.min(60, Math.max(4, +sm[1])); txt = txt.replace(/\[speed=\d+\]/g, ""); }
+    $("newsText").innerHTML = formatNews(txt);
+    $("newsText").style.animationDuration = secs + "s";
+    $("newsBanner").hidden = false;
+  }
   else $("newsBanner").hidden = true;
 }
 loadNews();
