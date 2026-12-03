@@ -18,6 +18,7 @@ const DEFAULT_ROOMS = [
   { id: "fun", name: "😂 Fun Zone", topic: "Jokes and fun" }
 ];
 
+let justRegistered = false;
 let me = null;            // {username, color, gender, country, about}
 let token = null;
 let selColor = COLORS[0], selGender = "Male";
@@ -76,6 +77,7 @@ $("btnRegister").onclick = async () => {
   const r = await api({ action: "register", user, pass, color: selColor, gender: selGender, country: $("regCountry").value.trim(), about: $("regAbout").value.trim(), icon, pin, email }).catch(() => null);
   if (!r){ setBusy(btn, false); return toast("Server problem — try again"); }
   if (!r.ok){ setBusy(btn, false); return toast(r.error); }
+  justRegistered = true;
   startSession(r.profile, r.token);
   toast("Account created — welcome, " + r.profile.username + "! 🎉");
 };
@@ -111,7 +113,8 @@ async function startSession(profile, tok){
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
-  if (place && place.type === "room" && place.id && place.name) openRoom({ id: place.id, name: place.name, topic: place.topic || "" });
+  if (justRegistered){ justRegistered = false; openRoom(homeRoom); }
+  else if (place && place.type === "room" && place.id && place.name) openRoom({ id: place.id, name: place.name, topic: place.topic || "" });
   else if (place && place.type === "home") { /* he left at home — keep him at home */ }
   else openRoom(homeRoom);
 }
