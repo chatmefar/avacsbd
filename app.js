@@ -409,9 +409,52 @@ function rmmActivate(act){
 
 // ---------- Chat menu + quick private message (classic AVACS) ----------
 let menuUser = null;
-function openChatMenu(u){ menuUser = u; $("chatMenuModal").hidden = false; }
+const CM_ITEMS = [
+  ["pm", "✉️ Private message"],
+  ["history", "💬 Private messages history"],
+  ["photo", "🖼️ View photo"],
+  ["albums", "📷 Photoalbums"],
+  ["info", "ℹ️ Information"],
+  ["rating", "⭐ Rating"],
+  ["status", "💭 Status"],
+  ["contact", "📖 Add to Contacts book"],
+  ["room", "🏠 About room"],
+  ["link", "🔗 Link to chat"],
+  ["tochat", "📝 Message to chat"]
+];
+let cmSel = 0;
+function openChatMenu(u){
+  menuUser = u; cmSel = 0;
+  const list = $("cmList"); list.innerHTML = "";
+  CM_ITEMS.forEach(([act, label], i) => {
+    const d = document.createElement("div");
+    d.className = "comm-item" + (i === cmSel ? " sel" : "");
+    d.textContent = label;
+    d.onclick = () => { if (cmSel === i) cmActivate(); else { cmSel = i; [...list.children].forEach((c, j) => c.classList.toggle("sel", j === cmSel)); } };
+    list.appendChild(d);
+  });
+  $("chatMenuModal").hidden = false;
+}
 $("cmClose").onclick = () => { $("chatMenuModal").hidden = true; };
-$("cmInfo").onclick = () => { $("chatMenuModal").hidden = true; if (menuUser) showProfile({ u: menuUser }); };
+$("cmApply").onclick = () => cmActivate();
+$("cmWho").onclick = () => { $("chatMenuModal").hidden = true; $("usersPanel").hidden = false; };
+async function cmProfileOf(u){ const sn = await get(ref(db, "avacsbd/profiles/" + keyOf(u))).catch(() => null); return (sn && sn.val()) || {}; }
+async function cmActivate(){
+  if (!menuUser) return;
+  const act = CM_ITEMS[cmSel][0]; const u = menuUser;
+  $("chatMenuModal").hidden = true;
+  if (act === "pm"){ $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
+  else if (act === "history") openPM(u);
+  else if (act === "info") showProfile({ u });
+  else if (act === "contact") addContact(u);
+  else if (act === "room"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
+  else if (act === "photo"){ const p = await cmProfileOf(u); openList("🖼️ Photo of " + u, p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>` : `<div class="list-empty">No photo uploaded yet.</div>`); }
+  else if (act === "albums"){ const p = await cmProfileOf(u); openList("📷 Photoalbums", p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="width:120px;height:120px;object-fit:cover;border-radius:8px" alt="photo"><div class="rs-note">1 photo</div></div>` : `<div class="list-empty">The photo album is empty.</div>`); }
+  else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
+  else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${esc(p.about || "No status written.")}</div>`); }
+  else if (act === "link"){ const room = (chatMode && chatMode.type === "room") ? ([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}) : {}; if (room.id && room.serial === undefined) assignSerials(); openList("🔗 Link to chat", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Room: <b>${esc(room.name || "—")}</b> (ID: ${room.serial != null ? room.serial : "—"})<br>Link: https://chatmefar.github.io/avacsbd/start.html</div>`); }
+  else if (act === "tochat"){ const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
+}
 let riRoom = null, riMoreOpen = false;
 async function showRoomInfo(room){
   if (room.serial === undefined) assignSerials();
@@ -469,14 +512,6 @@ $("riVote").onclick = async () => {
   else { await set(ref(db, "avacsbd/roomvotes/" + riRoom.id + "/" + myKey), { u: me.username, t: Date.now() }); toast("⭐ Thanks for your vote!"); }
   showRoomInfo(riRoom);
 };
-$("cmRoom").onclick = () => {
-  $("chatMenuModal").hidden = true;
-  if (!chatMode || chatMode.type !== "room") return toast("Open a room first");
-  const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id };
-  showRoomInfo(room);
-};
-$("cmHistory").onclick = () => { $("chatMenuModal").hidden = true; if (menuUser) openPM(menuUser); };
-$("cmPM").onclick = () => { $("chatMenuModal").hidden = true; if (!menuUser) return; $("qpTo").textContent = menuUser; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); };
 $("qpClose").onclick = () => { $("quickPmModal").hidden = true; };
 $("qpCancel").onclick = () => { $("quickPmModal").hidden = true; };
 $("sentOk").onclick = () => { $("sentModal").hidden = true; };

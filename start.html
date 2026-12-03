@@ -276,7 +276,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=59"></script>
+<script type="module" src="app.js?v=60"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -304,12 +304,8 @@
 <div id="chatMenuModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
     <div class="settings-title"><span>Chat menu</span><button id="cmClose" class="set-x">✕</button></div>
-    <div class="comm-list">
-      <div class="comm-item" id="cmPM">✉️ Private message</div>
-      <div class="comm-item" id="cmHistory">💬 Private messages history</div>
-      <div class="comm-item" id="cmInfo">ℹ️ Information</div>
-      <div class="comm-item" id="cmRoom">🏠 About room</div>
-    </div>
+    <div class="comm-list" id="cmList"></div>
+    <div class="set-btns"><button id="cmApply" class="set-btn">Apply</button><button id="cmWho" class="set-btn">Who in room</button></div>
   </div>
 </div>
 <div id="quickPmModal" class="smodal" hidden>
