@@ -336,7 +336,6 @@ function profCardHTML(info){
   const txt = (v) => esc(v || "—");
   let h = `<table class="cp-table"><tbody>`;
   h += row("Nick", `<b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b>`);
-  if (isOwn) h += row("Password", "********");
   h += row("Photo", info.photo ? `<img class="cp-photo" src="${info.photo}" alt="photo">` : "Not available");
   h += row("Photoalbums", "0");
   h += row("Gender", txt(info.gender));
@@ -349,10 +348,8 @@ function profCardHTML(info){
   h += row("Friends count", String(info.friends != null ? info.friends : 0));
   h += row("Family status", txt(info.fam));
   h += row("Brothers/Sisters", (info.sib === "" || info.sib == null) ? "—" : String(info.sib));
-  h += row("E-mail", isOwn ? txt(me.email || "Not set") : "Hidden");
   h += row("User ID", info.id ? String(info.id) : "—");
   h += `</tbody></table>`;
-  if (isOwn) h += `<div class="cp-change"><button id="cpChange" type="button">Change</button></div>`;
   return h;
 }
 let profileEditing = false, editColor = "";
