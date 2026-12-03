@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVACSBD — Live Chat Rooms</title>
+<meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
+<link rel="stylesheet" href="style.css?v=28">
+</head>
+<body>
+
+<div class="top-stack">
+<header class="topbar">
+  <div class="logo">💬 AVACS<span>BD</span></div>
+  <div class="online-pill"><span class="dot"></span><span id="onlineCount">…</span>&nbsp;online</div>
+</header>
+
+<!-- ===== News banner (like AVACS) ===== -->
+<div id="newsBanner" class="news-banner" hidden><span class="news-tag">📰 NEWS</span><div class="news-scroll"><span id="newsText"></span></div></div>
+</div>
+
+<!-- ===== MAIN MENU (classic AVACS first screen) ===== -->
+<main id="view-menu" class="view menu-view">
+  <div class="avacs-welcome"><span class="hi">Hi !</span> <span data-i18n="welcome">Get connected, acquainted and communicated in AVACSBD Live Chat free and secure from anywhere</span></div>
+  <div class="menu-dialog">
+    <div class="menu-title" data-i18n="mainmenu">Main menu</div>
+    <div class="menu-items">
+      <button class="menu-item sel" data-act="connect" data-i18n="connect">Connect</button>
+      <button class="menu-item" data-act="settings" data-i18n="settings">Settings</button>
+      <button class="menu-item" data-act="about" data-i18n="about">About</button>
+      <button class="menu-item" data-act="exit" data-i18n="exit">Exit</button>
+    </div>
+    <div class="menu-btns">
+      <button id="menuOk" class="menu-btn" data-i18n="ok">Ok</button>
+      <button id="menuExit" class="menu-btn" data-i18n="exit">Exit</button>
+    </div>
+  </div>
+</main>
+
+<!-- ===== LOGIN / REGISTER VIEW ===== -->
+<main id="view-login" class="view" hidden>
+  <div class="welcome-card">
+    <div class="welcome-title" data-i18n="wtitle">Welcome to AVACSBD 👋</div>
+    <p class="welcome-sub" data-i18n="wsub">Chat rooms, private messages and friends — just like the real AVACS. Your account and profile stay saved; chat messages clear every night at 12.</p>
+    <div class="tab-row">
+      <button id="tabLogin" class="tab-btn sel" data-i18n="login">🔑 Login</button>
+      <button id="tabRegister" class="tab-btn" data-i18n="register">📝 Register</button>
+    </div>
+
+    <div id="formLogin">
+      <label class="fld-label" data-i18n="username">Username</label>
+      <input id="loginUser" maxlength="20" placeholder="Your username" autocomplete="username">
+      <label class="fld-label" data-i18n="password">Password</label>
+      <input id="loginPass" type="password" maxlength="64" placeholder="Your password" autocomplete="current-password">
+      <button id="btnLogin" class="big-btn" data-i18n="login2">🚀 Login</button>
+      <button id="btnForgot" class="link-btn" type="button" data-i18n="forgot">Forgot password?</button>
+      <div id="forgotBox" hidden>
+        <label class="fld-label">Username</label>
+        <input id="fgUser" maxlength="20" placeholder="Your username" autocomplete="off">
+        <label class="fld-label">Recovery PIN</label>
+        <input id="fgPin" inputmode="numeric" maxlength="6" placeholder="4-6 digit PIN" autocomplete="off">
+        <label class="fld-label">…or Gmail code</label>
+        <div class="pin-row" style="margin-top:0">
+          <input id="fgCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="off">
+          <button id="btnSendCode" class="mini-btn blue" type="button">📧 Send code</button>
+        </div>
+        <label class="fld-label">New password</label>
+        <input id="fgPass" type="password" maxlength="64" placeholder="New password (min 6)" autocomplete="new-password">
+        <button id="btnResetPass" class="big-btn">🔑 Reset password</button>
+        <p class="rs-note">Use your recovery PIN, or get a code on the Gmail you saved at registration / in your profile. Neither set? Ask the admin (Faruk8) for help.</p>
+      </div>
+    </div>
+
+    <div id="formRegister" hidden>
+      <label class="fld-label" data-i18n="chooseuser">Choose a username</label>
+      <input id="regUser" maxlength="20" placeholder="e.g. FarukBD" autocomplete="off">
+      <label class="fld-label" data-i18n="choosepass">Choose a password (min 6 characters)</label>
+      <input id="regPass" type="password" maxlength="64" placeholder="Password" autocomplete="new-password">
+      <label class="fld-label" data-i18n="nickcolor">Nickname colour</label>
+      <div class="color-row" id="colorRow"></div>
+      <label class="fld-label" data-i18n="iam">I am</label>
+      <div class="gender-row">
+        <button class="gbtn sel" data-g="Male" data-i18n="male">👨 Male</button>
+        <button class="gbtn" data-g="Female" data-i18n="female">👩 Female</button>
+        <button class="gbtn" data-g="Secret" data-i18n="secret">🤫 Secret</button>
+      </div>
+      <label class="fld-label" data-i18n="country">Country</label>
+      <input id="regCountry" maxlength="30" placeholder="e.g. Bangladesh" autocomplete="off">
+      <label class="fld-label" data-i18n="gmailid">Gmail ID (for password recovery)</label>
+      <input id="regEmail" type="email" maxlength="60" placeholder="yourname@gmail.com" autocomplete="email">
+      <label class="fld-label" data-i18n="aboutme">About me (optional)</label>
+      <input id="regAbout" maxlength="80" placeholder="One line about you" autocomplete="off">
+      <label class="fld-label" data-i18n="emoji">Emoji beside your name</label>
+      <div class="emoji-row">
+        <input id="regIcon" class="emoji-input" maxlength="4" placeholder="😊" autocomplete="off">
+        <span class="emoji-chips">
+          <button type="button" class="echip">😊</button><button type="button" class="echip">😎</button><button type="button" class="echip">⭐</button><button type="button" class="echip">🌹</button><button type="button" class="echip">💎</button><button type="button" class="echip">🔥</button><button type="button" class="echip">🎵</button><button type="button" class="echip">🦋</button>
+        </span>
+      </div>
+      <label class="fld-label" data-i18n="recpin">Recovery PIN (optional — for password reset)</label>
+      <input id="regPin" inputmode="numeric" maxlength="6" placeholder="4-6 digits, remember it!" autocomplete="off">
+      <button id="btnRegister" class="big-btn" data-i18n="createacc">✅ Create my account</button>
+    </div>
+    <p class="age-note">By entering you confirm you are 18+ and agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+    <p class="owner-line">👑 Website Owner: <strong>Faruk Hosen</strong></p>
+  </div>
+</main>
+
+<!-- ===== ROOMS VIEW ===== -->
+<main id="view-rooms" class="view" hidden>
+  <div class="rooms-head">
+    <div class="me-chip">👤 <b id="meNick"></b></div>
+    <div>
+      <button id="btnProfile" class="mini-btn" data-i18n="profile">⚙️ Profile</button>
+      <button id="btnCreateRoom" class="mini-btn blue" data-i18n="room">➕ Room</button>
+      <button id="btnLogout" class="mini-btn" data-i18n="logout">Logout</button>
+    </div>
+  </div>
+  <div id="profileBox" class="profile-box" hidden></div>
+  <div id="pmInboxBox" class="pm-inbox" hidden>
+    <div class="pm-inbox-title" data-i18n="pms">✉️ Private messages</div>
+    <div id="pmInboxList"></div>
+  </div>
+  <div id="contactsBox" class="contacts-box" hidden>
+    <div class="pm-inbox-title" style="color:#1663c7" data-i18n="contacts">📇 My contacts</div>
+    <div id="contactsList"></div>
+  </div>
+  <h3 class="section-title" data-i18n="chatrooms">🏠 Chat Rooms</h3>
+  <div id="roomList" class="room-list"></div>
+  <p class="owner-line">👑 Website Owner: <strong>Faruk Hosen</strong></p>
+</main>
+
+<!-- ===== CHAT VIEW (room or private) ===== -->
+<main id="view-chat" class="view chat-view" hidden>
+  <div class="icon-bar">
+    <button id="btnBack" class="icobtn" title="Back">⬅️</button>
+    <button id="tbRooms" class="icobtn" title="Chat rooms">🚪</button>
+    <button id="tbContacts" class="icobtn" title="Contacts">📇</button>
+    <button id="tbProfile" class="icobtn" title="My profile">⚙️</button>
+    <div class="icon-bar-title" id="chatTitle">Room</div>
+    <button id="btnUsers" class="icobtn" title="Online in this room">👥 <span id="roomCount">0</span></button>
+  </div>
+  <div id="usersPanel" class="users-panel" hidden></div>
+  <div id="messages" class="messages"></div>
+  <div id="typingLine" class="typing-line"></div>
+  <div class="input-bar">
+    <input id="msgInput" maxlength="500" placeholder="Type a message…" autocomplete="off" data-i18n-ph="typemsg">
+    <button id="btnSend" class="send-btn" data-i18n="send">Send ➤</button>
+  </div>
+</main>
+
+<!-- ===== Create room modal ===== -->
+<div id="roomModal" class="modal" hidden>
+  <div class="modal-card">
+    <h3>➕ Create your room</h3>
+    <label class="fld-label">Room name</label>
+    <input id="newRoomName" maxlength="30" placeholder="e.g. Dhaka Adda">
+    <label class="fld-label">Topic (optional)</label>
+    <input id="newRoomTopic" maxlength="60" placeholder="What is this room about?">
+    <div class="modal-btns">
+      <button id="btnRoomCancel" class="mini-btn">Cancel</button>
+      <button id="btnRoomCreate" class="mini-btn blue">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== User profile modal ===== -->
+<div id="profileModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="users-head"><span>👤 User profile</span><button id="profClose" class="users-close">✕</button></div>
+    <div id="profBody"></div>
+    <div class="modal-btns">
+      <button id="profAdd" class="mini-btn">➕ Contact</button>
+      <button id="profMsg" class="mini-btn blue">✉️ Private</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Room settings ===== -->
+<div id="roomSettingsModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="users-head"><span>⚙️ Room Settings</span><button id="rsClose" class="users-close">✕</button></div>
+    <div id="rsBody"></div>
+  </div>
+</div>
+<input type="file" id="rsFile" accept="image/*" hidden>
+
+<!-- ===== New private message popup ===== -->
+<div id="pmPopup" class="pm-popup" hidden>
+  <div class="pm-popup-head"><span id="pmPopupFrom"></span><button id="pmPopupClose" class="users-close">✕</button></div>
+  <div id="pmPopupText" class="pm-popup-text"></div>
+  <div class="pm-popup-btns">
+    <button id="pmPopupProfile" class="mini-btn">👤 View Profile</button>
+    <button id="pmPopupReply" class="mini-btn blue">↩️ Reply</button>
+  </div>
+</div>
+
+<!-- ===== Connect / Registration dialog (classic AVACS) ===== -->
+<div id="connectModal" class="smodal" hidden>
+  <div class="reg-dialog">
+    <div class="settings-title"><span>Registration</span><button id="regClose" class="set-x">✕</button></div>
+    <label class="reg-label sel" id="lblNick" for="regNick">Your nick</label>
+    <input id="regNick" class="reg-input" maxlength="20" autocomplete="username">
+    <label class="reg-label" id="lblPass" for="regPass2">Password</label>
+    <input id="regPass2" class="reg-input" type="password" maxlength="64" autocomplete="current-password">
+    <div class="reg-btns">
+      <button id="regChange" class="menu-btn">Change</button>
+      <button id="regForgot" class="menu-btn">Forgot</button>
+      <button id="regEnter" class="menu-btn">Enter</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== New user? confirm (classic AVACS) ===== -->
+<div id="newUserModal" class="smodal" hidden>
+  <div class="reg-dialog newuser-dialog">
+    <div class="settings-title"><span>New user?</span><button id="nuClose" class="set-x">✕</button></div>
+    <p class="newuser-text" id="nuText">Nick '' is unknown. Are you new here?</p>
+    <div class="reg-btns">
+      <button id="nuYes" class="menu-btn">Yes</button>
+      <button id="nuNo" class="menu-btn">No</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Settings (classic AVACS) ===== -->
+<div id="settingsModal" class="smodal" hidden>
+  <div class="settings-dialog">
+    <div class="settings-title"><span>Settings</span><button id="setClose" class="set-x">✕</button></div>
+    <div class="set-rows">
+      <div class="set-row sel" data-key="sound"><span class="set-label">Sound</span><span class="set-value" id="setVal-sound">On</span></div>
+      <div class="set-row" data-key="vibration"><span class="set-label">Vibration</span><span class="set-value" id="setVal-vibration">On</span></div>
+      <div class="set-row" data-key="fontsize"><span class="set-label">Font, size</span><span class="set-value" id="setVal-fontsize">Medium</span></div>
+      <div class="set-row" data-key="fontface"><span class="set-label">Font, face</span><span class="set-value" id="setVal-fontface">System</span></div>
+      <div class="set-row" data-key="arabic"><span class="set-label">Arabic rotation</span><span class="set-value" id="setVal-arabic">On</span></div>
+      <div class="set-row" data-key="language"><span class="set-label">Language</span><span class="set-value" id="setVal-language">English</span></div>
+    </div>
+    <div class="set-btns"><button id="setChange" class="menu-btn">Change</button><button id="setOk" class="menu-btn">Ok</button></div>
+  </div>
+</div>
+
+<!-- ===== About ===== -->
+<div id="aboutModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="users-head"><span>About AVACSBD</span><button id="aboutClose" class="users-close">✕</button></div>
+    <p class="about-text">AVACSBD Live Chat — free chat rooms, private messages and friends, just like the classic AVACS. Get connected, acquainted and communicated free and secure from anywhere.</p>
+    <p class="owner-line">👑 Website Owner: <strong>Faruk Hosen</strong></p>
+    <div class="modal-btns"><button id="aboutOk" class="mini-btn blue">Ok</button></div>
+  </div>
+</div>
+
+<!-- ===== Exit screen ===== -->
+<div id="exitScreen" class="exit-screen" hidden>
+  <div class="exit-card">
+    <div class="exit-title">👋 Goodbye!</div>
+    <p>You have exited AVACSBD. Thanks for visiting — come back soon!</p>
+    <button id="exitBack" class="big-btn">⬅ Back to Main menu</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="firebase-config.js"></script>
+<script src="backend-url.js"></script>
+<script type="module" src="app.js?v=28"></script>
+</body>
+</html>

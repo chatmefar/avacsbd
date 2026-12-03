@@ -148,7 +148,7 @@ function doGet(e) {
       out = { ok: true, news: ntext };
     }
     else if (action === "setnews") {
-      if (p.pass !== "242500") out = { ok: false, error: "Wrong admin password" };
+      if (p.pass !== "Faruk9911") out = { ok: false, error: "Wrong admin password" };
       else {
         var ssh2 = sheet_("Settings");
         var srows2 = ssh2.getDataRange().getValues();
