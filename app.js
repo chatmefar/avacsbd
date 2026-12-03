@@ -286,6 +286,34 @@ show("menu");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
 // Only new / logged-out users see the Main menu first.
+// ---------- Chat menu + quick private message (classic AVACS) ----------
+let menuUser = null;
+function openChatMenu(u){ menuUser = u; $("chatMenuModal").hidden = false; }
+$("cmClose").onclick = () => { $("chatMenuModal").hidden = true; };
+$("cmInfo").onclick = () => { $("chatMenuModal").hidden = true; if (menuUser) showProfile({ u: menuUser }); };
+$("cmHistory").onclick = () => { $("chatMenuModal").hidden = true; if (menuUser) openPM(menuUser); };
+$("cmPM").onclick = () => { $("chatMenuModal").hidden = true; if (!menuUser) return; $("qpTo").textContent = menuUser; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); };
+$("qpClose").onclick = () => { $("quickPmModal").hidden = true; };
+$("qpCancel").onclick = () => { $("quickPmModal").hidden = true; };
+$("sentOk").onclick = () => { $("sentModal").hidden = true; };
+$("sentClose").onclick = () => { $("sentModal").hidden = true; };
+$("qpSend").onclick = async () => {
+  const text = $("qpText").value.trim(); if (!text || !menuUser) return;
+  const other = menuUser;
+  const blocked = await get(ref(db, "avacsbd/ignores/" + keyOf(other) + "/" + keyOf(me.username))).catch(() => null);
+  if (blocked && blocked.exists()){ toast("🚫 You cannot send private messages to " + other); return; }
+  const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
+  push(ref(db, "avacsbd/pm/" + pairKey(me.username, other)), m);
+  const otherKey = keyOf(other);
+  set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username)), { u: me.username, last: text.slice(0, 60), t: Date.now() });
+  set(ref(db, "avacsbd/outbox/" + keyOf(me.username) + "/" + otherKey), { u: other, last: text.slice(0, 60), t: Date.now() });
+  get(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread")).then(s2 => set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread"), (s2.val() || 0) + 1));
+  update(ref(db, "avacsbd/stats/" + keyOf(me.username)), { u: me.username, pm: increment(1) });
+  $("quickPmModal").hidden = true;
+  $("sentBody").innerHTML = `Message to " <b>${esc(other)}</b> "<br>successfully sent`;
+  $("sentModal").hidden = false;
+};
+
 // ---------- Contacts book (classic) ----------
 let cbSel = 0, cbRows = [];
 function fmtSeen(t){ if (!t) return "—"; const d = new Date(t); const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; return d.getDate() + "/" + M[d.getMonth()] + "/" + d.getFullYear(); }
@@ -383,7 +411,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -607,7 +635,7 @@ function addMsg(m){
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   d.innerHTML = `${iconHtml(m)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
-  d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
+  d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openChatMenu(m.u); };
   box.appendChild(d);
   if (chatMode && chatMode.type === "room" && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }

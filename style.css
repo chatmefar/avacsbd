@@ -233,3 +233,9 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 /* Profile action buttons: 3 equal buttons, equal gaps */
 .prof-btns { display: flex; gap: 8px; }
 .prof-btns .mini-btn { flex: 1; text-align: center; padding: 8px 2px; font-size: 14.5px; }
+
+/* Quick private message + sent confirmation (classic AVACS) */
+.qp-body { padding: 12px 14px; }
+.qp-body textarea { width: 100%; box-sizing: border-box; font-size: 16px; padding: 9px; border: 1.5px solid #aeb9c4; border-radius: 6px; margin-top: 8px; font-family: inherit; }
+.sent-dialog { width: min(420px, 94vw); }
+.sent-body { padding: 18px 14px; text-align: center; font-size: 17.5px; }

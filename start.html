@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 
@@ -271,7 +271,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=43"></script>
+<script type="module" src="app.js?v=44"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -293,6 +293,34 @@
     <div class="settings-title"><span>📖 Contacts book</span><button id="cbClose" class="set-x">✕</button></div>
     <div id="cbList" class="comm-list"></div>
     <div class="set-btns"><button id="cbInfo" class="set-btn">Info</button></div>
+  </div>
+</div>
+
+<div id="chatMenuModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>Chat menu</span><button id="cmClose" class="set-x">✕</button></div>
+    <div class="comm-list">
+      <div class="comm-item" id="cmPM">✉️ Private message</div>
+      <div class="comm-item" id="cmHistory">💬 Private messages history</div>
+      <div class="comm-item" id="cmInfo">ℹ️ Information</div>
+    </div>
+  </div>
+</div>
+<div id="quickPmModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>✉️ Private message</span><button id="qpClose" class="set-x">✕</button></div>
+    <div class="qp-body">
+      <div class="rs-note">To: <b id="qpTo"></b></div>
+      <textarea id="qpText" rows="3" maxlength="500" placeholder="Type your message…"></textarea>
+    </div>
+    <div class="set-btns"><button id="qpCancel" class="set-btn">Cancel</button><button id="qpSend" class="set-btn">Send</button></div>
+  </div>
+</div>
+<div id="sentModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog sent-dialog">
+    <div class="settings-title"><span>Message sent</span><button id="sentClose" class="set-x">✕</button></div>
+    <div class="sent-body" id="sentBody">Message successfully sent</div>
+    <div class="set-btns"><button id="sentOk" class="set-btn">OK</button></div>
   </div>
 </div>
 </body>
