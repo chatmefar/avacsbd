@@ -292,17 +292,36 @@ function send(){
 }
 
 // ---------- Inbox + contacts ----------
+const seenInbox = {}; let inboxReady = false;
+let popupFrom = null, popupTimer = null;
+function maybePopup(v){
+  if (chatMode && chatMode.type === "pm" && chatMode.other === v.u) return;
+  popupFrom = v.u;
+  $("pmPopupFrom").innerHTML = `✉️ New message from <span style="color:#1663c7">${esc(v.u)}</span>`;
+  $("pmPopupText").textContent = v.last || "";
+  $("pmPopup").hidden = false;
+  clearTimeout(popupTimer);
+  popupTimer = setTimeout(() => { $("pmPopup").hidden = true; }, 9000);
+}
+$("pmPopupClose").onclick = () => { $("pmPopup").hidden = true; };
+$("pmPopupReply").onclick = () => { $("pmPopup").hidden = true; if (popupFrom) openPM(popupFrom); };
+$("pmPopupProfile").onclick = () => { $("pmPopup").hidden = true; if (popupFrom) showProfile({ u: popupFrom }); };
+
 function loadInbox(){
   onValue(ref(db, "avacsbd/inbox/" + keyOf(me.username)), (s) => {
     const box = $("pmInboxBox"), list = $("pmInboxList");
-    if (!s.exists()){ box.hidden = true; return; }
+    if (!s.exists()){ box.hidden = true; inboxReady = true; return; }
     box.hidden = false; list.innerHTML = "";
     Object.entries(s.val()).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).forEach(([k, v]) => {
+      const prev = seenInbox[k];
+      seenInbox[k] = v.t || 0;
+      if (inboxReady && prev !== undefined && (v.t || 0) > prev) maybePopup(v);
       const row = document.createElement("div"); row.className = "pm-row";
       row.innerHTML = `<span><b>${esc(v.u)}</b> — ${esc(v.last || "")}</span>` + (v.unread ? `<span class="pm-badge">${v.unread}</span>` : "");
       row.onclick = () => openPM(v.u);
       list.appendChild(row);
     });
+    inboxReady = true;
   });
 }
 function addContact(name){

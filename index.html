@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AVACSBD — Live Chat Rooms</title>
 <meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -126,10 +126,20 @@
   </div>
 </div>
 
+<!-- ===== New private message popup ===== -->
+<div id="pmPopup" class="pm-popup" hidden>
+  <div class="pm-popup-head"><span id="pmPopupFrom"></span><button id="pmPopupClose" class="users-close">✕</button></div>
+  <div id="pmPopupText" class="pm-popup-text"></div>
+  <div class="pm-popup-btns">
+    <button id="pmPopupProfile" class="mini-btn">👤 View Profile</button>
+    <button id="pmPopupReply" class="mini-btn blue">↩️ Reply</button>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>
