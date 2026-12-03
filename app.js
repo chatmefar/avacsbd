@@ -167,13 +167,15 @@ function todayStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.ge
 function freshMsg(s){ const m = s.val(); if (!m) return null; if (m.t && m.t < todayStart()){ remove(s.ref); return null; } return m; }
 function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("messages").appendChild(d); $("messages").scrollTop = $("messages").scrollHeight; }
 function addMsg(m){
+  const box = $("messages");
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
+  const own = me && m.u === me.username;
   const d = document.createElement("div"); d.className = "msg";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   d.innerHTML = `<span class="nick" style="color:${m.color || "#1663c7"}">${esc(m.u)}</span>: ${esc(m.text)}<span class="time">${time}</span>`;
   d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
-  $("messages").appendChild(d);
-  const box = $("messages"); box.scrollTop = box.scrollHeight;
-  requestAnimationFrame(() => { d.scrollIntoView({ behavior: "smooth", block: "end" }); box.scrollTop = box.scrollHeight; });
+  box.appendChild(d);
+  if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
 function openRoom(room){
   leaveChat();
@@ -235,11 +237,13 @@ function leaveChat(){
 $("btnBack").onclick = () => { leaveChat(); show("rooms"); };
 
 $("btnSend").onclick = send;
+$("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
 function send(){
   const text = $("msgInput").value.trim();
   if (!text || !chatMode) return;
   $("msgInput").value = "";
+  $("msgInput").focus();
   const m = { u: me.username, color: me.color, text, t: Date.now() };
   if (chatMode.type === "room"){
     push(ref(db, "avacsbd/chat/" + chatMode.id), m);
