@@ -245,3 +245,10 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .qp-btns .set-btn { flex: 1; padding: 11px 0; font-size: 16px; font-weight: 700; border-radius: 8px; border: 1.5px solid #9fb3c8; background: #eef3f8; color: #23405e; cursor: pointer; }
 .qp-btns #qpSend, .qp-btns #sentOk { background: linear-gradient(180deg, #2f7fe0, #1663c7); border-color: #0f4c9c; color: #fff; box-shadow: 0 2px 6px rgba(22,99,199,.35); }
 .qp-btns .set-btn:active { transform: translateY(1px); }
+
+/* Professional buttons everywhere (dialog footers + mini buttons) */
+.set-btn { padding: 10px 22px; font-size: 15.5px; font-weight: 700; border-radius: 8px; border: 1.5px solid #9fb3c8; background: linear-gradient(180deg, #ffffff, #e8eff6); color: #23405e; cursor: pointer; box-shadow: 0 1px 3px rgba(20,50,90,.18); }
+.set-btn:active { transform: translateY(1px); }
+.mini-btn { padding: 8px 14px; font-size: 14px; font-weight: 600; border-radius: 8px; border: 1.5px solid #9fb3c8; background: linear-gradient(180deg, #ffffff, #e8eff6); color: #23405e; cursor: pointer; box-shadow: 0 1px 3px rgba(20,50,90,.15); }
+.mini-btn.blue { background: linear-gradient(180deg, #2f7fe0, #1663c7); border-color: #0f4c9c; color: #fff; font-weight: 700; box-shadow: 0 2px 6px rgba(22,99,199,.35); }
+.mini-btn:active { transform: translateY(1px); }
