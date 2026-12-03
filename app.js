@@ -286,6 +286,16 @@ show("menu");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
 // Only new / logged-out users see the Main menu first.
+// ---------- Pull-down icon bar (classic AVACS: appears at the top, auto-hides in 3s) ----------
+let barTimer = null;
+function showBar(){ const w = $("barWrap"); if (!w) return; w.classList.add("show"); clearTimeout(barTimer); barTimer = setTimeout(() => w.classList.remove("show"), 3000); }
+$("barWrap").addEventListener("pointerdown", showBar);
+const msgBoxEl = $("messages");
+let pullY = null;
+msgBoxEl.addEventListener("touchstart", e => { pullY = e.touches[0].clientY; }, { passive: true });
+msgBoxEl.addEventListener("touchmove", e => { if (pullY === null) return; if (msgBoxEl.scrollTop <= 2 && e.touches[0].clientY - pullY > 28){ showBar(); pullY = null; } }, { passive: true });
+msgBoxEl.addEventListener("wheel", e => { if (msgBoxEl.scrollTop <= 2 && e.deltaY < 0) showBar(); }, { passive: true });
+
 // ---------- Chat menu + quick private message (classic AVACS) ----------
 let menuUser = null;
 function openChatMenu(u){ menuUser = u; $("chatMenuModal").hidden = false; }
@@ -658,6 +668,7 @@ function openRoom(room){
   leaveChat();
   localStorage.setItem("avacsbd_place", JSON.stringify({ type: "room", id: room.id, name: room.name, topic: room.topic || "" }));
   chatMode = { type: "room", id: room.id, name: room.name };
+  setTimeout(showBar, 350);
   $("chatTitle").textContent = room.name;
   $("messages").innerHTML = "";
   show("chat");
@@ -748,6 +759,7 @@ function openPM(otherName){
   leaveChat();
   const pk = pairKey(me.username, otherName);
   chatMode = { type: "pm", id: pk, name: "✉️ " + otherName, other: otherName };
+  setTimeout(showBar, 350);
   $("chatTitle").textContent = "✉️ Private: " + otherName;
   $("roomCount").textContent = "1";
   $("messages").innerHTML = "";

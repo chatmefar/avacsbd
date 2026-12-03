@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 
@@ -132,6 +132,7 @@
 
 <!-- ===== CHAT VIEW (room or private) ===== -->
 <main id="view-chat" class="view chat-view" hidden>
+  <div id="barWrap" class="bar-wrap">
   <div class="classic-bar">
     <button id="tbPeople" class="cicon" data-tip="People" title="People">👥</button>
     <button id="tbRooms" class="cicon" data-tip="Rooms" title="Rooms">🚪</button>
@@ -143,6 +144,7 @@
     <button id="tbHelp" class="cicon" data-tip="Help" title="Help">❓</button>
   </div>
   <div id="iconTip" class="icon-tip" hidden>Profile</div>
+  </div>
   <div class="icon-bar">
     <button id="btnBack" class="icobtn" title="Back">⬅</button>
     <div class="icon-bar-title" id="chatTitle">Room</div>
@@ -271,7 +273,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=47"></script>
+<script type="module" src="app.js?v=48"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

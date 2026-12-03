@@ -258,3 +258,8 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 #cbInfo { min-width: 150px; }
 .mini-btn { padding: 9px 15px; background: linear-gradient(180deg, #ffffff, #d7e5f2); border-color: #8aa5c0; box-shadow: 0 2px 5px rgba(20,50,90,.22), inset 0 1px 0 #fff; }
 .mini-btn.blue { background: linear-gradient(180deg, #3f8bf0, #1663c7); box-shadow: 0 2px 7px rgba(22,99,199,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+
+/* Pull-down icon bar: hidden overlay, slides in at the top, auto-hides */
+.bar-wrap { position: absolute; top: 6px; left: 10px; right: 10px; z-index: 46; transform: translateY(-130%); transition: transform .28s ease; }
+.bar-wrap.show { transform: translateY(0); }
+.bar-wrap .classic-bar { margin-bottom: 4px; box-shadow: 0 4px 14px rgba(20,40,70,.25); }
