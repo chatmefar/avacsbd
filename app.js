@@ -412,6 +412,17 @@ let menuUser = null;
 function openChatMenu(u){ menuUser = u; $("chatMenuModal").hidden = false; }
 $("cmClose").onclick = () => { $("chatMenuModal").hidden = true; };
 $("cmInfo").onclick = () => { $("chatMenuModal").hidden = true; if (menuUser) showProfile({ u: menuUser }); };
+$("cmRoom").onclick = async () => {
+  $("chatMenuModal").hidden = true;
+  if (!chatMode || chatMode.type !== "room") return toast("Open a room first");
+  const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id };
+  if (room.serial === undefined) assignSerials();
+  const s2 = await get(ref(db, "avacsbd/members/" + room.id)).catch(() => null);
+  const n = s2 && s2.val() ? Object.keys(s2.val()).length : 0;
+  const mc = await get(ref(db, "avacsbd/chat/" + room.id)).catch(() => null);
+  const mcount = mc && mc.val() ? Object.keys(mc.val()).length : 0;
+  openList("🏠 About room", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(room.name)}</b><br>Topic: ${esc(room.topic || "—")}<br>Owner: ${esc(room.owner || "BD Live Chat")}<br>Online now: 👥 ${n}<br>Messages today: 💬 ${mcount}<br>Room ID: ${room.serial}</div>`);
+};
 $("cmHistory").onclick = () => { $("chatMenuModal").hidden = true; if (menuUser) openPM(menuUser); };
 $("cmPM").onclick = () => { $("chatMenuModal").hidden = true; if (!menuUser) return; $("qpTo").textContent = menuUser; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); };
 $("qpClose").onclick = () => { $("quickPmModal").hidden = true; };
