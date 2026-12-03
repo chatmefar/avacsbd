@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVACSBD — Live Chat Rooms</title>
+<meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">💬 AVACS<span>BD</span></div>
+  <div class="online-pill"><span class="dot"></span><span id="onlineCount">…</span>&nbsp;online</div>
+</header>
+
+<!-- ===== News banner (like AVACS) ===== -->
+<div id="newsBanner" class="news-banner" hidden><span class="news-tag">📰 NEWS</span><div class="news-scroll"><span id="newsText"></span></div></div>
+
+<!-- ===== LOGIN / REGISTER VIEW ===== -->
+<main id="view-login" class="view">
+  <div class="welcome-card">
+    <div class="welcome-title">Welcome to AVACSBD 👋</div>
+    <p class="welcome-sub">Chat rooms, private messages and friends — just like the real AVACS. Your account, profile and messages stay saved.</p>
+    <div class="tab-row">
+      <button id="tabLogin" class="tab-btn sel">🔑 Login</button>
+      <button id="tabRegister" class="tab-btn">📝 Register</button>
+    </div>
+
+    <div id="formLogin">
+      <label class="fld-label">Username</label>
+      <input id="loginUser" maxlength="20" placeholder="Your username" autocomplete="username">
+      <label class="fld-label">Password</label>
+      <input id="loginPass" type="password" maxlength="64" placeholder="Your password" autocomplete="current-password">
+      <button id="btnLogin" class="big-btn">🚀 Login</button>
+    </div>
+
+    <div id="formRegister" hidden>
+      <label class="fld-label">Choose a username</label>
+      <input id="regUser" maxlength="20" placeholder="e.g. FarukBD" autocomplete="off">
+      <label class="fld-label">Choose a password (min 6 characters)</label>
+      <input id="regPass" type="password" maxlength="64" placeholder="Password" autocomplete="new-password">
+      <label class="fld-label">Nickname colour</label>
+      <div class="color-row" id="colorRow"></div>
+      <label class="fld-label">I am</label>
+      <div class="gender-row">
+        <button class="gbtn sel" data-g="Male">👨 Male</button>
+        <button class="gbtn" data-g="Female">👩 Female</button>
+        <button class="gbtn" data-g="Secret">🤫 Secret</button>
+      </div>
+      <label class="fld-label">Country</label>
+      <input id="regCountry" maxlength="30" placeholder="e.g. Bangladesh" autocomplete="off">
+      <label class="fld-label">About me (optional)</label>
+      <input id="regAbout" maxlength="80" placeholder="One line about you" autocomplete="off">
+      <button id="btnRegister" class="big-btn">✅ Create my account</button>
+    </div>
+    <p class="age-note">By entering you confirm you are 18+ and agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+  </div>
+</main>
+
+<!-- ===== ROOMS VIEW ===== -->
+<main id="view-rooms" class="view" hidden>
+  <div class="rooms-head">
+    <div class="me-chip">👤 <b id="meNick"></b></div>
+    <div>
+      <button id="btnProfile" class="mini-btn">⚙️ Profile</button>
+      <button id="btnCreateRoom" class="mini-btn blue">➕ Room</button>
+      <button id="btnLogout" class="mini-btn">Logout</button>
+    </div>
+  </div>
+  <div id="profileBox" class="profile-box" hidden></div>
+  <div id="pmInboxBox" class="pm-inbox" hidden>
+    <div class="pm-inbox-title">✉️ Private messages</div>
+    <div id="pmInboxList"></div>
+  </div>
+  <div id="contactsBox" class="contacts-box" hidden>
+    <div class="pm-inbox-title" style="color:#1663c7">📇 My contacts</div>
+    <div id="contactsList"></div>
+  </div>
+  <h3 class="section-title">🏠 Chat Rooms</h3>
+  <div id="roomList" class="room-list"></div>
+</main>
+
+<!-- ===== CHAT VIEW (room or private) ===== -->
+<main id="view-chat" class="view chat-view" hidden>
+  <div class="chat-head">
+    <button id="btnBack" class="mini-btn">⬅ Rooms</button>
+    <div class="chat-title" id="chatTitle">Room</div>
+    <button id="btnUsers" class="mini-btn blue">👥 <span id="roomCount">0</span></button>
+  </div>
+  <div id="usersPanel" class="users-panel" hidden></div>
+  <div id="messages" class="messages"></div>
+  <div id="typingLine" class="typing-line"></div>
+  <div class="input-bar">
+    <input id="msgInput" maxlength="500" placeholder="Type a message…" autocomplete="off">
+    <button id="btnSend" class="send-btn">Send ➤</button>
+  </div>
+</main>
+
+<!-- ===== Create room modal ===== -->
+<div id="roomModal" class="modal" hidden>
+  <div class="modal-card">
+    <h3>➕ Create your room</h3>
+    <label class="fld-label">Room name</label>
+    <input id="newRoomName" maxlength="30" placeholder="e.g. Dhaka Adda">
+    <label class="fld-label">Topic (optional)</label>
+    <input id="newRoomTopic" maxlength="60" placeholder="What is this room about?">
+    <div class="modal-btns">
+      <button id="btnRoomCancel" class="mini-btn">Cancel</button>
+      <button id="btnRoomCreate" class="mini-btn blue">Create</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="firebase-config.js"></script>
+<script src="backend-url.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
