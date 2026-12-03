@@ -296,8 +296,12 @@ const COMM = [
 ];
 let commSel = 0;
 function renderComm(){
-  $("commList").innerHTML = COMM.map((c, i) => `<div class="comm-item${i === commSel ? " sel" : ""}" data-i="${i}">${c.label}</div>`).join("");
-  $("commList").querySelectorAll(".comm-item").forEach(el => { el.onclick = () => { const i = +el.dataset.i; if (commSel === i) commGo(); else { commSel = i; renderComm(); } }; });
+  const list = $("commList");
+  if (!list.children.length){
+    list.innerHTML = COMM.map((c, i) => `<div class="comm-item" data-i="${i}">${c.label}</div>`).join("");
+    list.querySelectorAll(".comm-item").forEach(el => { el.onclick = () => { const i = +el.dataset.i; if (commSel === i) commGo(); else { commSel = i; renderComm(); } }; });
+  }
+  list.querySelectorAll(".comm-item").forEach((el, i) => el.classList.toggle("sel", i === commSel));
 }
 function commGo(){ const act = COMM[commSel].act; $("communityModal").hidden = true; commAction(act); }
 $("commChoose").onclick = commGo;
@@ -348,6 +352,7 @@ const layerObs = new MutationObserver((muts) => {
 });
 let lastLayerClose = 0;
 function layerTap(e){
+  if (e.target !== document && !document.contains(e.target)) return; // target was re-rendered mid-tap — not an outside tap
   const top = layerStack[layerStack.length - 1];
   if (!top) return;
   if (Date.now() - (top.t || 0) < 400) return; // just opened by this same tap — do not close it
