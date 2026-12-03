@@ -297,15 +297,18 @@ const layerObs = new MutationObserver((muts) => {
 ["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
-document.addEventListener("pointerdown", (e) => {
+let lastLayerClose = 0;
+function layerTap(e){
   const top = layerStack[layerStack.length - 1];
   if (!top) return;
   const el = top.el;
   const box = (el.classList.contains("modal") || el.classList.contains("smodal")) ? el.firstElementChild : el;
   if (box && box.contains(e.target)) return;
   if (e.target.closest && e.target.closest("#btnUsers")) return;
-  el.hidden = true;
-});
+  el.hidden = true; lastLayerClose = Date.now();
+}
+document.addEventListener("pointerdown", layerTap);
+document.addEventListener("click", (e) => { if (Date.now() - lastLayerClose > 600) layerTap(e); });
 
 (async () => {
   const saved = JSON.parse(localStorage.getItem("avacsbd_session") || "null");
