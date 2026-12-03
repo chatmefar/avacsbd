@@ -273,7 +273,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=49"></script>
+<script type="module" src="app.js?v=50"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -323,6 +323,14 @@
     <div class="settings-title"><span>Message sent</span><button id="sentClose" class="set-x">✕</button></div>
     <div class="sent-body" id="sentBody">Message successfully sent</div>
     <div class="set-btns qp-btns"><button id="sentOk" class="set-btn">OK</button></div>
+  </div>
+</div>
+
+<div id="roomsModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>🚪 Rooms</span><button id="rmClose" class="set-x">✕</button></div>
+    <div id="roomsListDlg" class="cb-list"></div>
+    <div class="set-btns"><button id="rmCreate" class="set-btn">➕ Create new room</button></div>
   </div>
 </div>
 </body>

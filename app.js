@@ -297,6 +297,25 @@ msgBoxEl.addEventListener("touchstart", e => { pullY = e.touches[0].clientY; }, 
 msgBoxEl.addEventListener("touchmove", e => { if (pullY === null) return; if (msgBoxEl.scrollTop <= 2 && e.touches[0].clientY - pullY > 28){ showBar(); pullY = null; } }, { passive: true });
 msgBoxEl.addEventListener("wheel", e => { if (msgBoxEl.scrollTop <= 2 && e.deltaY < 0) showBar(); }, { passive: true });
 
+// ---------- Rooms dialog (Rooms icon) ----------
+async function openRoomsDlg(){
+  await loadRooms();
+  const box = $("roomsListDlg"); box.innerHTML = "";
+  const all = [...DEFAULT_ROOMS, ...customRooms];
+  if (!all.length) box.innerHTML = '<div class="rs-note" style="padding:12px 14px">No rooms yet.</div>';
+  all.forEach(room => {
+    const here = chatMode && chatMode.type === "room" && chatMode.id === room.id;
+    const row = document.createElement("div"); row.className = "cb-row";
+    row.innerHTML = `<span class="cb-name">${esc(room.name)}${here ? ' <span class="cb-status">✔ here</span>' : ""}</span><span class="cb-date" id="rdc-${room.id}">…</span>`;
+    row.onclick = () => { $("roomsModal").hidden = true; if (!here) openRoom(room); };
+    box.appendChild(row);
+    get(ref(db, "avacsbd/members/" + room.id)).then(s2 => { const el = $("rdc-" + room.id); if (el) el.textContent = "👥 " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
+  });
+  $("roomsModal").hidden = false;
+}
+$("rmClose").onclick = () => { $("roomsModal").hidden = true; };
+$("rmCreate").onclick = () => { $("roomsModal").hidden = true; $("roomModal").hidden = false; };
+
 // ---------- Chat menu + quick private message (classic AVACS) ----------
 let menuUser = null;
 function openChatMenu(u){ menuUser = u; $("chatMenuModal").hidden = false; }
@@ -422,7 +441,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -779,7 +798,7 @@ function leaveChat(){
   $("usersPanel").hidden = true;
 }
 $("btnBack").onclick = () => { if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } };
-$("tbRooms").onclick = () => $("btnBack").click();
+$("tbRooms").onclick = () => openRoomsDlg();
 $("tbProfile").onclick = () => {
   if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); }
   setTimeout(() => { $("profileBox").hidden = false; profileEditing = false; renderProfile(); $("profileBox").scrollIntoView({ behavior: "smooth" }); }, 350);
