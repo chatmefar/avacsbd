@@ -297,24 +297,113 @@ msgBoxEl.addEventListener("touchstart", e => { pullY = e.touches[0].clientY; }, 
 msgBoxEl.addEventListener("touchmove", e => { if (pullY === null) return; if (msgBoxEl.scrollTop <= 2 && e.touches[0].clientY - pullY > 28){ showBar(); pullY = null; } }, { passive: true });
 msgBoxEl.addEventListener("wheel", e => { if (msgBoxEl.scrollTop <= 2 && e.deltaY < 0) showBar(); }, { passive: true });
 
-// ---------- Rooms dialog (Rooms icon) ----------
+// ---------- Chat rooms dialog (classic AVACS, Rooms icon) ----------
+let dlgSelRoom = null, dlgFilter = "public", favRooms = {}, modRooms = {}, dlgFindOpen = false, dlgPage = 1, dlgSearch = "";
+const DLG_PAGE_SIZE = 10;
+const DLG_TITLES = { fav: "Favourites rooms", owner: "Owner rooms", mod: "Moderator rooms", created: "Created rooms", public: "Public rooms", private: "Private rooms" };
 async function openRoomsDlg(){
   await loadRooms();
-  const box = $("roomsListDlg"); box.innerHTML = "";
-  const all = [...DEFAULT_ROOMS, ...customRooms];
-  if (!all.length) box.innerHTML = '<div class="rs-note" style="padding:12px 14px">No rooms yet.</div>';
-  all.forEach(room => {
-    const here = chatMode && chatMode.type === "room" && chatMode.id === room.id;
-    const row = document.createElement("div"); row.className = "cb-row";
-    row.innerHTML = `<span class="cb-name">${esc(room.name)}${here ? ' <span class="cb-status">✔ here</span>' : ""}</span><span class="cb-date" id="rdc-${room.id}">…</span>`;
-    row.onclick = () => { $("roomsModal").hidden = true; if (!here) openRoom(room); };
-    box.appendChild(row);
-    get(ref(db, "avacsbd/members/" + room.id)).then(s2 => { const el = $("rdc-" + room.id); if (el) el.textContent = "👥 " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
-  });
+  const myKey = keyOf(me.username);
+  const [favS, rsS] = await Promise.all([
+    get(ref(db, "avacsbd/favourites/" + myKey)).catch(() => null),
+    get(ref(db, "avacsbd/roomsettings")).catch(() => null)
+  ]);
+  favRooms = (favS && favS.val()) || {};
+  modRooms = {};
+  if (rsS && rsS.val()) Object.entries(rsS.val()).forEach(([rid, rs]) => { if (rs && rs.admins && rs.admins[myKey]) modRooms[rid] = true; });
+  if (isSuper()) [...DEFAULT_ROOMS, ...customRooms].forEach(r => { modRooms[r.id] = true; });
+  dlgSelRoom = (chatMode && chatMode.type === "room") ? chatMode.id : null;
+  dlgFindOpen = false; dlgPage = 1; dlgSearch = ""; $("dlgSearchIn").value = ""; $("dlgSearchRow").hidden = true;
+  renderRoomsDlg();
   $("roomsModal").hidden = false;
 }
+function dlgRoomRow(room){
+  const here = chatMode && chatMode.type === "room" && chatMode.id === room.id;
+  const row = document.createElement("div"); row.className = "rrow" + (dlgSelRoom === room.id ? " sel" : "");
+  row.innerHTML = `<span class="rrow-name">${esc(room.name)}${here ? ' <span class="cb-status">✔ here</span>' : ""}</span><span class="rrow-count" id="rdc-${room.id}">…</span>`;
+  row.onclick = () => { if (dlgSelRoom === room.id) enterDlgRoom(room); else { dlgSelRoom = room.id; renderRoomsDlg(); } };
+  get(ref(db, "avacsbd/members/" + room.id)).then(s2 => { const el = $("rdc-" + room.id); if (el) el.textContent = "👥 " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
+  return row;
+}
+function catRow(label, key){
+  const row = document.createElement("div"); row.className = "rrow cat" + (dlgFilter === key ? " sel" : "");
+  row.innerHTML = `<span class="rrow-name">${label}</span>`;
+  row.onclick = () => { dlgFilter = key; dlgPage = 1; renderRoomsDlg(); };
+  return row;
+}
+function renderRoomsDlg(){
+  const box = $("roomsListDlg"); box.innerHTML = "";
+  const all = [...DEFAULT_ROOMS, ...customRooms];
+  if (dlgFilter === "public" && dlgPage === 1 && !dlgSearch) all.filter(r => favRooms[r.id]).forEach(r => box.appendChild(dlgRoomRow(r)));
+  box.appendChild(catRow("⭐ Favourites rooms", "fav"));
+  box.appendChild(catRow("👑 Where I am owner", "owner"));
+  box.appendChild(catRow("🛡️ Where I am moderator", "mod"));
+  box.appendChild(catRow("✏️ Which I created", "created"));
+  box.appendChild(catRow("🌐 Public", "public"));
+  box.appendChild(catRow("🔒 Private", "private"));
+  let list = [];
+  if (dlgFilter === "fav") list = all.filter(r => favRooms[r.id]);
+  else if (dlgFilter === "owner" || dlgFilter === "created") list = customRooms.filter(r => (r.owner || "").toLowerCase() === me.username.toLowerCase());
+  else if (dlgFilter === "mod") list = all.filter(r => modRooms[r.id]);
+  else if (dlgFilter === "private") list = [];
+  else list = all;
+  if (dlgSearch) list = list.filter(r => r.name.toLowerCase().includes(dlgSearch.toLowerCase()));
+  const pages = Math.max(1, Math.ceil(list.length / DLG_PAGE_SIZE));
+  if (dlgPage > pages) dlgPage = pages;
+  $("rmTitle").textContent = DLG_TITLES[dlgFilter] + ", page " + dlgPage;
+  if (!list.length){ const d = document.createElement("div"); d.className = "rs-note"; d.style.padding = "10px 12px"; d.textContent = dlgFilter === "private" ? "No private rooms yet." : "No rooms here yet."; box.appendChild(d); }
+  list.slice((dlgPage - 1) * DLG_PAGE_SIZE, dlgPage * DLG_PAGE_SIZE).forEach(r => box.appendChild(dlgRoomRow(r)));
+  const f = document.createElement("div"); f.className = "rrow cat";
+  if (!dlgFindOpen){
+    f.innerHTML = `<span class="rrow-name">🔎 Find by Room ID</span>`;
+    f.onclick = () => { dlgFindOpen = true; renderRoomsDlg(); };
+  } else {
+    f.innerHTML = `<input id="findIdIn" placeholder="Room ID…" style="flex:1;font-size:15px;padding:7px;border:1.5px solid #aeb9c4;border-radius:6px"><button class="mini-btn blue" id="findIdGo">Go</button>`;
+    f.querySelector("#findIdGo").onclick = () => {
+      const id = f.querySelector("#findIdIn").value.trim();
+      const room = all.find(r => r.id === id);
+      if (room) enterDlgRoom(room); else toast("Room not found");
+    };
+  }
+  box.appendChild(f);
+}
+function enterDlgRoom(room){ $("roomsModal").hidden = true; if (!(chatMode && chatMode.type === "room" && chatMode.id === room.id)) openRoom(room); }
+$("dlgSearchIn").addEventListener("input", () => { dlgSearch = $("dlgSearchIn").value; dlgPage = 1; renderRoomsDlg(); });
+$("rmEnter").onclick = () => { const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === dlgSelRoom); if (room) enterDlgRoom(room); else toast("Select a room first"); };
 $("rmClose").onclick = () => { $("roomsModal").hidden = true; };
-$("rmCreate").onclick = () => { $("roomsModal").hidden = true; $("roomModal").hidden = false; };
+$("rmMenu").onclick = () => { $("roomsMenuModal").hidden = false; };
+// Rooms Menu (classic): tap once selects, tap again or OK activates
+let rmmSel = null;
+document.querySelectorAll("#roomsMenuList .comm-item").forEach(it => {
+  it.onclick = () => {
+    if (rmmSel === it.dataset.act){ rmmActivate(it.dataset.act); }
+    else { rmmSel = it.dataset.act; document.querySelectorAll("#roomsMenuList .comm-item").forEach(x => x.classList.toggle("sel", x === it)); }
+  };
+});
+$("rmmClose").onclick = () => { $("roomsMenuModal").hidden = true; };
+$("rmmOk").onclick = () => { if (rmmSel) rmmActivate(rmmSel); };
+function rmmActivate(act){
+  $("roomsMenuModal").hidden = true;
+  const all = [...DEFAULT_ROOMS, ...customRooms];
+  const sel = all.find(r => r.id === dlgSelRoom);
+  if (act === "create"){ $("roomsModal").hidden = true; $("roomModal").hidden = false; }
+  else if (act === "next"){ dlgPage++; renderRoomsDlg(); }
+  else if (act === "fav"){
+    if (!sel) return toast("Select a room first");
+    if (favRooms[sel.id]) return toast("Already in favourites");
+    favRooms[sel.id] = { name: sel.name };
+    set(ref(db, "avacsbd/favourites/" + keyOf(me.username) + "/" + sel.id), { name: sel.name });
+    toast("⭐ Added to favourites"); renderRoomsDlg();
+  }
+  else if (act === "filter"){ $("dlgSearchRow").hidden = false; setTimeout(() => $("dlgSearchIn").focus(), 60); }
+  else if (act === "info"){
+    if (!sel) return toast("Select a room first");
+    get(ref(db, "avacsbd/members/" + sel.id)).then(s2 => {
+      const n = s2.exists() ? Object.keys(s2.val()).length : 0;
+      openList("ℹ️ Info about room", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(sel.name)}</b><br>Topic: ${esc(sel.topic || "—")}<br>Owner: ${esc(sel.owner || "BD Live Chat")}<br>Online now: 👥 ${n}<br>Room ID: ${esc(sel.id)}</div>`);
+    }).catch(() => {});
+  }
+}
 
 // ---------- Chat menu + quick private message (classic AVACS) ----------
 let menuUser = null;
@@ -441,7 +530,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
