@@ -230,18 +230,32 @@ $("regEnter").onclick = async () => {
     return;
   }
   if (r && !r.ok && r.error === "User not found"){
-    const rr = await api({ action: "register", user, pass, color: COLORS[0], gender: "Secret", country: "", about: "", icon: "", pin: "", email: "" }).catch(() => null);
     setBusy(btn, false);
-    if (rr && rr.ok){
-      $("connectModal").hidden = true;
-      justRegistered = true;
-      startSession(rr.profile, rr.token);
-      toast("Account created — welcome, " + rr.profile.username + "! 🎉");
-    } else toast(rr ? rr.error : "Server problem — try again");
+    pendingReg = { user, pass };
+    $("nuText").textContent = "Nick '" + user + "' is unknown. Are you new here?";
+    $("newUserModal").hidden = false;
     return;
   }
   setBusy(btn, false);
   toast(r ? r.error : "Server problem — try again");
+};
+let pendingReg = null;
+$("nuNo").onclick = () => { $("newUserModal").hidden = true; pendingReg = null; };
+$("nuClose").onclick = () => { $("newUserModal").hidden = true; pendingReg = null; };
+$("nuYes").onclick = async () => {
+  if (!pendingReg) return;
+  const { user, pass } = pendingReg;
+  const btn = $("nuYes"); setBusy(btn, true);
+  const rr = await api({ action: "register", user, pass, color: COLORS[0], gender: "Secret", country: "", about: "", icon: "", pin: "", email: "" }).catch(() => null);
+  setBusy(btn, false);
+  if (rr && rr.ok){
+    pendingReg = null;
+    $("newUserModal").hidden = true;
+    $("connectModal").hidden = true;
+    justRegistered = true;
+    startSession(rr.profile, rr.token);
+    toast("Account created — welcome, " + rr.profile.username + "! 🎉");
+  } else toast(rr ? rr.error : "Server problem — try again");
 };
 $("regPass2").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
 $("regChange").onclick = () => {

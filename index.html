@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AVACSBD — Live Chat Rooms</title>
 <meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 
@@ -211,6 +211,18 @@
   </div>
 </div>
 
+<!-- ===== New user? confirm (classic AVACS) ===== -->
+<div id="newUserModal" class="smodal" hidden>
+  <div class="reg-dialog newuser-dialog">
+    <div class="settings-title"><span>New user?</span><button id="nuClose" class="set-x">✕</button></div>
+    <p class="newuser-text" id="nuText">Nick '' is unknown. Are you new here?</p>
+    <div class="reg-btns">
+      <button id="nuYes" class="menu-btn">Yes</button>
+      <button id="nuNo" class="menu-btn">No</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== Settings (classic AVACS) ===== -->
 <div id="settingsModal" class="smodal" hidden>
   <div class="settings-dialog">
@@ -250,6 +262,6 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=26"></script>
+<script type="module" src="app.js?v=27"></script>
 </body>
 </html>
