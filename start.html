@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 
@@ -271,7 +271,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=41"></script>
+<script type="module" src="app.js?v=42"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -285,6 +285,14 @@
     <div class="settings-title"><span id="listTitle">List</span><button id="listClose" class="set-x">✕</button></div>
     <div id="listBody" class="list-body"></div>
     <div class="set-btns"><button id="listOk" class="set-btn">Ok</button></div>
+  </div>
+</div>
+
+<div id="contactsModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>📖 Contacts book</span><button id="cbClose" class="set-x">✕</button></div>
+    <div id="cbList" class="comm-list"></div>
+    <div class="set-btns"><button id="cbInfo" class="set-btn">Info</button></div>
   </div>
 </div>
 </body>

@@ -103,6 +103,7 @@ async function startSession(profile, tok){
   publishProfile();
   get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists() && sn.val().photo){ me.photo = sn.val().photo; renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
+  onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
   listen(onValue(ref(db, "avacsbd/stats"), (s) => { statsCache = s.exists() ? s.val() : {}; renderProfile(); }));
@@ -284,6 +285,32 @@ show("menu");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
 // Only new / logged-out users see the Main menu first.
+// ---------- Contacts book (classic) ----------
+let cbSel = 0, cbRows = [];
+function fmtSeen(t){ if (!t) return "—"; const d = new Date(t); const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; return d.getDate() + "/" + M[d.getMonth()] + "/" + d.getFullYear(); }
+async function openContactsBook(){
+  $("contactsModal").hidden = false;
+  $("cbList").innerHTML = "<div class='rs-note' style='padding:10px 14px'>Loading…</div>";
+  const s = await get(ref(db, "avacsbd/contacts/" + keyOf(me.username))).catch(() => null);
+  if (!s || !s.exists()){ cbRows = []; $("cbList").innerHTML = "<div class='rs-note' style='padding:10px 14px'>You have not added any contacts yet.<br>Open a user's profile and tap ➕ Contact to add.</div>"; return; }
+  const names = Object.values(s.val()).map(v => v.u);
+  cbRows = await Promise.all(names.map(async (u) => { const p = await get(ref(db, "avacsbd/profiles/" + keyOf(u))).catch(() => null); const pv = p && p.exists() ? p.val() : {}; return { u, gender: pv.gender || "", seen: pv.seen || 0 }; }));
+  cbRows.sort((x, y) => x.u.localeCompare(y.u));
+  cbSel = 0; renderContactsBook();
+}
+function renderContactsBook(){
+  if (!cbRows.length) return;
+  $("cbList").innerHTML = cbRows.map((r, i) => {
+    const on = presenceSet.has(keyOf(r.u));
+    const g = /^m/i.test(r.gender) ? '<span class="cb-g g-m">♂</span>' : /^f/i.test(r.gender) ? '<span class="cb-g g-f">♀</span>' : '<span class="cb-g" style="color:#888">⚥</span>';
+    return `<div class="cb-row${i === cbSel ? " sel" : ""}" data-i="${i}"><span class="cb-name">${g} ${esc(r.u)}</span><span class="cb-date">${fmtSeen(r.seen)}</span><span class="cb-st${on ? " on" : ""}">${on ? "Online" : "Offline"}</span></div>`;
+  }).join("");
+  $("cbList").querySelectorAll(".cb-row").forEach(el => { el.onclick = () => { const i = +el.dataset.i; if (cbSel === i) cbInfo(); else { cbSel = i; renderContactsBook(); } }; });
+}
+function cbInfo(){ const r = cbRows[cbSel]; if (!r) return; $("contactsModal").hidden = true; showProfile({ u: r.u }); }
+$("cbInfo").onclick = cbInfo;
+$("cbClose").onclick = () => { $("contactsModal").hidden = true; };
+
 // ---------- Community menu (People icon) ----------
 const COMM = [
   { act: "contacts", label: "📖 Contacts book" },
@@ -311,15 +338,7 @@ function openList(title, html){ $("listTitle").textContent = title; $("listBody"
 $("listOk").onclick = () => { $("listModal").hidden = true; };
 $("listClose").onclick = () => { $("listModal").hidden = true; };
 function commAction(act){
-  if (act === "contacts"){
-    openList("📖 Contacts book", "<div class='rs-note'>Loading…</div>");
-    get(ref(db, "avacsbd/contacts/" + keyOf(me.username))).then(s => {
-      if (!s.exists()){ openList("📖 Contacts book", "<div class='rs-note'>You have not added any contacts yet.<br>Open a user's profile and tap ➕ Contact to add.</div>"); return; }
-      const rows = Object.values(s.val()).sort((x, y) => (x.u || "").localeCompare(y.u || ""));
-      openList("📖 Contacts book", rows.map(r => `<div class="list-row" data-u="${esc(r.u)}"><b>👤 ${esc(r.u)}</b><span>✉️ Chat</span></div>`).join(""));
-      $("listBody").querySelectorAll(".list-row").forEach(el => el.onclick = () => { $("listModal").hidden = true; openPM(el.dataset.u); });
-    }).catch(() => openList("📖 Contacts book", "<div class='rs-note'>Could not load.</div>"));
-  }
+  if (act === "contacts") openContactsBook();
   else if (act === "incoming"){
     openList("📥 Incoming messages", "<div class='rs-note'>Loading…</div>");
     get(ref(db, "avacsbd/inbox/" + keyOf(me.username))).then(s => {
@@ -363,7 +382,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -418,11 +437,12 @@ loadNews();
 setInterval(loadNews, 60000);
 
 // online counter (public)
-onValue(ref(db, "avacsbd/presence"), (s) => { $("onlineCount").textContent = s.exists() ? Object.keys(s.val()).length : 0; });
+let presenceSet = new Set();
+onValue(ref(db, "avacsbd/presence"), (s) => { presenceSet = new Set(s.exists() ? Object.keys(s.val()) : []); $("onlineCount").textContent = presenceSet.size; if (!$("contactsModal").hidden) renderContactsBook(); });
 
 function publishProfile(){
   if (!me) return;
-  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib });
+  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, seen: Date.now() });
 }
 
 // ---------- Profile ----------

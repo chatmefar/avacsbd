@@ -217,3 +217,15 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .list-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 2px; border-bottom: 1px solid #e3e3e3; cursor: pointer; }
 .list-row span { color: #555; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .imp-msg { background: #ffffe1; border: 1px solid #cbb27f; padding: 9px 11px; margin-top: 6px; font-size: 16px; }
+
+/* Contacts book rows (classic AVACS) */
+.cb-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #e3e3e3; font-size: 17.5px; cursor: pointer; color: #111; }
+.cb-row.sel { background: linear-gradient(180deg, #7d9bdb, #4a68b8); color: #fff; }
+.cb-name { flex: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-date { flex: 1; font-size: 15.5px; }
+.cb-st { width: 62px; font-size: 15.5px; }
+.cb-st.on { color: #1a9e4b; font-weight: 700; }
+.cb-row.sel .cb-st.on { color: #b6ffc9; }
+.cb-g { font-weight: 900; font-size: 19px; }
+.g-m { color: #1663c7; }
+.g-f { color: #e75480; }
