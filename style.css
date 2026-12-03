@@ -207,3 +207,13 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .cicon .coin { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: #58b368; color: #fff; font-weight: 900; font-size: 14px; align-items: center; justify-content: center; border: 1.5px solid #3d8b4f; vertical-align: -3px; }
 .icon-tip { background: #fff; border: 1.5px solid #111; color: #111; font-size: 15px; padding: 2px 12px; width: fit-content; margin: 0 auto 4px; }
 .users-panel { top: 108px; }
+
+/* Community menu (People icon) — classic AVACS dialog */
+.comm-dialog { max-height: 86vh; display: flex; flex-direction: column; }
+.comm-list { overflow-y: auto; padding: 4px 0; }
+.comm-item { font-size: 18.5px; padding: 7px 14px; cursor: pointer; color: #111; border-bottom: 1px solid #e3e3e3; }
+.comm-item.sel { background: linear-gradient(180deg, #7d9bdb, #4a68b8); color: #fff; }
+.list-body { padding: 10px 14px; overflow-y: auto; font-size: 15.5px; }
+.list-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 2px; border-bottom: 1px solid #e3e3e3; cursor: pointer; }
+.list-row span { color: #555; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-msg { background: #ffffe1; border: 1px solid #cbb27f; padding: 9px 11px; margin-top: 6px; font-size: 16px; }

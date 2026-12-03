@@ -284,6 +284,55 @@ show("menu");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
 // Only new / logged-out users see the Main menu first.
+// ---------- Community menu (People icon) ----------
+const COMM = [
+  { act: "contacts", label: "📖 Contacts book" },
+  { act: "incoming", label: "📥 Incoming messages" },
+  { act: "outgoing", label: "📤 Outgoing messages" },
+  { act: "files", label: "📄 Incoming files" },
+  { act: "invites", label: "✉️ Invitations to rooms" },
+  { act: "ignore", label: "🚫 Ignore-list" },
+  { act: "important", label: "⭐ Important messages" }
+];
+let commSel = 0;
+function renderComm(){
+  $("commList").innerHTML = COMM.map((c, i) => `<div class="comm-item${i === commSel ? " sel" : ""}" data-i="${i}">${c.label}</div>`).join("");
+  $("commList").querySelectorAll(".comm-item").forEach(el => { el.onclick = () => { const i = +el.dataset.i; if (commSel === i) commGo(); else { commSel = i; renderComm(); } }; });
+}
+function commGo(){ const act = COMM[commSel].act; $("communityModal").hidden = true; commAction(act); }
+$("commChoose").onclick = commGo;
+$("commClose").onclick = () => { $("communityModal").hidden = true; };
+function goHomeTo(fn){ if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } setTimeout(fn, 350); }
+function openList(title, html){ $("listTitle").textContent = title; $("listBody").innerHTML = html; $("listModal").hidden = false; }
+$("listOk").onclick = () => { $("listModal").hidden = true; };
+$("listClose").onclick = () => { $("listModal").hidden = true; };
+function commAction(act){
+  if (act === "contacts") goHomeTo(() => { const b = $("contactsBox"); if (b){ b.hidden = false; b.scrollIntoView({ behavior: "smooth" }); } });
+  else if (act === "incoming") goHomeTo(() => { const b = $("pmInboxBox"); if (b && !b.hidden) b.scrollIntoView({ behavior: "smooth" }); else toast("No incoming messages yet"); });
+  else if (act === "outgoing"){
+    openList("📤 Outgoing messages", "<div class='rs-note'>Loading…</div>");
+    get(ref(db, "avacsbd/outbox/" + keyOf(me.username))).then(s => {
+      if (!s.exists()){ openList("📤 Outgoing messages", "<div class='rs-note'>You have not sent any private messages yet.</div>"); return; }
+      const rows = Object.values(s.val()).sort((x, y) => (y.t || 0) - (x.t || 0));
+      openList("📤 Outgoing messages", rows.map(r => `<div class="list-row" data-u="${esc(r.u)}"><b>${esc(r.u)}</b><span>${esc(r.last || "")}</span></div>`).join(""));
+      $("listBody").querySelectorAll(".list-row").forEach(el => el.onclick = () => { $("listModal").hidden = true; openPM(el.dataset.u); });
+    }).catch(() => openList("📤 Outgoing messages", "<div class='rs-note'>Could not load.</div>"));
+  }
+  else if (act === "files") openList("📄 Incoming files", "<div class='rs-note'>No incoming files.<br>File sharing is not available yet.</div>");
+  else if (act === "invites") openList("✉️ Invitations to rooms", "<div class='rs-note'>No invitations right now.</div>");
+  else if (act === "ignore"){
+    if (!ignoreList.length) openList("🚫 Ignore-list", "<div class='rs-note'>Your ignore list is empty.<br>Open a user's profile and tap 🚫 Ignore to add someone — their messages will no longer show for you.</div>");
+    else {
+      openList("🚫 Ignore-list", ignoreList.map(u => `<div class="list-row"><b>${esc(u)}</b><button class="mini-btn" data-un="${esc(u)}">Unignore</button></div>`).join(""));
+      $("listBody").querySelectorAll("[data-un]").forEach(b => b.onclick = () => { setIgnore(b.dataset.un, false); toast("✅ " + b.dataset.un + " unignored"); commAction("ignore"); });
+    }
+  }
+  else if (act === "important"){
+    const nt = ($("newsText") && $("newsText").textContent || "").trim();
+    openList("⭐ Important messages", `<div class="rs-note">📢 Latest announcement (News banner):</div><div class="imp-msg">${esc(nt || "No announcement right now.")}</div>`);
+  }
+}
+
 // ---------- Tap empty space: close open options one by one (top first) ----------
 const layerStack = [];
 const layerObs = new MutationObserver((muts) => {
@@ -294,7 +343,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -509,6 +558,7 @@ function addMsg(m){
   const box = $("messages");
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
   const own = me && m.u === me.username;
+  if (!own && isIgnored(m.u)) return;
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -600,11 +650,14 @@ async function showProfile(mb){
   if (ch) ch.onclick = () => { $("profileModal").hidden = true; $("profileBox").hidden = false; profileEditing = false; renderProfile(); if (chatMode) { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } } setTimeout(() => { const b = $("profileBox"); if (b) b.scrollIntoView({ behavior: "smooth" }); }, 350); };
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
+  $("profIgnore").style.display = info.u === me.username ? "none" : "";
+  $("profIgnore").textContent = isIgnored(info.u) ? "✅ Unignore" : "🚫 Ignore";
   $("profileModal").hidden = false;
 }
 $("profClose").onclick = () => { $("profileModal").hidden = true; };
 $("profMsg").onclick = () => { $("profileModal").hidden = true; $("usersPanel").hidden = true; if (profUser) openPM(profUser); };
 $("profAdd").onclick = () => { if (profUser) addContact(profUser); };
+$("profIgnore").onclick = () => { if (!profUser) return; const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
 
 $("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room") $("usersPanel").hidden = !$("usersPanel").hidden; };
 
@@ -636,7 +689,7 @@ $("tbProfile").onclick = () => {
   if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); }
   setTimeout(() => { $("profileBox").hidden = false; profileEditing = false; renderProfile(); $("profileBox").scrollIntoView({ behavior: "smooth" }); }, 350);
 };
-$("tbPeople").onclick = () => { if (chatMode && chatMode.type === "room") $("usersPanel").hidden = !$("usersPanel").hidden; else toast("Private chat — no user list here"); };
+$("tbPeople").onclick = () => { commSel = 0; renderComm(); $("communityModal").hidden = false; };
 $("tbSettings").onclick = () => { if (chatMode && chatMode.type === "room") openRoomSettings(); else toast("Room settings are only inside rooms"); };
 $("tbHelp").onclick = () => { $("aboutModal").hidden = false; };
 $("tbSearch").onclick = () => toast("🔍 Search — options coming soon");
@@ -666,14 +719,21 @@ function send(){
     push(ref(db, "avacsbd/pm/" + chatMode.id), m);
     const otherKey = keyOf(chatMode.other);
     set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username)), { u: me.username, last: text.slice(0, 60), t: Date.now() });
+    set(ref(db, "avacsbd/outbox/" + keyOf(me.username) + "/" + otherKey), { u: chatMode.other, last: text.slice(0, 60), t: Date.now() });
     get(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread")).then(s => set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread"), (s.val() || 0) + 1));
   }
 }
+
+// ---------- Ignore list ----------
+let ignoreList = []; try { ignoreList = JSON.parse(localStorage.getItem("avacsbd_ignore") || "[]"); } catch(e) { ignoreList = []; }
+function isIgnored(u){ return ignoreList.some(x => x.toLowerCase() === String(u || "").toLowerCase()); }
+function setIgnore(u, on){ ignoreList = ignoreList.filter(x => x.toLowerCase() !== String(u).toLowerCase()); if (on) ignoreList.push(u); localStorage.setItem("avacsbd_ignore", JSON.stringify(ignoreList)); }
 
 // ---------- Inbox + contacts ----------
 const seenInbox = {}; let inboxReady = false;
 let popupFrom = null, popupTimer = null;
 function maybePopup(v){
+  if (isIgnored(v.u)) return;
   if (chatMode && chatMode.type === "pm" && chatMode.other === v.u) return;
   notifyAlert();
   popupFrom = v.u;

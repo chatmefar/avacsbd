@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
 
@@ -179,6 +179,7 @@
     <div id="profBody"></div>
     <div class="modal-btns">
       <button id="profAdd" class="mini-btn">➕ Contact</button>
+      <button id="profIgnore" class="mini-btn">🚫 Ignore</button>
       <button id="profMsg" class="mini-btn blue">✉️ Private</button>
     </div>
   </div>
@@ -270,6 +271,21 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=37"></script>
+<script type="module" src="app.js?v=38"></script>
+
+<div id="communityModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>Community</span><button id="commClose" class="set-x">✕</button></div>
+    <div id="commList" class="comm-list"></div>
+    <div class="set-btns"><button id="commChoose" class="set-btn">Choose</button></div>
+  </div>
+</div>
+<div id="listModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span id="listTitle">List</span><button id="listClose" class="set-x">✕</button></div>
+    <div id="listBody" class="list-body"></div>
+    <div class="set-btns"><button id="listOk" class="set-btn">Ok</button></div>
+  </div>
+</div>
 </body>
 </html>
