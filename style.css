@@ -50,11 +50,15 @@ input:focus { border-color: #2f7fe0; }
 .users-close { border: none; background: #fdecec; color: #c0271f; width: 26px; height: 26px; border-radius: 8px; font-size: 13px; cursor: pointer; line-height: 1; }
 .user-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; border-bottom: 1px solid #eef4fb; font-size: 14px; }
 .user-row button { font-size: 12px; padding: 4px 9px; }
-.messages { flex: 1; min-height: 0; overflow-y: auto; background: #fff; border: 1px solid #d7e6f8; border-radius: 10px; margin-top: 8px; padding: 12px; padding-bottom: 96px; }
-.msg { margin-bottom: 9px; font-size: 14.5px; line-height: 1.45; word-wrap: break-word; }
+.icon-bar { display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, #e9edf2, #cfd6de); border: 1px solid #aeb9c4; border-radius: 8px; padding: 5px 7px; }
+.icobtn { background: #fff; border: 1px solid #aeb9c4; border-radius: 7px; font-size: 16px; padding: 4px 8px; cursor: pointer; line-height: 1.25; }
+.icobtn:active { background: #dce9f8; }
+.icon-bar-title { flex: 1; font-weight: 800; color: #33475e; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; background: #bcc9c0; border: 1px solid #9fb3a6; border-radius: 6px; margin-top: 8px; padding: 10px; padding-bottom: 96px; }
+.msg { margin-bottom: 5px; font-size: 15px; line-height: 1.4; word-wrap: break-word; }
 .msg .nick { font-weight: 800; cursor: pointer; }
-.msg .time { color: #9db2c7; font-size: 11px; margin-left: 6px; }
-.msg.sys { text-align: center; color: #7a8ea6; font-size: 12.5px; font-style: italic; }
+.msg .time { color: #5f7268; font-size: 10.5px; margin-left: 6px; }
+.msg.sys { color: #7b3fd4; font-size: 13.5px; }
 .typing-line { font-size: 12px; color: #7a8ea6; height: 16px; padding: 2px 4px; }
 .input-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; width: min(620px, calc(100% - 20px)); display: flex; gap: 8px; background: #fff; border: 1px solid #d7e6f8; border-radius: 999px; padding: 7px; box-shadow: 0 10px 24px rgba(0,60,140,.30); z-index: 40; }
 .input-bar input { flex: 1; background: #f7fbff; border-radius: 999px; border-color: transparent; }

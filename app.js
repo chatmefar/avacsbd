@@ -171,13 +171,16 @@ function esc(t){ const d = document.createElement("div"); d.textContent = t ?? "
 function todayStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
 function freshMsg(s){ const m = s.val(); if (!m) return null; if (m.t && m.t < todayStart()){ remove(s.ref); return null; } return m; }
 function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("messages").appendChild(d); $("messages").scrollTop = $("messages").scrollHeight; }
+const NICK_ICONS = ["⭐", "😊", "👑", "🌹", "💎", "🔥", "🎵", "⚡", "🦋", "🍀"];
+function nickIcon(name){ let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return NICK_ICONS[h % NICK_ICONS.length]; }
 function addMsg(m){
   const box = $("messages");
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
   const own = me && m.u === me.username;
   const d = document.createElement("div"); d.className = "msg";
+  const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  d.innerHTML = `<span class="nick" style="color:${m.color || "#1663c7"}">${esc(m.u)}</span>: ${esc(m.text)}<span class="time">${time}</span>`;
+  d.innerHTML = `${nickIcon(m.u)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
   d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
   box.appendChild(d);
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
@@ -195,10 +198,17 @@ function openRoom(room){
   const seat = ref(db, "avacsbd/members/" + room.id + "/" + myKey);
   set(seat, { u: me.username, color: me.color, gender: me.gender || "", country: me.country || "", about: me.about || "", t: Date.now() });
   onDisconnect(seat).remove();
+  let prevMembers = null;
   listen(onValue(ref(db, "avacsbd/members/" + room.id), (s) => {
     const members = s.exists() ? Object.values(s.val()) : [];
     $("roomCount").textContent = members.length;
     renderUsers(members);
+    const nowNames = new Set(members.map(x => x.u));
+    if (prevMembers){
+      nowNames.forEach(u => { if (!prevMembers.has(u) && u !== me.username) sysMsg(u + " [joined room]"); });
+      prevMembers.forEach(u => { if (!nowNames.has(u) && u !== me.username) sysMsg(u + " [left room]"); });
+    }
+    prevMembers = nowNames;
   }));
   listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
   pushChatState();
@@ -275,6 +285,9 @@ function leaveChat(){
   $("usersPanel").hidden = true;
 }
 $("btnBack").onclick = () => { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } };
+$("tbRooms").onclick = () => $("btnBack").click();
+$("tbContacts").onclick = () => { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } setTimeout(() => { const b = $("contactsBox"); if (b && !b.hidden) b.scrollIntoView({ behavior: "smooth" }); }, 350); };
+$("tbProfile").onclick = () => { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } setTimeout(() => { $("profileBox").hidden = false; $("profileBox").scrollIntoView({ behavior: "smooth" }); }, 350); };
 
 $("btnSend").onclick = send;
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());

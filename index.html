@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AVACSBD — Live Chat Rooms</title>
 <meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -85,10 +85,13 @@
 
 <!-- ===== CHAT VIEW (room or private) ===== -->
 <main id="view-chat" class="view chat-view" hidden>
-  <div class="chat-head">
-    <button id="btnBack" class="mini-btn back-btn" title="Back to rooms">⬅</button>
-    <div class="chat-title" id="chatTitle">Room</div>
-    <button id="btnUsers" class="mini-btn blue">👥 <span id="roomCount">0</span></button>
+  <div class="icon-bar">
+    <button id="btnBack" class="icobtn" title="Back">⬅️</button>
+    <button id="tbRooms" class="icobtn" title="Chat rooms">🚪</button>
+    <button id="tbContacts" class="icobtn" title="Contacts">📇</button>
+    <button id="tbProfile" class="icobtn" title="My profile">⚙️</button>
+    <div class="icon-bar-title" id="chatTitle">Room</div>
+    <button id="btnUsers" class="icobtn" title="Online in this room">👥 <span id="roomCount">0</span></button>
   </div>
   <div id="usersPanel" class="users-panel" hidden></div>
   <div id="messages" class="messages"></div>
@@ -140,6 +143,6 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>
