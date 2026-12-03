@@ -138,6 +138,7 @@ async function loadRooms(){
   customRooms = r && r.ok ? r.rooms : [];
   renderRooms();
 }
+const roomCountWatched = {};
 function renderRooms(){
   const list = $("roomList"); list.innerHTML = "";
   [...DEFAULT_ROOMS, ...customRooms].forEach(room => {
@@ -145,9 +146,12 @@ function renderRooms(){
     row.innerHTML = `<div><div class="room-name">${esc(room.name)}</div><div class="room-topic">${esc(room.topic || "")}</div></div><div class="room-count" id="rc-${room.id}">…</div>`;
     row.onclick = () => openRoom(room);
     list.appendChild(row);
-    onValue(ref(db, "avacsbd/members/" + room.id), (s) => {
-      const el = $("rc-" + room.id); if (el) el.textContent = "👥 " + (s.exists() ? Object.keys(s.val()).length : 0);
-    });
+    if (!roomCountWatched[room.id]){
+      roomCountWatched[room.id] = true;
+      onValue(ref(db, "avacsbd/members/" + room.id), (s) => {
+        const el = $("rc-" + room.id); if (el) el.textContent = "👥 " + (s.exists() ? Object.keys(s.val()).length : 0);
+      });
+    }
   });
 }
 $("btnCreateRoom").onclick = () => $("roomModal").hidden = false;
@@ -353,3 +357,14 @@ function loadContacts(){
     scheduleMidnight();
   }, mid - now + 600);
 })();
+
+// ---------- Auto-refresh: everything stays dynamic, no manual reload ----------
+setInterval(() => { if (me) loadRooms(); }, 30000);
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ hiddenAt = Date.now(); return; }
+  loadNews();
+  if (me) loadRooms();
+  if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) location.reload();
+});
+window.addEventListener("online", () => { loadNews(); if (me) loadRooms(); });
