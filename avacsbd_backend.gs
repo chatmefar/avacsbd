@@ -22,6 +22,7 @@ function hash_(pass, userLower) {
   }
   return out;
 }
+function normName_(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim(); }
 function findUser_(users, userLower) {
   for (var r = 1; r < users.length; r++) {
     if (String(users[r][0]).toLowerCase() === userLower) return r; // row index in array
@@ -174,9 +175,15 @@ function doGet(e) {
       if (idx5 < 0 || users[idx5][8] !== p.token) out = { ok: false, error: "Session expired" };
       else if (!p.name) out = { ok: false, error: "Room name needed" };
       else {
-        var rid = String(5 + rsh.getLastRow()); // serial Room ID: default rooms are 1-5, custom rooms continue 6, 7, 8...
-        rsh.appendRow([rid, p.name, p.topic || "", users[idx5][0], new Date()]);
-        out = { ok: true, room: { id: rid, name: p.name, topic: p.topic || "", owner: users[idx5][0] } };
+        var nameNorm = normName_(p.name);
+        var dupRoom = ["bangladesh", "general chat", "friendship", "music adda", "fun zone"].indexOf(nameNorm) >= 0;
+        if (!dupRoom) { var rr2 = rsh.getDataRange().getValues(); for (var j = 1; j < rr2.length; j++) { if (normName_(rr2[j][1]) === nameNorm) { dupRoom = true; break; } } }
+        if (dupRoom) out = { ok: false, error: "A room with this name already exists" };
+        else {
+          var rid = String(5 + rsh.getLastRow()); // serial Room ID: default rooms are 1-5, custom rooms continue 6, 7, 8...
+          rsh.appendRow([rid, p.name, p.topic || "", users[idx5][0], new Date()]);
+          out = { ok: true, room: { id: rid, name: p.name, topic: p.topic || "", owner: users[idx5][0] } };
+        }
       }
     }
   } catch (err) {
