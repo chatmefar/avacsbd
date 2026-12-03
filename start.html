@@ -276,7 +276,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=61"></script>
+<script type="module" src="app.js?v=62"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -354,6 +354,28 @@
     <div class="cp-title"><span>ℹ️ About room</span><button id="riClose" class="users-close">✕</button></div>
     <div id="riBody"></div>
     <div class="set-btns"><button id="riMore" class="set-btn">More</button><button id="riVote" class="set-btn">Vote!</button></div>
+  </div>
+</div>
+
+<div id="searchModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>🔍 Search</span><button id="searchClose" class="set-x">✕</button></div>
+    <div style="padding:10px"><input id="searchIn" maxlength="30" placeholder="User name, room name or room ID…" style="width:100%"></div>
+    <div id="searchResults" class="comm-list"></div>
+  </div>
+</div>
+
+<div id="bonusModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>🪙 Bonus</span><button id="bonusClose" class="set-x">✕</button></div>
+    <div id="bonusBody" style="padding:12px 14px"></div>
+  </div>
+</div>
+
+<div id="shopModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>🛒 Shop</span><button id="shopClose" class="set-x">✕</button></div>
+    <div id="shopBody" style="padding:12px 14px"></div>
   </div>
 </div>
 </body>
