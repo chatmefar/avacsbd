@@ -8,6 +8,8 @@ import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/1
 import { getDatabase, ref, set, get, push, remove, update, increment, onValue, onChildAdded, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
+(function(){ const hideSplash = () => { const sp = $("splash"); if (!sp || sp.dataset.done) return; sp.dataset.done = 1; sp.classList.add("hide"); setTimeout(() => sp.remove(), 450); };
+  setTimeout(hideSplash, 1500); document.addEventListener("DOMContentLoaded", () => { const sp = $("splash"); if (sp) sp.addEventListener("click", hideSplash); }); })();
 const BACKEND = window.AVACS_BACKEND_URL;
 const COLORS = ["#1663c7", "#e0342b", "#177245", "#a259d9", "#f08c00", "#e0218a", "#00838f", "#5d4037"];
 const DEFAULT_ROOMS = [
