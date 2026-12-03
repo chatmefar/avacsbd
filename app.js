@@ -96,6 +96,7 @@ async function startSession(profile, tok){
   loadInbox();
   loadContacts();
   show("rooms");
+  openRoom(DEFAULT_ROOMS[0]);
 }
 
 // restore session
