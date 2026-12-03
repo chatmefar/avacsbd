@@ -174,7 +174,7 @@ function doGet(e) {
       if (idx5 < 0 || users[idx5][8] !== p.token) out = { ok: false, error: "Session expired" };
       else if (!p.name) out = { ok: false, error: "Room name needed" };
       else {
-        var rid = "r" + new Date().getTime();
+        var rid = String(5 + rsh.getLastRow()); // serial Room ID: default rooms are 1-5, custom rooms continue 6, 7, 8...
         rsh.appendRow([rid, p.name, p.topic || "", users[idx5][0], new Date()]);
         out = { ok: true, room: { id: rid, name: p.name, topic: p.topic || "", owner: users[idx5][0] } };
       }
