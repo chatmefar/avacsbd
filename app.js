@@ -642,7 +642,16 @@ function addMsg(m){
 }
 let chatPushed = false;
 function pushChatState(){ if (!chatPushed){ history.pushState({ av: "chat" }, ""); chatPushed = true; } }
-window.addEventListener("popstate", () => { chatPushed = false; if (chatMode){ localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } });
+window.addEventListener("popstate", () => {
+  if (typeof layerStack !== "undefined" && layerStack.length){
+    // A dialog is open: this Back press only dismisses the keyboard.
+    // Absorb it — keep the dialog and the chat exactly as they are.
+    history.pushState({ av: "chat" }, ""); chatPushed = true;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    return;
+  }
+  chatPushed = false; if (chatMode){ localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); }
+});
 function openRoom(room){
   leaveChat();
   localStorage.setItem("avacsbd_place", JSON.stringify({ type: "room", id: room.id, name: room.name, topic: room.topic || "" }));

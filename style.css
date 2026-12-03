@@ -239,3 +239,9 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .qp-body textarea { width: 100%; box-sizing: border-box; font-size: 16px; padding: 9px; border: 1.5px solid #aeb9c4; border-radius: 6px; margin-top: 8px; font-family: inherit; }
 .sent-dialog { width: min(420px, 94vw); }
 .sent-body { padding: 18px 14px; text-align: center; font-size: 17.5px; }
+
+/* Professional buttons for quick-PM compose + sent dialogs */
+.qp-btns { display: flex; gap: 10px; padding: 12px 14px; }
+.qp-btns .set-btn { flex: 1; padding: 11px 0; font-size: 16px; font-weight: 700; border-radius: 8px; border: 1.5px solid #9fb3c8; background: #eef3f8; color: #23405e; cursor: pointer; }
+.qp-btns #qpSend, .qp-btns #sentOk { background: linear-gradient(180deg, #2f7fe0, #1663c7); border-color: #0f4c9c; color: #fff; box-shadow: 0 2px 6px rgba(22,99,199,.35); }
+.qp-btns .set-btn:active { transform: translateY(1px); }
