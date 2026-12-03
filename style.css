@@ -158,6 +158,15 @@ body.at-menu .top-stack { display: none; }
 .set-row.sel .set-label, .set-row.sel .set-value { background: linear-gradient(180deg, #6d79f7, #3f4fe0); color: #fff; font-weight: 700; }
 .set-btns { display: flex; justify-content: space-between; background: #e7e7e7; padding: 10px 14px; border-top: 1px solid #c9c9c9; }
 
+/* ===== Connect / Registration dialog (classic AVACS) ===== */
+.reg-dialog { background: #f2f2f2; border: 1px solid #4c4c4c; width: min(330px, 90vw); box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+.reg-label { display: block; background: linear-gradient(180deg, #f6f6f6, #c6c6c6); color: #111; font-family: Georgia, "Times New Roman", serif; font-size: 19px; padding: 7px 10px; border-top: 1px solid #9a9a9a; cursor: pointer; }
+.reg-label.sel { background: linear-gradient(180deg, #7d88ff, #4a5cf0); color: #fff; }
+.reg-input { width: 100%; border: 1px solid #8a8a8a; border-radius: 0; background: #fff; padding: 9px 10px; font-size: 16px; }
+.reg-input:focus { border-color: #4a5cf0; outline: none; }
+.reg-btns { display: flex; justify-content: space-between; gap: 6px; background: linear-gradient(180deg, #f0f0f0, #cfcfcf); padding: 9px 10px; border-top: 1px solid #9a9a9a; }
+.reg-btns .menu-btn { min-width: 0; flex: 1; font-size: 16.5px; padding: 7px 2px; }
+
 /* Settings effects: font size / face */
 body[data-fsize="Small"] .msg { font-size: 13px; }
 body[data-fsize="Large"] .msg { font-size: 17.5px; }

@@ -204,11 +204,59 @@ function enterApp(){
   } else show("login");
 }
 function menuGo(act){
-  if (act === "connect") enterApp();
+  if (act === "connect") $("connectModal").hidden = false;
   else if (act === "settings") openSettings();
   else if (act === "about") $("aboutModal").hidden = false;
   else if (act === "exit") $("exitScreen").hidden = false;
 }
+
+// ---------- Connect dialog: Enter = login, or auto-register if the nick is new ----------
+function regFieldSel(){
+  $("lblNick").classList.toggle("sel", document.activeElement === $("regNick"));
+  $("lblPass").classList.toggle("sel", document.activeElement === $("regPass2"));
+}
+$("regNick").addEventListener("focus", regFieldSel);
+$("regPass2").addEventListener("focus", regFieldSel);
+$("regClose").onclick = () => $("connectModal").hidden = true;
+$("regEnter").onclick = async () => {
+  const user = $("regNick").value.trim(), pass = $("regPass2").value;
+  if (!user || !pass) return toast("Nick and password needed");
+  const btn = $("regEnter"); setBusy(btn, true);
+  const r = await api({ action: "login", user, pass }).catch(() => null);
+  if (r && r.ok){
+    setBusy(btn, false); $("connectModal").hidden = true;
+    startSession(r.profile, r.token);
+    toast("Welcome back, " + r.profile.username + "! 👋");
+    return;
+  }
+  if (r && !r.ok && r.error === "User not found"){
+    const rr = await api({ action: "register", user, pass, color: COLORS[0], gender: "Secret", country: "", about: "", icon: "", pin: "", email: "" }).catch(() => null);
+    setBusy(btn, false);
+    if (rr && rr.ok){
+      $("connectModal").hidden = true;
+      justRegistered = true;
+      startSession(rr.profile, rr.token);
+      toast("Account created — welcome, " + rr.profile.username + "! 🎉");
+    } else toast(rr ? rr.error : "Server problem — try again");
+    return;
+  }
+  setBusy(btn, false);
+  toast(r ? r.error : "Server problem — try again");
+};
+$("regPass2").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
+$("regChange").onclick = () => {
+  $("connectModal").hidden = true;
+  show("login");
+  $("tabRegister").click();
+  if ($("regNick").value.trim()) $("regUser").value = $("regNick").value.trim();
+};
+$("regForgot").onclick = () => {
+  $("connectModal").hidden = true;
+  show("login");
+  $("tabLogin").click();
+  $("forgotBox").hidden = false;
+  if ($("regNick").value.trim()) $("fgUser").value = $("regNick").value.trim();
+};
 document.querySelectorAll(".menu-item").forEach(b => {
   b.onclick = () => { if (menuSel === b.dataset.act) menuGo(b.dataset.act); else menuSelect(b.dataset.act); };
 });
