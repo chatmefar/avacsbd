@@ -148,7 +148,7 @@ body.at-menu .top-stack { display: none; }
 .about-text { font-size: 14.5px; line-height: 1.55; color: #33506e; }
 
 /* ===== Settings dialog (classic AVACS) ===== */
-.smodal { position: fixed; inset: 0; background: rgba(0,0,0,.18); z-index: 65; display: flex; align-items: flex-start; justify-content: center; padding: 10vh 10px 10px; }
+.smodal { position: fixed; inset: 0; background: rgba(0,0,0,.18); z-index: 65; display: flex; align-items: center; justify-content: center; padding: 10px; }
 .settings-dialog { background: #fff; border: 1px solid #4c4c4c; width: min(560px, 97vw); box-shadow: 0 8px 22px rgba(0,0,0,.4); }
 .settings-title { background: linear-gradient(180deg, #d3d7f9, #a3abf0); color: #fff; font-size: 20px; font-weight: 700; padding: 6px 12px; text-shadow: 0 1px 2px rgba(40,40,120,.55); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #8f97e8; }
 .set-x { background: none; border: none; color: #111; font-size: 19px; cursor: pointer; line-height: 1; padding: 2px 4px; }
