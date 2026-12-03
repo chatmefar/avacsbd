@@ -1,4 +1,5 @@
 /* AVACSBD — classic AVACS-inspired light theme: blue bars, white cards, colourful nicks */
+[hidden] { display: none !important; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: "Segoe UI", Arial, sans-serif; background: #e8f1fb; color: #17324f; min-height: 100vh; display: flex; flex-direction: column; }
 .topbar { background: linear-gradient(180deg, #2f7fe0, #1663c7); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,60,140,.35); position: sticky; top: 0; z-index: 5; }
