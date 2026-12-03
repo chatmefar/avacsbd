@@ -171,7 +171,9 @@ function addMsg(m){
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   d.innerHTML = `<span class="nick" style="color:${m.color || "#1663c7"}">${esc(m.u)}</span>: ${esc(m.text)}<span class="time">${time}</span>`;
   d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
-  $("messages").appendChild(d); $("messages").scrollTop = $("messages").scrollHeight;
+  $("messages").appendChild(d);
+  const box = $("messages"); box.scrollTop = box.scrollHeight;
+  requestAnimationFrame(() => { d.scrollIntoView({ behavior: "smooth", block: "end" }); box.scrollTop = box.scrollHeight; });
 }
 function openRoom(room){
   leaveChat();
