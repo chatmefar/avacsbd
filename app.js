@@ -27,7 +27,7 @@ let customRooms = [];
 
 const keyOf = (name) => name.toLowerCase().replace(/[.#$\[\]\/]/g, "_");
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; setTimeout(() => t.hidden = true, 2600); }
-function show(view){ ["login","rooms","chat"].forEach(v => $("view-" + v).hidden = v !== view); }
+function show(view){ ["login","rooms","chat"].forEach(v => $("view-" + v).hidden = v !== view); document.body.classList.toggle("in-chat", view === "chat"); }
 function listen(u){ listeners.push(u); return u; }
 function clearListeners(){ listeners.forEach(u => { try{ u(); }catch(e){} }); listeners = []; }
 

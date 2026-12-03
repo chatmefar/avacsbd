@@ -73,6 +73,8 @@ input:focus { border-color: #2f7fe0; }
 .contacts-box .pm-row { border-top: 1px dashed #c9dcf5; }
 
 .news-banner { background: linear-gradient(90deg, #fff3cd, #ffe9a8); border: 1px solid #f0c93e; border-radius: 12px; margin-top: 6px; box-shadow: 0 6px 16px rgba(160,120,0,.25); display: flex; align-items: center; gap: 10px; padding: 7px 12px; overflow: hidden; }
+body.in-chat .topbar { display: none; }
+body.in-chat .news-banner { margin-top: 0; }
 .news-tag { background: #e0342b; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 6px; white-space: nowrap; }
 .news-scroll { flex: 1; overflow: hidden; white-space: nowrap; }
 .news-scroll span { display: inline-block; font-size: 14px; font-weight: 600; color: #6b5200; animation: newsScroll 18s linear infinite; padding-left: 100%; }
