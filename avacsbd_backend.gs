@@ -28,8 +28,8 @@ function findUser_(users, userLower) {
   }
   return -1;
 }
-function profileOf_(row) {
-  return { username: row[0], color: row[2], gender: row[3], country: row[4], about: row[5], created: row[6], icon: row[9] || "", email: row[11] || "" };
+function profileOf_(row, id) {
+  return { username: row[0], color: row[2], gender: row[3], country: row[4], about: row[5], created: row[6], icon: row[9] || "", email: row[11] || "", id: id || 0, city: row[14] || "", fam: row[15] || "", sib: (row[16] === undefined || row[16] === null) ? "" : row[16] };
 }
 function doGet(e) {
   var p = e.parameter || {};
@@ -38,7 +38,7 @@ function doGet(e) {
   try {
     var ush = sheet_("Users");
     var users = ush.getDataRange().getValues();
-    if (users.length === 0) { ush.appendRow(["Username","PassHash","Color","Gender","Country","About","Created","LastLogin","Token","Icon","PinHash","Email","ResetHash","ResetExpiry"]); users = ush.getDataRange().getValues(); }
+    if (users.length === 0) { ush.appendRow(["Username","PassHash","Color","Gender","Country","About","Created","LastLogin","Token","Icon","PinHash","Email","ResetHash","ResetExpiry","City","FamStatus","Siblings"]); users = ush.getDataRange().getValues(); }
     var rsh = sheet_("Rooms");
     if (rsh.getLastRow() === 0) rsh.appendRow(["RoomId","Name","Topic","Owner","Created"]);
 
@@ -56,8 +56,8 @@ function doGet(e) {
         var email = String(p.email || "").trim().toLowerCase();
         if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) out = { ok: false, error: "Gmail address looks wrong" };
         else {
-          ush.appendRow([user, hash_(p.pass, ul), p.color || "#1663c7", p.gender || "Secret", p.country || "", p.about || "", now, now, token, icon, pinHash, email, "", ""]);
-          out = { ok: true, token: token, profile: { username: user, color: p.color || "#1663c7", gender: p.gender || "Secret", country: p.country || "", about: p.about || "", icon: icon, email: email } };
+          ush.appendRow([user, hash_(p.pass, ul), p.color || "#1663c7", p.gender || "Secret", p.country || "", p.about || "", now, now, token, icon, pinHash, email, "", "", "", "", ""]);
+          out = { ok: true, token: token, profile: { username: user, color: p.color || "#1663c7", gender: p.gender || "Secret", country: p.country || "", about: p.about || "", icon: icon, email: email, id: users.length } };
         }
       }
     }
@@ -70,7 +70,7 @@ function doGet(e) {
         var token2 = Utilities.getUuid();
         ush.getRange(idx + 1, 8).setValue(new Date());
         ush.getRange(idx + 1, 9).setValue(token2);
-        out = { ok: true, token: token2, profile: profileOf_(users[idx]) };
+        out = { ok: true, token: token2, profile: profileOf_(users[idx], idx) };
       }
     }
     else if (action === "checksession") {
@@ -78,7 +78,7 @@ function doGet(e) {
       var idx3 = findUser_(users, ul3);
       if (idx3 >= 0 && users[idx3][8] && users[idx3][8] === p.token) {
         ush.getRange(idx3 + 1, 8).setValue(new Date());
-        out = { ok: true, profile: profileOf_(users[idx3]) };
+        out = { ok: true, profile: profileOf_(users[idx3], idx3) };
       } else out = { ok: false, error: "Session expired" };
     }
     else if (action === "updateprofile") {
@@ -87,12 +87,16 @@ function doGet(e) {
       if (idx4 < 0 || users[idx4][8] !== p.token) out = { ok: false, error: "Session expired" };
       else {
         if (p.color) ush.getRange(idx4 + 1, 3).setValue(p.color);
+        if (p.gender !== undefined) ush.getRange(idx4 + 1, 4).setValue(p.gender);
         if (p.country !== undefined) ush.getRange(idx4 + 1, 5).setValue(p.country);
         if (p.about !== undefined) ush.getRange(idx4 + 1, 6).setValue(p.about);
         if (p.icon !== undefined) ush.getRange(idx4 + 1, 10).setValue(String(p.icon).slice(0, 10));
         if (p.email !== undefined) ush.getRange(idx4 + 1, 12).setValue(String(p.email).trim().toLowerCase());
-        var row = ush.getRange(idx4 + 1, 1, 1, 14).getValues()[0];
-        out = { ok: true, profile: profileOf_(row) };
+        if (p.city !== undefined) ush.getRange(idx4 + 1, 15).setValue(String(p.city).slice(0, 60));
+        if (p.fam !== undefined) ush.getRange(idx4 + 1, 16).setValue(String(p.fam).slice(0, 30));
+        if (p.sib !== undefined) ush.getRange(idx4 + 1, 17).setValue(String(p.sib).slice(0, 3));
+        var row = ush.getRange(idx4 + 1, 1, 1, 17).getValues()[0];
+        out = { ok: true, profile: profileOf_(row, idx4) };
       }
     }
     else if (action === "setpin") {

@@ -100,7 +100,8 @@ async function startSession(profile, tok){
   const myKey = keyOf(me.username);
   const pres = ref(db, "avacsbd/presence/" + myKey);
   set(pres, { u: me.username, t: serverTimestamp() });
-  set(ref(db, "avacsbd/profiles/" + myKey), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "" });
+  publishProfile();
+  get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists() && sn.val().photo){ me.photo = sn.val().photo; renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
@@ -322,40 +323,96 @@ setInterval(loadNews, 60000);
 // online counter (public)
 onValue(ref(db, "avacsbd/presence"), (s) => { $("onlineCount").textContent = s.exists() ? Object.keys(s.val()).length : 0; });
 
+function publishProfile(){
+  if (!me) return;
+  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib });
+}
+
 // ---------- Profile ----------
 function profCardHTML(info){
-  const st = statsOf(info.u); const rk = rankOf(st.total);
-  const isMain = info.u.toLowerCase() === "faruk8";
-  const crown = isMain ? '<span class="admin-crown">👑</span> ' : rk ? `<span class="rank-crown ${rk.cls}">${rk.sym}</span> ` : "";
-  const avatarInner = isMain ? "👑" : (info.icon ? esc(info.icon) : esc(info.u.charAt(0).toUpperCase()));
-  const row = (k, v) => `<div class="prow"><span>${k}</span><b>${esc(v || "—")}</b></div>`;
-  return `<div class="prof-banner">
-      <div class="prof-avatar" style="background:${info.color || "#1663c7"}">${avatarInner}</div>
-      <div class="prof-id">
-        <div class="prof-name">${crown}${esc(info.u)}</div>
-        <div class="prof-chip">${isMain ? "👑 Main Admin" : rk ? rk.sym + " " + rk.name + " rank" : "New member"}</div>
-      </div>
-    </div>
-    <div class="prof-stats">
-      <div><b>${st.room}</b><span>Room msgs</span></div>
-      <div><b>${st.pm}</b><span>Private msgs</span></div>
-      <div><b>${st.total}</b><span>Total</span></div>
-    </div>
-    ` +
-    row("Gender", info.gender) + row("Country", info.country) + row("About", info.about) +
-    `<div class="prow"><span>Nick colour</span><b style="color:${info.color || "#1663c7"}">■ ${esc(info.color || "")}</b></div>`;
+  const isOwn = !!me && info.u === me.username;
+  const confirmed = isOwn ? !!me.email : !!info.hasEmail;
+  const row = (k, v) => `<tr><td class="cp-k">${k}</td><td class="cp-v">${v}</td></tr>`;
+  const txt = (v) => esc(v || "—");
+  let h = `<table class="cp-table"><tbody>`;
+  h += row("Nick", `<b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b>`);
+  if (isOwn) h += row("Password", "********");
+  h += row("Photo", info.photo ? `<img class="cp-photo" src="${info.photo}" alt="photo">` : "Not available");
+  h += row("Photoalbums", "0");
+  h += row("Gender", txt(info.gender));
+  h += row("Avatar", info.icon ? esc(info.icon) : "Not chosen");
+  h += row("Nick color", txt(info.color));
+  h += row("Personal", txt(info.about));
+  h += row("City", txt(info.city));
+  h += row("Country/region", txt(info.country ? String(info.country).toUpperCase() : ""));
+  h += row("⭐Record type", confirmed ? "Confirmed" : "Not confirmed");
+  h += row("Friends count", String(info.friends != null ? info.friends : 0));
+  h += row("Family status", txt(info.fam));
+  h += row("Brothers/Sisters", (info.sib === "" || info.sib == null) ? "—" : String(info.sib));
+  h += row("E-mail", isOwn ? txt(me.email || "Not set") : "Hidden");
+  h += row("User ID", info.id ? String(info.id) : "—");
+  h += `</tbody></table>`;
+  if (isOwn) h += `<div class="cp-change"><button id="cpChange" type="button">Change</button></div>`;
+  return h;
 }
+let profileEditing = false, editColor = "";
 function renderProfile(){
   if (!me) return;
-  $("profileBox").innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about }) +
+  const box = $("profileBox");
+  if (!box.hidden && profileEditing) return; // never wipe the form while he is editing
+  editColor = me.color || COLORS[0];
+  const dots = COLORS.map(c => `<button type="button" class="cdot${c === editColor ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("");
+  const sel = (v, cur) => v === cur ? " selected" : "";
+  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo }) +
+    `<div class="ed-title">✏️ Edit profile</div>
+    <div class="ed-row"><span>Nick color</span><span class="ed-dots">${dots}</span></div>
+    <div class="ed-row"><span>Gender</span><select id="edGender"><option value="Male"${sel("Male", me.gender)}>👨 Male</option><option value="Female"${sel("Female", me.gender)}>👩 Female</option><option value="Secret"${sel("Secret", me.gender)}>🤫 Secret</option></select></div>
+    <div class="ed-row"><span>Country</span><input id="edCountry" maxlength="40" value="${esc(me.country || "")}"></div>
+    <div class="ed-row"><span>City</span><input id="edCity" maxlength="40" value="${esc(me.city || "")}"></div>
+    <div class="ed-row"><span>Personal</span><input id="edAbout" maxlength="120" value="${esc(me.about || "")}"></div>
+    <div class="ed-row"><span>Avatar (emoji)</span><input id="edIcon" maxlength="10" value="${esc(me.icon || "")}" placeholder="e.g. 😎"></div>
+    <div class="ed-row"><span>Family status</span><select id="edFam"><option value=""${sel("", me.fam || "")}>—</option><option value="Single"${sel("Single", me.fam)}>Single</option><option value="Married"${sel("Married", me.fam)}>Married</option><option value="In a relationship"${sel("In a relationship", me.fam)}>In a relationship</option><option value="Secret"${sel("Secret", me.fam)}>Secret</option></select></div>
+    <div class="ed-row"><span>Brothers/Sisters</span><input id="edSib" type="number" min="0" max="30" value="${esc(me.sib == null ? "" : String(me.sib))}"></div>
+    <div class="ed-row"><span>Photo</span><span>${me.photo ? `<img class="cp-photo" src="${me.photo}" alt="photo"> <button id="btnDelPhoto" class="mini-btn" type="button">Remove</button>` : `<label class="mini-btn blue" for="edPhotoFile">📷 Upload photo</label>`}<input id="edPhotoFile" type="file" accept="image/*" hidden></span></div>
+    <button id="btnSaveProfile" class="wide-btn" type="button">💾 Save profile</button>` +
     `<div class="pin-row"><input id="myEmail" type="email" maxlength="60" placeholder="Your Gmail ID" value="${esc(me.email || "")}"><button id="btnSetEmail" class="mini-btn blue">Save Gmail</button></div>` +
     `<div class="pin-row"><input id="myPin" inputmode="numeric" maxlength="6" placeholder="Recovery PIN (4-6 digits)"><button id="btnSetPin" class="mini-btn blue">Save PIN</button></div>` +
     `<p style="margin-top:8px;font-size:12.5px;color:#7a8ea6">Set a recovery PIN so you can reset your password from the login page if you forget it. Your info is saved in your BD Live Chat account.</p>`;
+  profileEditing = false;
+  box.querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { profileEditing = true; }));
+  box.querySelectorAll(".cdot").forEach(d => d.onclick = () => { profileEditing = true; editColor = d.dataset.c; box.querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === d)); });
+  $("btnSaveProfile").onclick = async () => {
+    const btn = $("btnSaveProfile"); btn.disabled = true; btn.textContent = "⏳ Saving…";
+    const data = { action: "updateprofile", user: me.username, token, color: editColor, gender: $("edGender").value, country: $("edCountry").value.trim(), city: $("edCity").value.trim(), about: $("edAbout").value.trim(), icon: $("edIcon").value.trim(), fam: $("edFam").value, sib: $("edSib").value };
+    const r = await api(data).catch(() => null);
+    btn.disabled = false; btn.textContent = "💾 Save profile";
+    if (r && r.ok){ const photo = me.photo; me = { ...me, ...r.profile }; me.photo = photo; publishProfile(); profileEditing = false; renderProfile(); toast("Profile saved ✅"); }
+    else toast(r ? r.error : "Server problem — try again");
+  };
+  const pf = $("edPhotoFile");
+  if (pf) pf.onchange = () => {
+    const f = pf.files && pf.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const max = 240, k = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      let data = cv.toDataURL("image/jpeg", 0.78);
+      if (data.length > 160000) data = cv.toDataURL("image/jpeg", 0.55);
+      URL.revokeObjectURL(img.src);
+      if (data.length > 200000) return toast("Photo is too big — try another one");
+      update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: data }).then(() => { me.photo = data; profileEditing = false; renderProfile(); toast("Photo saved 📷"); }).catch(() => toast("Photo save failed"));
+    };
+    img.onerror = () => toast("Could not read that photo");
+    img.src = URL.createObjectURL(f);
+  };
+  const dp = $("btnDelPhoto");
+  if (dp) dp.onclick = () => { update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: null }).then(() => { me.photo = ""; profileEditing = false; renderProfile(); toast("Photo removed"); }).catch(() => toast("Failed")); };
   $("btnSetEmail").onclick = async () => {
     const email = $("myEmail").value.trim();
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast("Gmail address looks wrong");
     const r = await api({ action: "updateprofile", user: me.username, token, email }).catch(() => null);
-    if (r && r.ok){ me.email = email; toast("Gmail saved 📧"); } else toast(r ? r.error : "Server problem — try again");
+    if (r && r.ok){ me.email = email; publishProfile(); toast("Gmail saved 📧"); } else toast(r ? r.error : "Server problem — try again");
   };
   $("btnSetPin").onclick = async () => {
     const pin = $("myPin").value.trim();
@@ -364,7 +421,7 @@ function renderProfile(){
     if (r && r.ok){ $("myPin").value = ""; toast("Recovery PIN saved 🔑"); } else toast(r ? r.error : "Server problem — try again");
   };
 }
-$("btnProfile").onclick = () => { $("profileBox").hidden = !$("profileBox").hidden; };
+$("btnProfile").onclick = () => { const b = $("profileBox"); b.hidden = !b.hidden; if (!b.hidden){ profileEditing = false; renderProfile(); } };
 
 // ---------- Rooms ----------
 async function loadRooms(){
@@ -508,12 +565,15 @@ function renderUsers(members){
 let profUser = null;
 async function showProfile(mb){
   let info = { ...mb };
-  if (!info.gender && !info.country && !info.about){
-    const s = await get(ref(db, "avacsbd/profiles/" + keyOf(mb.u))).catch(() => null);
-    if (s && s.exists()) info = { ...s.val(), ...Object.fromEntries(Object.entries(info).filter(([, v]) => v)) };
-  }
+  const s = await get(ref(db, "avacsbd/profiles/" + keyOf(mb.u))).catch(() => null);
+  if (s && s.exists()) info = { ...s.val(), ...Object.fromEntries(Object.entries(info).filter(([, v]) => v)) };
+  const cs = await get(ref(db, "avacsbd/contacts/" + keyOf(mb.u))).catch(() => null);
+  info.friends = cs && cs.exists() ? Object.keys(cs.val()).length : 0;
+  if (info.u === me.username){ info.id = me.id; }
   profUser = info.u;
   $("profBody").innerHTML = profCardHTML(info);
+  const ch = $("cpChange");
+  if (ch) ch.onclick = () => { $("profileModal").hidden = true; $("profileBox").hidden = false; profileEditing = false; renderProfile(); if (chatMode) { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } } setTimeout(() => { const b = $("profileBox"); if (b) b.scrollIntoView({ behavior: "smooth" }); }, 350); };
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
   $("profileModal").hidden = false;

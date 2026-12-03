@@ -179,3 +179,22 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .exit-card { background: #fff; border: 1px solid #4c4c4c; max-width: 400px; width: 100%; padding: 24px 20px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .exit-title { font-size: 22px; font-weight: 800; color: #1663c7; margin-bottom: 8px; }
 .exit-card p { color: #5a718c; font-size: 14.5px; }
+
+/* Classic AVACS profile table + edit form */
+.cp-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.cp-table td { border: 1px solid #cbb27f; padding: 5px 9px; vertical-align: middle; }
+.cp-k { background: #e9e9e9; color: #111; width: 42%; }
+.cp-v { background: #ffffe1; color: #111; text-align: center; }
+.cp-photo { max-width: 110px; max-height: 110px; border-radius: 6px; display: inline-block; }
+.cp-change { background: #d4d0c8; text-align: center; padding: 7px; border: 1px solid #cbb27f; border-top: none; }
+.cp-change button { font-size: 15.5px; padding: 3px 26px; background: #e9e9e9; border: 1px solid #8a8a8a; border-radius: 3px; cursor: pointer; color: #111; }
+.cp-title { background: linear-gradient(180deg, #d9d4ff, #a49ae0); color: #fff; font-size: 18px; padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.cp-title .users-close { background: none; border: none; color: #333; font-size: 19px; cursor: pointer; }
+.cp-card { padding: 0 !important; overflow: hidden; }
+.ed-title { font-weight: 800; color: #12467c; margin: 12px 0 6px; font-size: 15.5px; }
+.ed-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 14.5px; }
+.ed-row > span:first-child { width: 128px; flex: none; color: #33506e; font-weight: 600; }
+.ed-row input[type="text"], .ed-row input:not([type]), .ed-row select, .ed-row input[type="number"] { flex: 1; min-width: 0; padding: 7px 9px; border: 1.5px solid #b9c9dc; border-radius: 8px; font-size: 14.5px; }
+.ed-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.cdot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #9db4cc; cursor: pointer; padding: 0; }
+.cdot.sel { box-shadow: 0 0 0 2.5px #12467c; }
