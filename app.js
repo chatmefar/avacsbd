@@ -635,7 +635,9 @@ function addMsg(m){
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   d.innerHTML = `${iconHtml(m)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
-  d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openChatMenu(m.u); };
+  const nickEl = d.querySelector(".nick");
+  if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (m.u !== me.username) openChatMenu(m.u); };
+  else nickEl.style.cursor = "default";
   box.appendChild(d);
   if (chatMode && chatMode.type === "room" && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
