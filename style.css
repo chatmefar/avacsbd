@@ -41,10 +41,13 @@ input:focus { border-color: #2f7fe0; }
 .pm-inbox-title { font-weight: 800; color: #a86e00; font-size: 14px; margin-bottom: 6px; }
 .pm-row { display: flex; justify-content: space-between; padding: 7px 4px; border-top: 1px dashed #f0d48a; cursor: pointer; font-size: 14px; }
 .pm-badge { background: #e0342b; color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 7px; font-weight: 700; }
-.chat-view { display: flex; flex-direction: column; padding: 10px; max-width: 640px; overflow: hidden; }
+.chat-view { display: flex; flex-direction: column; padding: 10px; max-width: 640px; overflow: hidden; position: relative; }
+.back-btn { padding: 6px 9px; font-size: 15px; line-height: 1; border-radius: 7px; }
 .chat-head { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #d7e6f8; border-radius: 10px; padding: 8px 10px; }
 .chat-title { flex: 1; font-weight: 800; color: #1663c7; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.users-panel { background: #fff; border: 1px solid #d7e6f8; border-radius: 10px; margin-top: 8px; padding: 10px; max-height: 220px; overflow-y: auto; }
+.users-panel { position: absolute; top: 54px; right: 10px; width: min(300px, 86vw); z-index: 45; background: #fff; border: 1px solid #d7e6f8; border-radius: 14px; box-shadow: 0 12px 28px rgba(0,60,140,.30); padding: 10px; max-height: 60vh; overflow-y: auto; }
+.users-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #1663c7; font-size: 14px; margin-bottom: 6px; }
+.users-close { border: none; background: #fdecec; color: #c0271f; width: 26px; height: 26px; border-radius: 8px; font-size: 13px; cursor: pointer; line-height: 1; }
 .user-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; border-bottom: 1px solid #eef4fb; font-size: 14px; }
 .user-row button { font-size: 12px; padding: 4px 9px; }
 .messages { flex: 1; min-height: 0; overflow-y: auto; background: #fff; border: 1px solid #d7e6f8; border-radius: 10px; margin-top: 8px; padding: 12px; padding-bottom: 96px; }

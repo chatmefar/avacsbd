@@ -177,6 +177,9 @@ function addMsg(m){
   box.appendChild(d);
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
+let chatPushed = false;
+function pushChatState(){ if (!chatPushed){ history.pushState({ av: "chat" }, ""); chatPushed = true; } }
+window.addEventListener("popstate", () => { chatPushed = false; if (chatMode){ leaveChat(); show("rooms"); } });
 function openRoom(room){
   leaveChat();
   chatMode = { type: "room", id: room.id, name: room.name };
@@ -193,10 +196,16 @@ function openRoom(room){
     renderUsers(members);
   }));
   listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
+  pushChatState();
   sysMsg("You joined " + room.name + " 👋");
 }
 function renderUsers(members){
   const p = $("usersPanel"); p.innerHTML = "";
+  const head = document.createElement("div"); head.className = "users-head";
+  head.innerHTML = `<span>👥 Online in this room</span>`;
+  const x = document.createElement("button"); x.className = "users-close"; x.textContent = "✕"; x.title = "Close";
+  x.onclick = () => { p.hidden = true; };
+  head.appendChild(x); p.appendChild(head);
   members.forEach(mb => {
     const row = document.createElement("div"); row.className = "user-row";
     row.innerHTML = `<span style="color:${mb.color || "#1663c7"};font-weight:700">${esc(mb.u)}</span>`;
@@ -225,6 +234,7 @@ function openPM(otherName){
   $("messages").innerHTML = "";
   show("chat");
   listen(onChildAdded(ref(db, "avacsbd/pm/" + pk), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
+  pushChatState();
   set(ref(db, "avacsbd/inbox/" + keyOf(me.username) + "/" + keyOf(otherName) + "/unread"), 0);
   sysMsg("Private chat with " + otherName + " 🔒");
 }
@@ -234,7 +244,7 @@ function leaveChat(){
   chatMode = null;
   $("usersPanel").hidden = true;
 }
-$("btnBack").onclick = () => { leaveChat(); show("rooms"); };
+$("btnBack").onclick = () => { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } };
 
 $("btnSend").onclick = send;
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
