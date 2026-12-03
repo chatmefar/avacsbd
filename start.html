@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 
@@ -132,11 +132,19 @@
 
 <!-- ===== CHAT VIEW (room or private) ===== -->
 <main id="view-chat" class="view chat-view" hidden>
+  <div class="classic-bar">
+    <button id="tbPeople" class="cicon" data-tip="People" title="People">👥</button>
+    <button id="tbRooms" class="cicon" data-tip="Rooms" title="Rooms">🚪</button>
+    <button id="tbProfile" class="cicon" data-tip="Profile" title="Profile">📝</button>
+    <button id="tbSearch" class="cicon" data-tip="Search" title="Search">🔍</button>
+    <button id="tbDollar" class="cicon" data-tip="Bonus" title="Bonus"><span class="coin">$</span></button>
+    <button id="tbCart" class="cicon" data-tip="Shop" title="Shop">🛒</button>
+    <button id="tbSettings" class="cicon" data-tip="Settings" title="Settings">🎚️</button>
+    <button id="tbHelp" class="cicon" data-tip="Help" title="Help">❓</button>
+  </div>
+  <div id="iconTip" class="icon-tip" hidden>Profile</div>
   <div class="icon-bar">
-    <button id="btnBack" class="icobtn" title="Back">⬅️</button>
-    <button id="tbRooms" class="icobtn" title="Chat rooms">🚪</button>
-    <button id="tbContacts" class="icobtn" title="Contacts">📇</button>
-    <button id="tbProfile" class="icobtn" title="My profile">⚙️</button>
+    <button id="btnBack" class="icobtn" title="Back">⬅</button>
     <div class="icon-bar-title" id="chatTitle">Room</div>
     <button id="btnUsers" class="icobtn" title="Online in this room">👥 <span id="roomCount">0</span></button>
   </div>
@@ -262,6 +270,6 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=35"></script>
+<script type="module" src="app.js?v=36"></script>
 </body>
 </html>

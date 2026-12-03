@@ -304,7 +304,7 @@ function layerTap(e){
   const el = top.el;
   const box = (el.classList.contains("modal") || el.classList.contains("smodal")) ? el.firstElementChild : el;
   if (box && box.contains(e.target)) return;
-  if (e.target.closest && e.target.closest("#btnUsers")) return;
+  if (e.target.closest && e.target.closest("#btnUsers, #tbPeople")) return;
   el.hidden = true; lastLayerClose = Date.now();
 }
 document.addEventListener("pointerdown", layerTap);
@@ -631,11 +631,22 @@ function leaveChat(){
 }
 $("btnBack").onclick = () => { if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } };
 $("tbRooms").onclick = () => $("btnBack").click();
-$("tbContacts").onclick = () => { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } setTimeout(() => { const b = $("contactsBox"); if (b && !b.hidden) b.scrollIntoView({ behavior: "smooth" }); }, 350); };
 $("tbProfile").onclick = () => {
-  if (chatMode && chatMode.type === "room") openRoomSettings();
-  else { if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } setTimeout(() => { $("profileBox").hidden = false; $("profileBox").scrollIntoView({ behavior: "smooth" }); }, 350); }
+  if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); }
+  setTimeout(() => { $("profileBox").hidden = false; profileEditing = false; renderProfile(); $("profileBox").scrollIntoView({ behavior: "smooth" }); }, 350);
 };
+$("tbPeople").onclick = () => { if (chatMode && chatMode.type === "room") $("usersPanel").hidden = !$("usersPanel").hidden; else toast("Private chat — no user list here"); };
+$("tbSettings").onclick = () => { if (chatMode && chatMode.type === "room") openRoomSettings(); else toast("Room settings are only inside rooms"); };
+$("tbHelp").onclick = () => { $("aboutModal").hidden = false; };
+$("tbSearch").onclick = () => toast("🔍 Search — options coming soon");
+$("tbDollar").onclick = () => toast("🪙 Bonus — options coming soon");
+$("tbCart").onclick = () => toast("🛒 Shop — options coming soon");
+let tipTimer = null;
+document.querySelectorAll(".cicon").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".cicon").forEach(x => x.classList.toggle("sel", x === b));
+  const tip = $("iconTip"); tip.textContent = b.dataset.tip || ""; tip.hidden = false;
+  clearTimeout(tipTimer); tipTimer = setTimeout(() => { tip.hidden = true; b.classList.remove("sel"); }, 1600);
+}));
 
 $("btnSend").onclick = send;
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());

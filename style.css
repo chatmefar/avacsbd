@@ -198,3 +198,12 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .ed-dots { display: flex; gap: 6px; flex-wrap: wrap; }
 .cdot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #9db4cc; cursor: pointer; padding: 0; }
 .cdot.sel { box-shadow: 0 0 0 2.5px #12467c; }
+
+/* Classic AVACS icon bar (like the original toolbar picture) */
+.chat-view { position: relative; }
+.classic-bar { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, #fdfdfd, #d4d4d4); border: 1px solid #a8a8a8; border-radius: 6px; padding: 3px 6px; margin-bottom: 4px; }
+.cicon { background: transparent; border: 1.5px solid transparent; border-radius: 5px; font-size: 21px; line-height: 1.15; padding: 3px 6px; cursor: pointer; }
+.cicon.sel { background: #ffe27a; border-color: #c9a227; }
+.cicon .coin { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: #58b368; color: #fff; font-weight: 900; font-size: 14px; align-items: center; justify-content: center; border: 1.5px solid #3d8b4f; vertical-align: -3px; }
+.icon-tip { background: #fff; border: 1.5px solid #111; color: #111; font-size: 15px; padding: 2px 12px; width: fit-content; margin: 0 auto 4px; }
+.users-panel { top: 108px; }
