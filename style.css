@@ -252,3 +252,9 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .mini-btn { padding: 8px 14px; font-size: 14px; font-weight: 600; border-radius: 8px; border: 1.5px solid #9fb3c8; background: linear-gradient(180deg, #ffffff, #e8eff6); color: #23405e; cursor: pointer; box-shadow: 0 1px 3px rgba(20,50,90,.15); }
 .mini-btn.blue { background: linear-gradient(180deg, #2f7fe0, #1663c7); border-color: #0f4c9c; color: #fff; font-weight: 700; box-shadow: 0 2px 6px rgba(22,99,199,.35); }
 .mini-btn:active { transform: translateY(1px); }
+
+/* Stronger professional buttons (v41) */
+.set-btn { padding: 11px 26px; font-size: 16px; background: linear-gradient(180deg, #ffffff, #d7e5f2); border-color: #8aa5c0; box-shadow: 0 2px 6px rgba(20,50,90,.28), inset 0 1px 0 #fff; }
+#cbInfo { min-width: 150px; }
+.mini-btn { padding: 9px 15px; background: linear-gradient(180deg, #ffffff, #d7e5f2); border-color: #8aa5c0; box-shadow: 0 2px 5px rgba(20,50,90,.22), inset 0 1px 0 #fff; }
+.mini-btn.blue { background: linear-gradient(180deg, #3f8bf0, #1663c7); box-shadow: 0 2px 7px rgba(22,99,199,.45), inset 0 1px 0 rgba(255,255,255,.35); }
