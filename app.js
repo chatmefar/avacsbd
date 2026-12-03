@@ -163,6 +163,8 @@ $("btnRoomCreate").onclick = async () => {
 
 // ---------- Chat (room + PM share this view) ----------
 function esc(t){ const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; }
+function todayStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function freshMsg(s){ const m = s.val(); if (!m) return null; if (m.t && m.t < todayStart()){ remove(s.ref); return null; } return m; }
 function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("messages").appendChild(d); $("messages").scrollTop = $("messages").scrollHeight; }
 function addMsg(m){
   const d = document.createElement("div"); d.className = "msg";
@@ -186,7 +188,7 @@ function openRoom(room){
     $("roomCount").textContent = members.length;
     renderUsers(members);
   }));
-  listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = s.val(); if (m) addMsg(m); }));
+  listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
   sysMsg("You joined " + room.name + " 👋");
 }
 function renderUsers(members){
@@ -218,7 +220,7 @@ function openPM(otherName){
   $("roomCount").textContent = "1";
   $("messages").innerHTML = "";
   show("chat");
-  listen(onChildAdded(ref(db, "avacsbd/pm/" + pk), (s) => { const m = s.val(); if (m) addMsg(m); }));
+  listen(onChildAdded(ref(db, "avacsbd/pm/" + pk), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
   set(ref(db, "avacsbd/inbox/" + keyOf(me.username) + "/" + keyOf(otherName) + "/unread"), 0);
   sysMsg("Private chat with " + otherName + " 🔒");
 }
@@ -278,3 +280,15 @@ function loadContacts(){
     });
   });
 }
+
+// ---------- Midnight cleanup: at 12:00 AM the open chat refreshes so yesterday's messages vanish ----------
+(function scheduleMidnight(){
+  const now = new Date(); const mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  setTimeout(() => {
+    if (chatMode){
+      if (chatMode.type === "room") openRoom({ id: chatMode.id, name: chatMode.name });
+      else if (chatMode.other) openPM(chatMode.other);
+    }
+    scheduleMidnight();
+  }, mid - now + 600);
+})();

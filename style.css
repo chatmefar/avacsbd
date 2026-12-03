@@ -2,7 +2,8 @@
 [hidden] { display: none !important; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: "Segoe UI", Arial, sans-serif; background: #e8f1fb; color: #17324f; min-height: 100vh; display: flex; flex-direction: column; }
-.topbar { background: linear-gradient(180deg, #2f7fe0, #1663c7); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,60,140,.35); position: sticky; top: 0; z-index: 5; }
+.top-stack { position: sticky; top: 8px; z-index: 50; margin: 8px 10px 0; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 22px rgba(0,60,140,.35); }
+.topbar { background: linear-gradient(180deg, #2f7fe0, #1663c7); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
 .logo { font-size: 24px; font-weight: 800; letter-spacing: .5px; }
 .logo span { color: #ffd23e; }
 .online-pill { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); padding: 5px 12px; border-radius: 999px; font-size: 13px; display: flex; align-items: center; }
@@ -39,7 +40,7 @@ input:focus { border-color: #2f7fe0; }
 .pm-inbox-title { font-weight: 800; color: #a86e00; font-size: 14px; margin-bottom: 6px; }
 .pm-row { display: flex; justify-content: space-between; padding: 7px 4px; border-top: 1px dashed #f0d48a; cursor: pointer; font-size: 14px; }
 .pm-badge { background: #e0342b; color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 7px; font-weight: 700; }
-.chat-view { display: flex; flex-direction: column; padding: 10px; max-width: 640px; }
+.chat-view { display: flex; flex-direction: column; padding: 10px; padding-bottom: 96px; max-width: 640px; }
 .chat-head { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #d7e6f8; border-radius: 10px; padding: 8px 10px; }
 .chat-title { flex: 1; font-weight: 800; color: #1663c7; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .users-panel { background: #fff; border: 1px solid #d7e6f8; border-radius: 10px; margin-top: 8px; padding: 10px; max-height: 220px; overflow-y: auto; }
@@ -51,14 +52,15 @@ input:focus { border-color: #2f7fe0; }
 .msg .time { color: #9db2c7; font-size: 11px; margin-left: 6px; }
 .msg.sys { text-align: center; color: #7a8ea6; font-size: 12.5px; font-style: italic; }
 .typing-line { font-size: 12px; color: #7a8ea6; height: 16px; padding: 2px 4px; }
-.input-bar { display: flex; gap: 8px; margin-top: 4px; }
-.input-bar input { flex: 1; background: #fff; }
-.send-btn { padding: 0 18px; border: none; border-radius: 9px; background: linear-gradient(180deg, #2f7fe0, #1663c7); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
+.input-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; width: min(620px, calc(100% - 20px)); display: flex; gap: 8px; background: #fff; border: 1px solid #d7e6f8; border-radius: 999px; padding: 7px; box-shadow: 0 10px 24px rgba(0,60,140,.30); z-index: 40; }
+.input-bar input { flex: 1; background: #f7fbff; border-radius: 999px; border-color: transparent; }
+.input-bar input:focus { border-color: #2f7fe0; }
+.send-btn { padding: 0 18px; border: none; border-radius: 999px; background: linear-gradient(180deg, #2f7fe0, #1663c7); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
 .modal { position: fixed; inset: 0; background: rgba(10,40,80,.5); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
 .modal-card { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; }
 .modal-card h3 { color: #1663c7; margin-bottom: 6px; }
 .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #17324f; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 30; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #17324f; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 30; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
 .legal { max-width: 640px; margin: 0 auto; padding: 20px 16px; background: #fff; border-radius: 12px; margin-top: 14px; }
 .legal h1 { color: #1663c7; font-size: 21px; margin-bottom: 10px; }
 .legal p, .legal li { font-size: 14px; line-height: 1.6; color: #33506e; margin-bottom: 8px; }
