@@ -63,7 +63,8 @@ $("tabRegister").onclick = () => { $("tabRegister").classList.add("sel"); $("tab
 $("btnRegister").onclick = async () => {
   const user = $("regUser").value.trim(), pass = $("regPass").value;
   if (!user || !pass) return toast("Username and password needed");
-  const r = await api({ action: "register", user, pass, color: selColor, gender: selGender, country: $("regCountry").value.trim(), about: $("regAbout").value.trim() }).catch(() => null);
+  const icon = [...$("regIcon").value.trim()].slice(0, 2).join("");
+  const r = await api({ action: "register", user, pass, color: selColor, gender: selGender, country: $("regCountry").value.trim(), about: $("regAbout").value.trim(), icon }).catch(() => null);
   if (!r) return toast("Server problem — try again");
   if (!r.ok) return toast(r.error);
   startSession(r.profile, r.token);
@@ -87,7 +88,7 @@ async function startSession(profile, tok){
   const myKey = keyOf(me.username);
   const pres = ref(db, "avacsbd/presence/" + myKey);
   set(pres, { u: me.username, t: serverTimestamp() });
-  set(ref(db, "avacsbd/profiles/" + myKey), { u: me.username, color: me.color || "", gender: me.gender || "", country: me.country || "", about: me.about || "" });
+  set(ref(db, "avacsbd/profiles/" + myKey), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "" });
   onDisconnect(pres).remove();
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
@@ -181,7 +182,7 @@ function addMsg(m){
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  d.innerHTML = `${nickIcon(m.u)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
+  d.innerHTML = `${esc(m.icon || nickIcon(m.u))} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
   d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
   box.appendChild(d);
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
@@ -197,7 +198,7 @@ function openRoom(room){
   show("chat");
   const myKey = keyOf(me.username);
   const seat = ref(db, "avacsbd/members/" + room.id + "/" + myKey);
-  set(seat, { u: me.username, color: me.color, gender: me.gender || "", country: me.country || "", about: me.about || "", t: Date.now() });
+  set(seat, { u: me.username, color: me.color, icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", t: Date.now() });
   onDisconnect(seat).remove();
   let prevMembers = null;
   listen(onValue(ref(db, "avacsbd/members/" + room.id), (s) => {
@@ -224,6 +225,7 @@ function renderUsers(members){
   head.appendChild(x); p.appendChild(head);
   members.forEach(mb => {
     const row = document.createElement("div"); row.className = "user-row";
+    if (mb.icon){ const ic = document.createElement("span"); ic.textContent = mb.icon + " "; row.appendChild(ic); }
     const nm = document.createElement("span");
     nm.style.cssText = `color:${mb.color || "#1663c7"};font-weight:700;cursor:pointer;text-decoration:underline dotted`;
     nm.textContent = mb.u; nm.title = "See profile";
@@ -298,7 +300,7 @@ function send(){
   if (!text || !chatMode) return;
   $("msgInput").value = "";
   $("msgInput").focus();
-  const m = { u: me.username, color: me.color, text, t: Date.now() };
+  const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
   if (chatMode.type === "room"){
     push(ref(db, "avacsbd/chat/" + chatMode.id), m);
   } else {

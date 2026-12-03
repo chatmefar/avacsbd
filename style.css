@@ -92,3 +92,8 @@ body.in-chat .news-banner { margin-top: 0; }
 .news-scroll { flex: 1; overflow: hidden; white-space: nowrap; }
 .news-scroll span { display: inline-block; font-size: 14px; font-weight: 600; color: #6b5200; animation: newsScroll 18s linear infinite; padding-left: 100%; }
 @keyframes newsScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+.emoji-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.emoji-input { width: 62px !important; text-align: center; font-size: 20px; }
+.emoji-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.echip { background: #fff; border: 1px solid #c8dcf2; border-radius: 8px; font-size: 17px; padding: 3px 6px; cursor: pointer; line-height: 1.2; }
+.echip:active { background: #dceeff; }

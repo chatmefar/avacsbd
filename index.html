@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AVACSBD — Live Chat Rooms</title>
 <meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 
@@ -54,6 +54,13 @@
       <input id="regCountry" maxlength="30" placeholder="e.g. Bangladesh" autocomplete="off">
       <label class="fld-label">About me (optional)</label>
       <input id="regAbout" maxlength="80" placeholder="One line about you" autocomplete="off">
+      <label class="fld-label">Emoji beside your name</label>
+      <div class="emoji-row">
+        <input id="regIcon" class="emoji-input" maxlength="4" placeholder="😊" autocomplete="off">
+        <span class="emoji-chips">
+          <button type="button" class="echip">😊</button><button type="button" class="echip">👑</button><button type="button" class="echip">⭐</button><button type="button" class="echip">🌹</button><button type="button" class="echip">💎</button><button type="button" class="echip">🔥</button><button type="button" class="echip">🎵</button><button type="button" class="echip">🦋</button>
+        </span>
+      </div>
       <button id="btnRegister" class="big-btn">✅ Create my account</button>
     </div>
     <p class="age-note">By entering you confirm you are 18+ and agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
@@ -143,6 +150,6 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>
