@@ -125,9 +125,10 @@ async function startSession(profile, tok){
 }
 
 // ---------- App settings (classic AVACS dialog) ----------
-const SET_OPTIONS = { sound: ["On", "Off"], vibration: ["On", "Off"], fontsize: ["Small", "Medium", "Large"], fontface: ["System", "Serif", "Sans"], arabic: ["On", "Off"], language: ["English", "Bangla"] };
+const SET_OPTIONS = { sound: ["On", "Off"], vibration: ["On", "Off"], fontsize: ["Small", "Medium", "Large"], fontface: ["System", "Monospace", "Proportional"], arabic: ["On", "Off"], language: ["English", "Bangla"] };
 let settings = { sound: "On", vibration: "On", fontsize: "Medium", fontface: "System", arabic: "On", language: "English" };
 try { Object.assign(settings, JSON.parse(localStorage.getItem("avacsbd_settings") || "{}")); } catch (e) {}
+if (settings.fontface === "Serif" || settings.fontface === "Sans") settings.fontface = "Proportional";
 let setSel = "sound";
 const I18N = {
   en: { welcome: "Get connected, acquainted and communicated in BD Live Chat free and secure from anywhere", mainmenu: "Main menu", connect: "Connect", settings: "Settings", about: "About", exit: "Exit", ok: "Ok", wtitle: "Welcome to BD Live Chat 👋", wsub: "Chat rooms, private messages and friends — just like the real AVACS. Your account and profile stay saved; room messages clear every night at 12, private messages stay 7 days.", login: "🔑 Login", register: "📝 Register", username: "Username", password: "Password", login2: "🚀 Login", forgot: "Forgot password?", chooseuser: "Choose a username", choosepass: "Choose a password (min 6 characters)", nickcolor: "Nickname colour", iam: "I am", male: "👨 Male", female: "👩 Female", secret: "🤫 Secret", country: "Country", gmailid: "Gmail ID (for password recovery)", aboutme: "About me (optional)", emoji: "Emoji beside your name", recpin: "Recovery PIN (optional — for password reset)", createacc: "✅ Create my account", profile: "⚙️ Profile", room: "➕ Room", logout: "Logout", pms: "✉️ Private messages", contacts: "📇 My contacts", chatrooms: "🏠 Chat Rooms", send: "Send ➤", typemsg: "Type a message…" },

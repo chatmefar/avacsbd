@@ -173,8 +173,8 @@ body.at-menu .top-stack { display: none; }
 /* Settings effects: font size / face */
 body[data-fsize="Small"] .msg { font-size: 13px; }
 body[data-fsize="Large"] .msg { font-size: 17.5px; }
-body[data-fface="Serif"] { font-family: Georgia, "Times New Roman", serif; }
-body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
+body[data-fface="Monospace"] { font-family: "Courier New", Courier, monospace; }
+body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .exit-screen { position: fixed; inset: 0; background: #a3a3a3; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
 .exit-card { background: #fff; border: 1px solid #4c4c4c; max-width: 400px; width: 100%; padding: 24px 20px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .exit-title { font-size: 22px; font-weight: 800; color: #1663c7; margin-bottom: 8px; }
