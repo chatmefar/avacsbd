@@ -143,27 +143,38 @@ function renderSettings(){
   });
 }
 function openSettings(){ renderSettings(); $("settingsModal").hidden = false; }
-document.querySelectorAll(".set-row").forEach(r => { r.onclick = () => { setSel = r.dataset.key; renderSettings(); }; });
-$("setChange").onclick = () => {
-  const opts = SET_OPTIONS[setSel];
-  settings[setSel] = opts[(opts.indexOf(settings[setSel]) + 1) % opts.length];
+function cycleSetting(key){
+  const opts = SET_OPTIONS[key];
+  settings[key] = opts[(opts.indexOf(settings[key]) + 1) % opts.length];
   applySettings(); renderSettings();
-};
+}
+let lastTap = { key: null, t: 0 };
+document.querySelectorAll(".set-row").forEach(r => { r.onclick = () => {
+  const now = Date.now();
+  if (lastTap.key === r.dataset.key && now - lastTap.t < 350){ cycleSetting(r.dataset.key); lastTap = { key: null, t: 0 }; }
+  else { setSel = r.dataset.key; renderSettings(); lastTap = { key: r.dataset.key, t: now }; }
+}; });
+$("setChange").onclick = () => cycleSetting(setSel);
 $("setOk").onclick = () => $("settingsModal").hidden = true;
 $("setClose").onclick = () => $("settingsModal").hidden = true;
 applySettings();
 function notifyAlert(){
   if (settings.sound === "On"){
     try {
-      const ctx = notifyAlert.ctx || (notifyAlert.ctx = new (window.AudioContext || window.webkitAudioContext)());
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.connect(g); g.connect(ctx.destination);
-      o.frequency.value = 880; g.gain.setValueAtTime(.12, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .35);
-      o.start(); o.stop(ctx.currentTime + .35);
+      const a = notifyAlert.audio || (notifyAlert.audio = new Audio("pm-sound.wav"));
+      a.currentTime = 0;
+      a.play().catch(() => {});
     } catch (e) {}
   }
   if (settings.vibration === "On" && navigator.vibrate) navigator.vibrate(150);
+}
+function playRoomSound(){
+  if (settings.sound !== "On") return;
+  try {
+    const a = playRoomSound.audio || (playRoomSound.audio = new Audio("room-sound.wav"));
+    a.currentTime = 0;
+    a.play().catch(() => {});
+  } catch (e) {}
 }
 
 // ---------- Main menu (classic AVACS first screen) ----------
@@ -330,6 +341,7 @@ function addMsg(m){
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
   box.appendChild(d);
+  if (chatMode && chatMode.type === "room" && !own && m.t && Date.now() - m.t < 8000) playRoomSound();
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
 let chatPushed = false;
