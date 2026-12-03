@@ -427,8 +427,9 @@ async function showRoomInfo(room){
   const meta = (metaS && metaS.val()) || {};
   const votes = (votesS && votesS.val()) || {};
   const myVote = !!votes[keyOf(me.username)];
-  const totalMsgs = (statsS && statsS.val() && statsS.val().total) || 0;
   const todayMsgs = (chatS && chatS.val()) ? Object.keys(chatS.val()).length : 0;
+  let totalMsgs = (statsS && statsS.val() && statsS.val().total) || 0;
+  if (!(statsS && statsS.val() && statsS.val().total !== undefined)) { totalMsgs = todayMsgs; set(ref(db, "avacsbd/roomstats/" + room.id), { total: todayMsgs }); }
   const online = Object.keys(members).length;
   const created = meta.created ? fmtSeen(meta.created) : (DEFAULT_ROOMS.some(r => r.id === room.id) ? "3/Dec/2026" : "—");
   const lang = meta.lang || (room.id === "bangladesh" ? "Bangla" : "Any");
