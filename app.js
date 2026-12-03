@@ -104,7 +104,7 @@ async function startSession(profile, tok){
   loadIgnores();
   get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists() && sn.val().photo){ me.photo = sn.val().photo; renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
-  onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
+  onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp(), room: "" });
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
   listen(onValue(ref(db, "avacsbd/stats"), (s) => { statsCache = s.exists() ? s.val() : {}; renderProfile(); }));
@@ -653,7 +653,7 @@ onValue(ref(db, "avacsbd/presence"), (s) => { presenceSet = new Set(s.exists() ?
 
 function publishProfile(){
   if (!me) return;
-  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, seen: Date.now() });
+  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, created: me.created || "", seen: Date.now() });
 }
 
 // ---------- Profile ----------
@@ -664,6 +664,7 @@ function profCardHTML(info){
   const txt = (v) => esc(v || "—");
   let h = `<table class="cp-table"><tbody>`;
   h += row("Nick", `<b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b>`);
+  h += row("Now in room", info.room ? esc(info.room) : "Not in a room");
   h += row("Photo", info.photo ? `<img class="cp-photo" src="${info.photo}" alt="photo">` : "Not available");
   h += row("Photoalbums", "0");
   h += row("Gender", txt(info.gender));
@@ -677,6 +678,8 @@ function profCardHTML(info){
   h += row("Family status", txt(info.fam));
   h += row("Brothers/Sisters", (info.sib === "" || info.sib == null) ? "—" : String(info.sib));
   h += row("User ID", info.id ? String(info.id) : "—");
+  h += row("ID opened", info.created ? fmtSeen(new Date(info.created).getTime()) : "—");
+  h += row("Last online", info.online ? "🟢 Online now" : (info.seen ? fmtSeen(info.seen) : "—"));
   h += `</tbody></table>`;
   return h;
 }
@@ -688,7 +691,7 @@ function renderProfile(){
   editColor = me.color || COLORS[0];
   const dots = COLORS.map(c => `<button type="button" class="cdot${c === editColor ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("");
   const sel = (v, cur) => v === cur ? " selected" : "";
-  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo }) +
+  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, created: me.created, room: (chatMode && chatMode.type === "room") ? chatMode.name : "", online: true, seen: Date.now() }) +
     `<div class="ed-title">✏️ Edit profile</div>
     <div class="ed-row"><span>Nick color</span><span class="ed-dots">${dots}</span></div>
     <div class="ed-row"><span>Gender</span><select id="edGender"><option value="Male"${sel("Male", me.gender)}>👨 Male</option><option value="Female"${sel("Female", me.gender)}>👩 Female</option><option value="Secret"${sel("Secret", me.gender)}>🤫 Secret</option></select></div>
@@ -865,6 +868,7 @@ function openRoom(room){
   $("messages").innerHTML = "";
   show("chat");
   const myKey = keyOf(me.username);
+  update(ref(db, "avacsbd/profiles/" + myKey), { room: room.name });
   const seat = ref(db, "avacsbd/members/" + room.id + "/" + myKey);
   set(seat, { u: me.username, color: me.color, icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", t: Date.now() });
   onDisconnect(seat).remove();
@@ -926,6 +930,7 @@ async function showProfile(mb){
   let info = { ...mb };
   const s = await get(ref(db, "avacsbd/profiles/" + keyOf(mb.u))).catch(() => null);
   if (s && s.exists()) info = { ...s.val(), ...Object.fromEntries(Object.entries(info).filter(([, v]) => v)) };
+  info.online = presenceSet.has(keyOf(mb.u));
   const cs = await get(ref(db, "avacsbd/contacts/" + keyOf(mb.u))).catch(() => null);
   info.friends = cs && cs.exists() ? Object.keys(cs.val()).length : 0;
   if (info.u === me.username){ info.id = me.id; }
@@ -966,6 +971,7 @@ function openPM(otherName){
 function leaveChat(){
   clearListeners();
   if (chatMode && chatMode.type === "room" && me) remove(ref(db, "avacsbd/members/" + chatMode.id + "/" + keyOf(me.username)));
+  if (me) update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { room: "" });
   chatMode = null;
   $("usersPanel").hidden = true;
 }
