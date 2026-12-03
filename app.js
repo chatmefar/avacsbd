@@ -284,6 +284,29 @@ show("menu");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
 // Only new / logged-out users see the Main menu first.
+// ---------- Tap empty space: close open options one by one (top first) ----------
+const layerStack = [];
+const layerObs = new MutationObserver((muts) => {
+  muts.forEach(m => {
+    const el = m.target, id = el.id;
+    const i = layerStack.findIndex(l => l.id === id);
+    if (el.hidden){ if (i >= 0) layerStack.splice(i, 1); }
+    else if (i < 0) layerStack.push({ id, el });
+  });
+});
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup"].forEach(id => {
+  const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+});
+document.addEventListener("pointerdown", (e) => {
+  const top = layerStack[layerStack.length - 1];
+  if (!top) return;
+  const el = top.el;
+  const box = (el.classList.contains("modal") || el.classList.contains("smodal")) ? el.firstElementChild : el;
+  if (box && box.contains(e.target)) return;
+  if (e.target.closest && e.target.closest("#btnUsers")) return;
+  el.hidden = true;
+});
+
 (async () => {
   const saved = JSON.parse(localStorage.getItem("avacsbd_session") || "null");
   if (saved && BACKEND.indexOf("http") === 0){
