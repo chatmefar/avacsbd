@@ -290,6 +290,7 @@ show("menu");
 let barTimer = null;
 function showBar(){ const w = $("barWrap"); if (!w) return; w.classList.add("show"); clearTimeout(barTimer); barTimer = setTimeout(() => w.classList.remove("show"), 3000); }
 $("barWrap").addEventListener("pointerdown", showBar);
+$("newsBanner").addEventListener("click", showBar);
 const msgBoxEl = $("messages");
 let pullY = null;
 msgBoxEl.addEventListener("touchstart", e => { pullY = e.touches[0].clientY; }, { passive: true });
