@@ -127,3 +127,26 @@ body.in-chat .news-banner { margin-top: 0; }
 .prof-progress { height: 9px; background: #e4edf7; border-radius: 6px; overflow: hidden; }
 .prof-bar { height: 100%; background: linear-gradient(90deg, #1663c7, #7b3fd4); border-radius: 6px; transition: width .5s; }
 .prof-progress-label { font-size: 12px; color: #7a8ea6; margin: 5px 0 8px; text-align: center; font-weight: 600; }
+.link-btn { background: none; border: none; color: #1663c7; font-weight: 700; font-size: 13.5px; cursor: pointer; margin-top: 9px; text-decoration: underline; }
+#forgotBox { margin-top: 10px; border-top: 1px dashed #c8dcf2; padding-top: 10px; }
+.pin-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.pin-row input { flex: 1; }
+
+/* ===== Main menu (classic AVACS first screen) ===== */
+body.at-menu { background: #a3a3a3; }
+body.at-menu .top-stack { display: none; }
+.avacs-welcome { background: #5f9ea0; color: #0a6b14; font-size: 19px; font-weight: 700; line-height: 1.4; padding: 10px 12px; border: 1px solid #4a8a8d; }
+.avacs-welcome .hi { color: #111; }
+.menu-dialog { background: #f7f7f7; border: 1px solid #4c4c4c; width: min(430px, 94%); margin: 30px auto 0; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.menu-title { background: linear-gradient(180deg, #d3d7f9, #a3abf0); color: #fff; font-size: 21px; font-weight: 700; padding: 7px 12px; text-shadow: 0 1px 2px rgba(40,40,120,.55); border-bottom: 1px solid #8f97e8; }
+.menu-items { display: flex; flex-direction: column; }
+.menu-item { background: #fff; border: none; border-bottom: 1px solid #e2e2e2; text-align: left; font-family: Georgia, "Times New Roman", serif; font-size: 21px; color: #111; padding: 9px 12px; cursor: pointer; }
+.menu-item.sel { background: linear-gradient(180deg, #6d79f7, #3f4fe0); color: #fff; font-weight: 700; }
+.menu-btns { display: flex; justify-content: space-between; background: #e7e7e7; padding: 10px 14px; border-top: 1px solid #c9c9c9; }
+.menu-btn { min-width: 96px; padding: 7px 0; font-size: 18px; color: #111; background: linear-gradient(180deg, #fdfdfd, #d6d6d6); border: 1px solid #767676; border-radius: 3px; cursor: pointer; }
+.menu-btn:active { background: #c9d4f5; }
+.about-text { font-size: 14.5px; line-height: 1.55; color: #33506e; }
+.exit-screen { position: fixed; inset: 0; background: #a3a3a3; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.exit-card { background: #fff; border: 1px solid #4c4c4c; max-width: 400px; width: 100%; padding: 24px 20px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.exit-title { font-size: 22px; font-weight: 800; color: #1663c7; margin-bottom: 8px; }
+.exit-card p { color: #5a718c; font-size: 14.5px; }

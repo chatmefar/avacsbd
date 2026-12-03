@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AVACSBD — Live Chat Rooms</title>
 <meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 
@@ -19,8 +19,26 @@
 <div id="newsBanner" class="news-banner" hidden><span class="news-tag">📰 NEWS</span><div class="news-scroll"><span id="newsText"></span></div></div>
 </div>
 
+<!-- ===== MAIN MENU (classic AVACS first screen) ===== -->
+<main id="view-menu" class="view menu-view">
+  <div class="avacs-welcome"><span class="hi">Hi !</span> Get connected, acquainted and communicated in AVACSBD Live Chat free and secure from anywhere</div>
+  <div class="menu-dialog">
+    <div class="menu-title">Main menu</div>
+    <div class="menu-items">
+      <button class="menu-item sel" data-act="connect">Connect</button>
+      <button class="menu-item" data-act="settings">Settings</button>
+      <button class="menu-item" data-act="about">About</button>
+      <button class="menu-item" data-act="exit">Exit</button>
+    </div>
+    <div class="menu-btns">
+      <button id="menuOk" class="menu-btn">Ok</button>
+      <button id="menuExit" class="menu-btn">Exit</button>
+    </div>
+  </div>
+</main>
+
 <!-- ===== LOGIN / REGISTER VIEW ===== -->
-<main id="view-login" class="view">
+<main id="view-login" class="view" hidden>
   <div class="welcome-card">
     <div class="welcome-title">Welcome to AVACSBD 👋</div>
     <p class="welcome-sub">Chat rooms, private messages and friends — just like the real AVACS. Your account and profile stay saved; chat messages clear every night at 12.</p>
@@ -35,6 +53,22 @@
       <label class="fld-label">Password</label>
       <input id="loginPass" type="password" maxlength="64" placeholder="Your password" autocomplete="current-password">
       <button id="btnLogin" class="big-btn">🚀 Login</button>
+      <button id="btnForgot" class="link-btn" type="button">Forgot password?</button>
+      <div id="forgotBox" hidden>
+        <label class="fld-label">Username</label>
+        <input id="fgUser" maxlength="20" placeholder="Your username" autocomplete="off">
+        <label class="fld-label">Recovery PIN</label>
+        <input id="fgPin" inputmode="numeric" maxlength="6" placeholder="4-6 digit PIN" autocomplete="off">
+        <label class="fld-label">…or Gmail code</label>
+        <div class="pin-row" style="margin-top:0">
+          <input id="fgCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="off">
+          <button id="btnSendCode" class="mini-btn blue" type="button">📧 Send code</button>
+        </div>
+        <label class="fld-label">New password</label>
+        <input id="fgPass" type="password" maxlength="64" placeholder="New password (min 6)" autocomplete="new-password">
+        <button id="btnResetPass" class="big-btn">🔑 Reset password</button>
+        <p class="rs-note">Use your recovery PIN, or get a code on the Gmail you saved at registration / in your profile. Neither set? Ask the admin (Faruk8) for help.</p>
+      </div>
     </div>
 
     <div id="formRegister" hidden>
@@ -52,6 +86,8 @@
       </div>
       <label class="fld-label">Country</label>
       <input id="regCountry" maxlength="30" placeholder="e.g. Bangladesh" autocomplete="off">
+      <label class="fld-label">Gmail ID (for password recovery)</label>
+      <input id="regEmail" type="email" maxlength="60" placeholder="yourname@gmail.com" autocomplete="email">
       <label class="fld-label">About me (optional)</label>
       <input id="regAbout" maxlength="80" placeholder="One line about you" autocomplete="off">
       <label class="fld-label">Emoji beside your name</label>
@@ -61,6 +97,8 @@
           <button type="button" class="echip">😊</button><button type="button" class="echip">😎</button><button type="button" class="echip">⭐</button><button type="button" class="echip">🌹</button><button type="button" class="echip">💎</button><button type="button" class="echip">🔥</button><button type="button" class="echip">🎵</button><button type="button" class="echip">🦋</button>
         </span>
       </div>
+      <label class="fld-label">Recovery PIN (optional — for password reset)</label>
+      <input id="regPin" inputmode="numeric" maxlength="6" placeholder="4-6 digits, remember it!" autocomplete="off">
       <button id="btnRegister" class="big-btn">✅ Create my account</button>
     </div>
     <p class="age-note">By entering you confirm you are 18+ and agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
@@ -157,10 +195,29 @@
   </div>
 </div>
 
+<!-- ===== About ===== -->
+<div id="aboutModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="users-head"><span>About AVACSBD</span><button id="aboutClose" class="users-close">✕</button></div>
+    <p class="about-text">AVACSBD Live Chat — free chat rooms, private messages and friends, just like the classic AVACS. Get connected, acquainted and communicated free and secure from anywhere.</p>
+    <p class="owner-line">👑 Website Owner: <strong>Faruk Hosen</strong></p>
+    <div class="modal-btns"><button id="aboutOk" class="mini-btn blue">Ok</button></div>
+  </div>
+</div>
+
+<!-- ===== Exit screen ===== -->
+<div id="exitScreen" class="exit-screen" hidden>
+  <div class="exit-card">
+    <div class="exit-title">👋 Goodbye!</div>
+    <p>You have exited AVACSBD. Thanks for visiting — come back soon!</p>
+    <button id="exitBack" class="big-btn">⬅ Back to Main menu</button>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=18"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>

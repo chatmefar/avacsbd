@@ -27,7 +27,7 @@ let customRooms = [];
 
 const keyOf = (name) => name.toLowerCase().replace(/[.#$\[\]\/]/g, "_");
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; setTimeout(() => t.hidden = true, 2600); }
-function show(view){ ["login","rooms","chat"].forEach(v => $("view-" + v).hidden = v !== view); document.body.classList.toggle("in-chat", view === "chat"); }
+function show(view){ ["menu","login","rooms","chat"].forEach(v => $("view-" + v).hidden = v !== view); document.body.classList.toggle("in-chat", view === "chat"); document.body.classList.toggle("at-menu", view === "menu"); }
 function listen(u){ listeners.push(u); return u; }
 function clearListeners(){ listeners.forEach(u => { try{ u(); }catch(e){} }); listeners = []; }
 
@@ -69,7 +69,11 @@ $("btnRegister").onclick = async () => {
   if (!user || !pass) return toast("Username and password needed");
   const btn = $("btnRegister"); setBusy(btn, true);
   const icon = [...$("regIcon").value.trim()].slice(0, 2).join("");
-  const r = await api({ action: "register", user, pass, color: selColor, gender: selGender, country: $("regCountry").value.trim(), about: $("regAbout").value.trim(), icon }).catch(() => null);
+  const pin = $("regPin").value.trim();
+  if (pin && !/^\d{4,6}$/.test(pin)){ setBusy(btn, false); return toast("Recovery PIN must be 4-6 digits"); }
+  const email = $("regEmail").value.trim();
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ setBusy(btn, false); return toast("Gmail address looks wrong"); }
+  const r = await api({ action: "register", user, pass, color: selColor, gender: selGender, country: $("regCountry").value.trim(), about: $("regAbout").value.trim(), icon, pin, email }).catch(() => null);
   if (!r){ setBusy(btn, false); return toast("Server problem — try again"); }
   if (!r.ok){ setBusy(btn, false); return toast(r.error); }
   startSession(r.profile, r.token);
@@ -104,6 +108,7 @@ async function startSession(profile, tok){
   loadInbox();
   loadContacts();
   show("rooms");
+  if (enterAtProfile){ enterAtProfile = false; $("profileBox").hidden = false; return; }
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
@@ -112,12 +117,43 @@ async function startSession(profile, tok){
   else openRoom(homeRoom);
 }
 
-// restore session
+// ---------- Main menu (classic AVACS first screen) ----------
+let pendingSession = null;
+let enterAtProfile = false;
+let menuSel = "connect";
+function menuSelect(act){
+  menuSel = act;
+  document.querySelectorAll(".menu-item").forEach(b => b.classList.toggle("sel", b.dataset.act === act));
+}
+function enterApp(openSettings){
+  if (pendingSession){
+    const p = pendingSession; pendingSession = null;
+    enterAtProfile = !!openSettings;
+    startSession(p.profile, p.token);
+  } else show("login");
+}
+function menuGo(act){
+  if (act === "connect") enterApp(false);
+  else if (act === "settings") enterApp(true);
+  else if (act === "about") $("aboutModal").hidden = false;
+  else if (act === "exit") $("exitScreen").hidden = false;
+}
+document.querySelectorAll(".menu-item").forEach(b => {
+  b.onclick = () => { if (menuSel === b.dataset.act) menuGo(b.dataset.act); else menuSelect(b.dataset.act); };
+});
+$("menuOk").onclick = () => menuGo(menuSel);
+$("menuExit").onclick = () => menuGo("exit");
+$("aboutClose").onclick = () => $("aboutModal").hidden = true;
+$("aboutOk").onclick = () => $("aboutModal").hidden = true;
+$("exitBack").onclick = () => { $("exitScreen").hidden = true; show("menu"); };
+show("menu");
+
+// restore session (stays behind the Main menu until Connect/Settings)
 (async () => {
   const saved = JSON.parse(localStorage.getItem("avacsbd_session") || "null");
   if (saved && BACKEND.indexOf("http") === 0){
     const r = await api({ action: "checksession", user: saved.username, token: saved.token }).catch(() => null);
-    if (r && r.ok) startSession(r.profile, saved.token);
+    if (r && r.ok) pendingSession = { profile: r.profile, token: saved.token };
   }
 })();
 
@@ -160,7 +196,21 @@ function profCardHTML(info){
 function renderProfile(){
   if (!me) return;
   $("profileBox").innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about }) +
-    `<p style="margin-top:8px;font-size:12.5px;color:#7a8ea6">Your info is saved in your AVACSBD account — it stays even after you log out and come back.</p>`;
+    `<div class="pin-row"><input id="myEmail" type="email" maxlength="60" placeholder="Your Gmail ID" value="${esc(me.email || "")}"><button id="btnSetEmail" class="mini-btn blue">Save Gmail</button></div>` +
+    `<div class="pin-row"><input id="myPin" inputmode="numeric" maxlength="6" placeholder="Recovery PIN (4-6 digits)"><button id="btnSetPin" class="mini-btn blue">Save PIN</button></div>` +
+    `<p style="margin-top:8px;font-size:12.5px;color:#7a8ea6">Set a recovery PIN so you can reset your password from the login page if you forget it. Your info is saved in your AVACSBD account.</p>`;
+  $("btnSetEmail").onclick = async () => {
+    const email = $("myEmail").value.trim();
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast("Gmail address looks wrong");
+    const r = await api({ action: "updateprofile", user: me.username, token, email }).catch(() => null);
+    if (r && r.ok){ me.email = email; toast("Gmail saved 📧"); } else toast(r ? r.error : "Server problem — try again");
+  };
+  $("btnSetPin").onclick = async () => {
+    const pin = $("myPin").value.trim();
+    if (!/^\d{4,6}$/.test(pin)) return toast("PIN must be 4-6 digits");
+    const r = await api({ action: "setpin", user: me.username, token, pin }).catch(() => null);
+    if (r && r.ok){ $("myPin").value = ""; toast("Recovery PIN saved 🔑"); } else toast(r ? r.error : "Server problem — try again");
+  };
 }
 $("btnProfile").onclick = () => { $("profileBox").hidden = !$("profileBox").hidden; };
 
@@ -528,3 +578,28 @@ $("rsFile").addEventListener("change", () => {
 
 // ---------- Registration emoji picker ----------
 document.querySelectorAll(".echip").forEach(b => b.addEventListener("click", () => { $("regIcon").value = b.textContent.trim(); }));
+
+// ---------- Forgot password ----------
+$("btnForgot").onclick = () => { $("forgotBox").hidden = !$("forgotBox").hidden; if (!$("forgotBox").hidden) $("fgUser").value = $("loginUser").value.trim(); };
+$("btnSendCode").onclick = async () => {
+  const user = $("fgUser").value.trim();
+  if (!user) return toast("Write your username first");
+  const btn = $("btnSendCode"); btn.disabled = true; btn.textContent = "⏳ Sending…";
+  const r = await api({ action: "sendreset", user }).catch(() => null);
+  btn.disabled = false; btn.textContent = "📧 Send code";
+  if (!r) return toast("Server problem — try again");
+  if (!r.ok) return toast(r.error);
+  toast("Code sent to " + (r.hint || "your Gmail") + " 📧 — check your inbox");
+};
+$("btnResetPass").onclick = async () => {
+  const user = $("fgUser").value.trim(), pin = $("fgPin").value.trim(), code = $("fgCode").value.trim(), newpass = $("fgPass").value;
+  if (!user || (!pin && !code) || !newpass) return toast("Fill username, PIN or Gmail code, and new password");
+  const btn = $("btnResetPass"); setBusy(btn, true);
+  const r = await api({ action: "resetpass", user, pin, code, newpass }).catch(() => null);
+  setBusy(btn, false);
+  if (!r) return toast("Server problem — try again");
+  if (!r.ok) return toast(r.error);
+  $("forgotBox").hidden = true;
+  $("loginUser").value = user; $("loginPass").value = "";
+  toast("Password changed ✅ — now login with your new password");
+};

@@ -2,7 +2,8 @@
 // AVACSBD Backend — Google Apps Script
 // Sheet "AVACSBD Data":
 //   Users tab: A Username | B PassHash | C Color | D Gender |
-//              E Country | F About | G Created | H LastLogin | I Token | J Icon
+//              E Country | F About | G Created | H LastLogin | I Token | J Icon | K PinHash |
+//              L Email | M ResetHash | N ResetExpiry
 //   Rooms tab: A RoomId | B Name | C Topic | D Owner | E Created
 // All calls are GET with ?callback= for JSONP.
 // ============================================================
@@ -28,7 +29,7 @@ function findUser_(users, userLower) {
   return -1;
 }
 function profileOf_(row) {
-  return { username: row[0], color: row[2], gender: row[3], country: row[4], about: row[5], created: row[6], icon: row[9] || "" };
+  return { username: row[0], color: row[2], gender: row[3], country: row[4], about: row[5], created: row[6], icon: row[9] || "", email: row[11] || "" };
 }
 function doGet(e) {
   var p = e.parameter || {};
@@ -37,7 +38,7 @@ function doGet(e) {
   try {
     var ush = sheet_("Users");
     var users = ush.getDataRange().getValues();
-    if (users.length === 0) { ush.appendRow(["Username","PassHash","Color","Gender","Country","About","Created","LastLogin","Token","Icon"]); users = ush.getDataRange().getValues(); }
+    if (users.length === 0) { ush.appendRow(["Username","PassHash","Color","Gender","Country","About","Created","LastLogin","Token","Icon","PinHash","Email","ResetHash","ResetExpiry"]); users = ush.getDataRange().getValues(); }
     var rsh = sheet_("Rooms");
     if (rsh.getLastRow() === 0) rsh.appendRow(["RoomId","Name","Topic","Owner","Created"]);
 
@@ -51,8 +52,13 @@ function doGet(e) {
         var now = new Date();
         var token = Utilities.getUuid();
         var icon = String(p.icon || "").slice(0, 10);
-        ush.appendRow([user, hash_(p.pass, ul), p.color || "#1663c7", p.gender || "Secret", p.country || "", p.about || "", now, now, token, icon]);
-        out = { ok: true, token: token, profile: { username: user, color: p.color || "#1663c7", gender: p.gender || "Secret", country: p.country || "", about: p.about || "", icon: icon } };
+        var pinHash = p.pin ? hash_(String(p.pin), ul) : "";
+        var email = String(p.email || "").trim().toLowerCase();
+        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) out = { ok: false, error: "Gmail address looks wrong" };
+        else {
+          ush.appendRow([user, hash_(p.pass, ul), p.color || "#1663c7", p.gender || "Secret", p.country || "", p.about || "", now, now, token, icon, pinHash, email, "", ""]);
+          out = { ok: true, token: token, profile: { username: user, color: p.color || "#1663c7", gender: p.gender || "Secret", country: p.country || "", about: p.about || "", icon: icon, email: email } };
+        }
       }
     }
     else if (action === "login") {
@@ -84,8 +90,54 @@ function doGet(e) {
         if (p.country !== undefined) ush.getRange(idx4 + 1, 5).setValue(p.country);
         if (p.about !== undefined) ush.getRange(idx4 + 1, 6).setValue(p.about);
         if (p.icon !== undefined) ush.getRange(idx4 + 1, 10).setValue(String(p.icon).slice(0, 10));
-        var row = ush.getRange(idx4 + 1, 1, 1, 10).getValues()[0];
+        if (p.email !== undefined) ush.getRange(idx4 + 1, 12).setValue(String(p.email).trim().toLowerCase());
+        var row = ush.getRange(idx4 + 1, 1, 1, 14).getValues()[0];
         out = { ok: true, profile: profileOf_(row) };
+      }
+    }
+    else if (action === "setpin") {
+      var ul6 = String(p.user || "").trim().toLowerCase();
+      var idx6 = findUser_(users, ul6);
+      if (idx6 < 0 || users[idx6][8] !== p.token) out = { ok: false, error: "Session expired" };
+      else if (!/^\d{4,6}$/.test(String(p.pin || ""))) out = { ok: false, error: "PIN must be 4-6 digits" };
+      else { ush.getRange(idx6 + 1, 11).setValue(hash_(String(p.pin), ul6)); out = { ok: true }; }
+    }
+    else if (action === "sendreset") {
+      var ul8 = String(p.user || "").trim().toLowerCase();
+      var idx8 = findUser_(users, ul8);
+      if (idx8 < 0) out = { ok: false, error: "User not found" };
+      else if (!users[idx8][11]) out = { ok: false, error: "No Gmail saved for this account — use your PIN or contact the admin" };
+      else {
+        var code = String(Math.floor(100000 + Math.random() * 900000));
+        ush.getRange(idx8 + 1, 13).setValue(hash_(code, ul8));
+        ush.getRange(idx8 + 1, 14).setValue(Date.now() + 10 * 60 * 1000);
+        MailApp.sendEmail(users[idx8][11], "AVACSBD password reset code", "Your AVACSBD password reset code is: " + code + "\nIt works for 10 minutes. If you did not ask for this, ignore this email.");
+        var em = String(users[idx8][11]);
+        out = { ok: true, hint: em.charAt(0) + "***@" + em.split("@")[1] };
+      }
+    }
+    else if (action === "resetpass") {
+      var ul7 = String(p.user || "").trim().toLowerCase();
+      var idx7 = findUser_(users, ul7);
+      if (idx7 < 0) out = { ok: false, error: "User not found" };
+      else if (String(p.newpass || "").length < 6) out = { ok: false, error: "New password must be at least 6 characters" };
+      else if (p.code) {
+        if (!users[idx7][12] || Number(users[idx7][13] || 0) < Date.now()) out = { ok: false, error: "Code expired — send a new code" };
+        else if (users[idx7][12] !== hash_(String(p.code), ul7)) out = { ok: false, error: "Wrong code" };
+        else {
+          ush.getRange(idx7 + 1, 2).setValue(hash_(String(p.newpass), ul7));
+          ush.getRange(idx7 + 1, 9).setValue(Utilities.getUuid());
+          ush.getRange(idx7 + 1, 13).setValue("");
+          ush.getRange(idx7 + 1, 14).setValue("");
+          out = { ok: true };
+        }
+      }
+      else if (!users[idx7][10]) out = { ok: false, error: "No recovery PIN set for this account — contact the admin" };
+      else if (users[idx7][10] !== hash_(String(p.pin || ""), ul7)) out = { ok: false, error: "Wrong recovery PIN" };
+      else {
+        ush.getRange(idx7 + 1, 2).setValue(hash_(String(p.newpass), ul7));
+        ush.getRange(idx7 + 1, 9).setValue(Utilities.getUuid());
+        out = { ok: true };
       }
     }
     else if (action === "news") {
