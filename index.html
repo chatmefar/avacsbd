@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AVACSBD — Live Chat Rooms</title>
 <meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -114,10 +114,22 @@
   </div>
 </div>
 
+<!-- ===== User profile modal ===== -->
+<div id="profileModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="users-head"><span>👤 User profile</span><button id="profClose" class="users-close">✕</button></div>
+    <div id="profBody"></div>
+    <div class="modal-btns">
+      <button id="profAdd" class="mini-btn">➕ Contact</button>
+      <button id="profMsg" class="mini-btn blue">✉️ Private</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

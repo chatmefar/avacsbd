@@ -73,6 +73,8 @@ input:focus { border-color: #2f7fe0; }
 .tab-btn.sel { background: #2f7fe0; color: #fff; border-color: #2f7fe0; }
 .profile-box, .contacts-box { background: #fff; border: 1px solid #d7e6f8; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; }
 .profile-box .prow { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #eef4fb; }
+.modal-card .prow { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #eef4fb; font-size: 14px; }
+.modal-card .prow span { color: #6b8299; }
 .contacts-box .pm-row { border-top: 1px dashed #c9dcf5; }
 
 .news-banner { background: linear-gradient(90deg, #fff3cd, #ffe9a8); border: 1px solid #f0c93e; border-radius: 12px; margin-top: 6px; box-shadow: 0 6px 16px rgba(160,120,0,.25); display: flex; align-items: center; gap: 10px; padding: 7px 12px; overflow: hidden; }

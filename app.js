@@ -87,6 +87,7 @@ async function startSession(profile, tok){
   const myKey = keyOf(me.username);
   const pres = ref(db, "avacsbd/presence/" + myKey);
   set(pres, { u: me.username, t: serverTimestamp() });
+  set(ref(db, "avacsbd/profiles/" + myKey), { u: me.username, color: me.color || "", gender: me.gender || "", country: me.country || "", about: me.about || "" });
   onDisconnect(pres).remove();
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
@@ -188,7 +189,7 @@ function openRoom(room){
   show("chat");
   const myKey = keyOf(me.username);
   const seat = ref(db, "avacsbd/members/" + room.id + "/" + myKey);
-  set(seat, { u: me.username, color: me.color, t: Date.now() });
+  set(seat, { u: me.username, color: me.color, gender: me.gender || "", country: me.country || "", about: me.about || "", t: Date.now() });
   onDisconnect(seat).remove();
   listen(onValue(ref(db, "avacsbd/members/" + room.id), (s) => {
     const members = s.exists() ? Object.values(s.val()) : [];
@@ -208,7 +209,11 @@ function renderUsers(members){
   head.appendChild(x); p.appendChild(head);
   members.forEach(mb => {
     const row = document.createElement("div"); row.className = "user-row";
-    row.innerHTML = `<span style="color:${mb.color || "#1663c7"};font-weight:700">${esc(mb.u)}</span>`;
+    const nm = document.createElement("span");
+    nm.style.cssText = `color:${mb.color || "#1663c7"};font-weight:700;cursor:pointer;text-decoration:underline dotted`;
+    nm.textContent = mb.u; nm.title = "See profile";
+    nm.onclick = () => showProfile(mb);
+    row.appendChild(nm);
     if (mb.u !== me.username){
       const b = document.createElement("button"); b.className = "mini-btn blue"; b.textContent = "✉️ Private";
       b.onclick = () => openPM(mb.u);
@@ -222,6 +227,27 @@ function renderUsers(members){
     p.appendChild(row);
   });
 }
+let profUser = null;
+async function showProfile(mb){
+  let info = { ...mb };
+  if (!info.gender && !info.country && !info.about){
+    const s = await get(ref(db, "avacsbd/profiles/" + keyOf(mb.u))).catch(() => null);
+    if (s && s.exists()) info = { ...s.val(), ...Object.fromEntries(Object.entries(info).filter(([, v]) => v)) };
+  }
+  profUser = info.u;
+  const row = (k, v) => `<div class="prow"><span>${k}</span><b>${esc(v || "—")}</b></div>`;
+  $("profBody").innerHTML =
+    `<div class="prow"><span>Username</span><b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b></div>` +
+    row("Gender", info.gender) + row("Country", info.country) + row("About", info.about) +
+    `<div class="prow"><span>Nick colour</span><b>■ ${esc(info.color || "")}</b></div>`;
+  $("profMsg").style.display = info.u === me.username ? "none" : "";
+  $("profAdd").style.display = info.u === me.username ? "none" : "";
+  $("profileModal").hidden = false;
+}
+$("profClose").onclick = () => { $("profileModal").hidden = true; };
+$("profMsg").onclick = () => { $("profileModal").hidden = true; $("usersPanel").hidden = true; if (profUser) openPM(profUser); };
+$("profAdd").onclick = () => { if (profUser) addContact(profUser); };
+
 $("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room") $("usersPanel").hidden = !$("usersPanel").hidden; };
 
 function pairKey(a, b){ return [keyOf(a), keyOf(b)].sort().join("__"); }
