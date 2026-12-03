@@ -101,6 +101,7 @@ async function startSession(profile, tok){
   const pres = ref(db, "avacsbd/presence/" + myKey);
   set(pres, { u: me.username, t: serverTimestamp() });
   publishProfile();
+  loadIgnores();
   get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists() && sn.val().photo){ me.photo = sn.val().photo; renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
@@ -747,11 +748,15 @@ document.querySelectorAll(".cicon").forEach(b => b.addEventListener("click", () 
 $("btnSend").onclick = send;
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
-function send(){
+async function send(){
   const text = $("msgInput").value.trim();
   if (!text || !chatMode) return;
   $("msgInput").value = "";
   $("msgInput").focus();
+  if (chatMode.type === "pm"){
+    const recipIgnores = await get(ref(db, "avacsbd/ignores/" + keyOf(chatMode.other) + "/" + keyOf(me.username))).catch(() => null);
+    if (recipIgnores && recipIgnores.exists()){ $("msgInput").value = text; toast("🚫 You cannot send private messages to " + chatMode.other); return; }
+  }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
   const statInc = { u: me.username }; statInc[chatMode.type === "room" ? "room" : "pm"] = increment(1);
   update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
@@ -766,10 +771,20 @@ function send(){
   }
 }
 
-// ---------- Ignore list ----------
-let ignoreList = []; try { ignoreList = JSON.parse(localStorage.getItem("avacsbd_ignore") || "[]"); } catch(e) { ignoreList = []; }
+// ---------- Ignore list (server-backed: avacsbd/ignores/{myKey}) ----------
+let ignoreList = [];
 function isIgnored(u){ return ignoreList.some(x => x.toLowerCase() === String(u || "").toLowerCase()); }
-function setIgnore(u, on){ ignoreList = ignoreList.filter(x => x.toLowerCase() !== String(u).toLowerCase()); if (on) ignoreList.push(u); localStorage.setItem("avacsbd_ignore", JSON.stringify(ignoreList)); }
+function setIgnore(u, on){
+  ignoreList = ignoreList.filter(x => x.toLowerCase() !== String(u).toLowerCase());
+  if (on) ignoreList.push(u);
+  if (!me) return;
+  const r = ref(db, "avacsbd/ignores/" + keyOf(me.username) + "/" + keyOf(u));
+  if (on) set(r, { u, t: Date.now() }); else remove(r);
+}
+function loadIgnores(){
+  if (!me) return;
+  onValue(ref(db, "avacsbd/ignores/" + keyOf(me.username)), (s) => { ignoreList = s.exists() ? Object.values(s.val()).map(v => v.u) : []; });
+}
 
 // ---------- Inbox + contacts ----------
 const seenInbox = {}; let inboxReady = false;
