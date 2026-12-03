@@ -276,3 +276,7 @@ body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 /* Rooms dialog search row */
 .dlg-search { padding: 8px 12px; background: #e7e7e7; border-bottom: 1px solid #c9c9c9; }
 .dlg-search input { width: 100%; box-sizing: border-box; font-size: 15.5px; padding: 8px; border: 1.5px solid #aeb9c4; border-radius: 6px; }
+
+/* Room serial ID in the Chat rooms dialog */
+.rrow-id { font-size: 12.5px; color: #7a8ea6; font-weight: 400; }
+.rrow.sel .rrow-id { color: #dceaff; }

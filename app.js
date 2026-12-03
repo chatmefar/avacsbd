@@ -320,7 +320,7 @@ async function openRoomsDlg(){
 function dlgRoomRow(room){
   const here = chatMode && chatMode.type === "room" && chatMode.id === room.id;
   const row = document.createElement("div"); row.className = "rrow" + (dlgSelRoom === room.id ? " sel" : "");
-  row.innerHTML = `<span class="rrow-name">${esc(room.name)}${here ? ' <span class="cb-status">✔ here</span>' : ""}</span><span class="rrow-count" id="rdc-${room.id}">…</span>`;
+  row.innerHTML = `<span class="rrow-name">${esc(room.name)}${here ? ' <span class="cb-status">✔ here</span>' : ""} <span class="rrow-id">ID: ${room.serial}</span></span><span class="rrow-count" id="rdc-${room.id}">…</span>`;
   row.onclick = () => { if (dlgSelRoom === room.id) enterDlgRoom(room); else { dlgSelRoom = room.id; renderRoomsDlg(); } };
   get(ref(db, "avacsbd/members/" + room.id)).then(s2 => { const el = $("rdc-" + room.id); if (el) el.textContent = "👥 " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
   return row;
@@ -347,7 +347,7 @@ function renderRoomsDlg(){
   else if (dlgFilter === "mod") list = all.filter(r => modRooms[r.id]);
   else if (dlgFilter === "private") list = [];
   else list = all;
-  if (dlgSearch) list = list.filter(r => r.name.toLowerCase().includes(dlgSearch.toLowerCase()));
+  if (dlgSearch){ const q = dlgSearch.toLowerCase(); list = list.filter(r => r.name.toLowerCase().includes(q) || String(r.serial) === q || r.id.toLowerCase().includes(q)); }
   const pages = Math.max(1, Math.ceil(list.length / DLG_PAGE_SIZE));
   if (dlgPage > pages) dlgPage = pages;
   $("rmTitle").textContent = DLG_TITLES[dlgFilter] + ", page " + dlgPage;
@@ -361,7 +361,7 @@ function renderRoomsDlg(){
     f.innerHTML = `<input id="findIdIn" placeholder="Room ID…" style="flex:1;font-size:15px;padding:7px;border:1.5px solid #aeb9c4;border-radius:6px"><button class="mini-btn blue" id="findIdGo">Go</button>`;
     f.querySelector("#findIdGo").onclick = () => {
       const id = f.querySelector("#findIdIn").value.trim();
-      const room = all.find(r => r.id === id);
+      const room = all.find(r => r.id === id || String(r.serial) === id);
       if (room) enterDlgRoom(room); else toast("Room not found");
     };
   }
@@ -400,7 +400,7 @@ function rmmActivate(act){
     if (!sel) return toast("Select a room first");
     get(ref(db, "avacsbd/members/" + sel.id)).then(s2 => {
       const n = s2.exists() ? Object.keys(s2.val()).length : 0;
-      openList("ℹ️ Info about room", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(sel.name)}</b><br>Topic: ${esc(sel.topic || "—")}<br>Owner: ${esc(sel.owner || "BD Live Chat")}<br>Online now: 👥 ${n}<br>Room ID: ${esc(sel.id)}</div>`);
+      openList("ℹ️ Info about room", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(sel.name)}</b><br>Topic: ${esc(sel.topic || "—")}<br>Owner: ${esc(sel.owner || "BD Live Chat")}<br>Online now: 👥 ${n}<br>Room ID: ${sel.serial}</div>`);
     }).catch(() => {});
   }
 }
@@ -686,9 +686,14 @@ function renderProfile(){
 $("btnProfile").onclick = () => { const b = $("profileBox"); b.hidden = !b.hidden; if (!b.hidden){ profileEditing = false; renderProfile(); } };
 
 // ---------- Rooms ----------
+function assignSerials(){
+  DEFAULT_ROOMS.forEach((r, i) => { r.serial = i + 1; });
+  customRooms.forEach((r, i) => { r.serial = /^\d+$/.test(r.id) ? parseInt(r.id, 10) : DEFAULT_ROOMS.length + i + 1; });
+}
 async function loadRooms(){
   const r = await api({ action: "rooms" }).catch(() => null);
   customRooms = r && r.ok ? r.rooms : [];
+  assignSerials();
   renderRooms();
 }
 const roomCountWatched = {};
@@ -696,7 +701,7 @@ function renderRooms(){
   const list = $("roomList"); list.innerHTML = "";
   [...DEFAULT_ROOMS, ...customRooms].forEach(room => {
     const row = document.createElement("div"); row.className = "room-row";
-    row.innerHTML = `<div><div class="room-name">${esc(room.name)}</div><div class="room-topic">${esc(room.topic || "")}</div></div><div class="room-count" id="rc-${room.id}">…</div>`;
+    row.innerHTML = `<div><div class="room-name">${esc(room.name)}</div><div class="room-topic">${esc(room.topic || "")} · ID: ${room.serial}</div></div><div class="room-count" id="rc-${room.id}">…</div>`;
     row.onclick = () => openRoom(room);
     list.appendChild(row);
     if (!roomCountWatched[room.id]){
@@ -714,7 +719,7 @@ $("btnRoomCreate").onclick = async () => {
   const r = await api({ action: "createroom", user: me.username, token, name, topic: $("newRoomTopic").value.trim() }).catch(() => null);
   if (!r || !r.ok) return toast(r ? r.error : "Server problem");
   $("roomModal").hidden = true;
-  customRooms.push(r.room); renderRooms();
+  customRooms.push(r.room); assignSerials(); renderRooms();
   openRoom(r.room);
   toast("Room created! 🎉");
 };
