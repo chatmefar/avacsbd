@@ -108,7 +108,6 @@ async function startSession(profile, tok){
   loadInbox();
   loadContacts();
   show("rooms");
-  if (enterAtProfile){ enterAtProfile = false; $("profileBox").hidden = false; return; }
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
@@ -117,24 +116,72 @@ async function startSession(profile, tok){
   else openRoom(homeRoom);
 }
 
+// ---------- App settings (classic AVACS dialog) ----------
+const SET_OPTIONS = { sound: ["On", "Off"], vibration: ["On", "Off"], fontsize: ["Small", "Medium", "Large"], fontface: ["System", "Serif", "Sans"], arabic: ["On", "Off"], language: ["English", "Bangla"] };
+let settings = { sound: "On", vibration: "On", fontsize: "Medium", fontface: "System", arabic: "On", language: "English" };
+try { Object.assign(settings, JSON.parse(localStorage.getItem("avacsbd_settings") || "{}")); } catch (e) {}
+let setSel = "sound";
+const I18N = {
+  en: { welcome: "Get connected, acquainted and communicated in AVACSBD Live Chat free and secure from anywhere", mainmenu: "Main menu", connect: "Connect", settings: "Settings", about: "About", exit: "Exit", ok: "Ok", wtitle: "Welcome to AVACSBD 👋", wsub: "Chat rooms, private messages and friends — just like the real AVACS. Your account and profile stay saved; chat messages clear every night at 12.", login: "🔑 Login", register: "📝 Register", username: "Username", password: "Password", login2: "🚀 Login", forgot: "Forgot password?", chooseuser: "Choose a username", choosepass: "Choose a password (min 6 characters)", nickcolor: "Nickname colour", iam: "I am", male: "👨 Male", female: "👩 Female", secret: "🤫 Secret", country: "Country", gmailid: "Gmail ID (for password recovery)", aboutme: "About me (optional)", emoji: "Emoji beside your name", recpin: "Recovery PIN (optional — for password reset)", createacc: "✅ Create my account", profile: "⚙️ Profile", room: "➕ Room", logout: "Logout", pms: "✉️ Private messages", contacts: "📇 My contacts", chatrooms: "🏠 Chat Rooms", send: "Send ➤", typemsg: "Type a message…" },
+  bn: { welcome: "AVACSBD Live Chat-এ যুক্ত হোন, পরিচিত হোন এবং যোগাযোগ করুন — সম্পূর্ণ ফ্রি এবং নিরাপদ, যেকোনো জায়গা থেকে", mainmenu: "প্রধান মেনু", connect: "কানেক্ট", settings: "সেটিংস", about: "সম্পর্কে", exit: "বের হোন", ok: "ঠিক আছে", wtitle: "AVACSBD-তে স্বাগতম 👋", wsub: "চ্যাট রুম, প্রাইভেট মেসেজ আর বন্ধু — ঠিক আসল AVACS-এর মতো। আপনার অ্যাকাউন্ট আর প্রোফাইল সেভ থাকে; চ্যাট মেসেজ প্রতি রাত ১২টায় মুছে যায়।", login: "🔑 লগইন", register: "📝 রেজিস্টার", username: "ইউজারনেম", password: "পাসওয়ার্ড", login2: "🚀 লগইন", forgot: "পাসওয়ার্ড ভুলে গেছেন?", chooseuser: "একটি ইউজারনেম বেছে নিন", choosepass: "একটি পাসওয়ার্ড বেছে নিন (কমপক্ষে ৬ অক্ষর)", nickcolor: "নিকনেমের রঙ", iam: "আমি", male: "👨 ছেলে", female: "👩 মেয়ে", secret: "🤫 গোপন", country: "দেশ", gmailid: "Gmail ID (পাসওয়ার্ড ফেরত পেতে)", aboutme: "আমার সম্পর্কে (ঐচ্ছিক)", emoji: "নামের পাশে ইমোজি", recpin: "রিকভারি PIN (ঐচ্ছিক — পাসওয়ার্ড রিসেটের জন্য)", createacc: "✅ আমার অ্যাকাউন্ট খুলুন", profile: "⚙️ প্রোফাইল", room: "➕ রুম", logout: "লগআউট", pms: "✉️ প্রাইভেট মেসেজ", contacts: "📇 আমার কন্টাক্টস", chatrooms: "🏠 চ্যাট রুম", send: "পাঠান ➤", typemsg: "মেসেজ লিখুন…" }
+};
+function applyLang(){
+  const L = I18N[settings.language === "Bangla" ? "bn" : "en"];
+  document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.getAttribute("data-i18n"); if (L[k]) el.textContent = L[k]; });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { const k = el.getAttribute("data-i18n-ph"); if (L[k]) el.placeholder = L[k]; });
+}
+function applySettings(){
+  document.body.dataset.fsize = settings.fontsize;
+  document.body.dataset.fface = settings.fontface;
+  localStorage.setItem("avacsbd_settings", JSON.stringify(settings));
+  applyLang();
+}
+function renderSettings(){
+  document.querySelectorAll(".set-row").forEach(r => {
+    r.classList.toggle("sel", r.dataset.key === setSel);
+    $("setVal-" + r.dataset.key).textContent = settings[r.dataset.key];
+  });
+}
+function openSettings(){ renderSettings(); $("settingsModal").hidden = false; }
+document.querySelectorAll(".set-row").forEach(r => { r.onclick = () => { setSel = r.dataset.key; renderSettings(); }; });
+$("setChange").onclick = () => {
+  const opts = SET_OPTIONS[setSel];
+  settings[setSel] = opts[(opts.indexOf(settings[setSel]) + 1) % opts.length];
+  applySettings(); renderSettings();
+};
+$("setOk").onclick = () => $("settingsModal").hidden = true;
+$("setClose").onclick = () => $("settingsModal").hidden = true;
+applySettings();
+function notifyAlert(){
+  if (settings.sound === "On"){
+    try {
+      const ctx = notifyAlert.ctx || (notifyAlert.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 880; g.gain.setValueAtTime(.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .35);
+      o.start(); o.stop(ctx.currentTime + .35);
+    } catch (e) {}
+  }
+  if (settings.vibration === "On" && navigator.vibrate) navigator.vibrate(150);
+}
+
 // ---------- Main menu (classic AVACS first screen) ----------
 let pendingSession = null;
-let enterAtProfile = false;
 let menuSel = "connect";
 function menuSelect(act){
   menuSel = act;
   document.querySelectorAll(".menu-item").forEach(b => b.classList.toggle("sel", b.dataset.act === act));
 }
-function enterApp(openSettings){
+function enterApp(){
   if (pendingSession){
     const p = pendingSession; pendingSession = null;
-    enterAtProfile = !!openSettings;
     startSession(p.profile, p.token);
   } else show("login");
 }
 function menuGo(act){
-  if (act === "connect") enterApp(false);
-  else if (act === "settings") enterApp(true);
+  if (act === "connect") enterApp();
+  else if (act === "settings") openSettings();
   else if (act === "about") $("aboutModal").hidden = false;
   else if (act === "exit") $("exitScreen").hidden = false;
 }
@@ -279,7 +326,8 @@ function addMsg(m){
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  d.innerHTML = `${iconHtml(m)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
+  d.innerHTML = `${iconHtml(m)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
+  if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
   box.appendChild(d);
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
@@ -422,6 +470,7 @@ const seenInbox = {}; let inboxReady = false;
 let popupFrom = null, popupTimer = null;
 function maybePopup(v){
   if (chatMode && chatMode.type === "pm" && chatMode.other === v.u) return;
+  notifyAlert();
   popupFrom = v.u;
   $("pmPopupFrom").innerHTML = `✉️ New message from <span style="color:#1663c7">${esc(v.u)}</span>`;
   $("pmPopupText").textContent = v.last || "";

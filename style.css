@@ -146,6 +146,23 @@ body.at-menu .top-stack { display: none; }
 .menu-btn { min-width: 96px; padding: 7px 0; font-size: 18px; color: #111; background: linear-gradient(180deg, #fdfdfd, #d6d6d6); border: 1px solid #767676; border-radius: 3px; cursor: pointer; }
 .menu-btn:active { background: #c9d4f5; }
 .about-text { font-size: 14.5px; line-height: 1.55; color: #33506e; }
+
+/* ===== Settings dialog (classic AVACS) ===== */
+.smodal { position: fixed; inset: 0; background: rgba(0,0,0,.18); z-index: 65; display: flex; align-items: flex-start; justify-content: center; padding: 10vh 10px 10px; }
+.settings-dialog { background: #fff; border: 1px solid #4c4c4c; width: min(560px, 97vw); box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+.settings-title { background: linear-gradient(180deg, #d3d7f9, #a3abf0); color: #fff; font-size: 20px; font-weight: 700; padding: 6px 12px; text-shadow: 0 1px 2px rgba(40,40,120,.55); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #8f97e8; }
+.set-x { background: none; border: none; color: #111; font-size: 19px; cursor: pointer; line-height: 1; padding: 2px 4px; }
+.set-row { display: flex; border-bottom: 1px solid #d9d9d9; font-family: Georgia, "Times New Roman", serif; font-size: 19px; cursor: pointer; }
+.set-label { width: 42%; background: #ededed; color: #111; padding: 8px 10px; }
+.set-value { flex: 1; background: #ffffe1; color: #111; padding: 8px 10px; text-align: center; }
+.set-row.sel .set-label, .set-row.sel .set-value { background: linear-gradient(180deg, #6d79f7, #3f4fe0); color: #fff; font-weight: 700; }
+.set-btns { display: flex; justify-content: space-between; background: #e7e7e7; padding: 10px 14px; border-top: 1px solid #c9c9c9; }
+
+/* Settings effects: font size / face */
+body[data-fsize="Small"] .msg { font-size: 13px; }
+body[data-fsize="Large"] .msg { font-size: 17.5px; }
+body[data-fface="Serif"] { font-family: Georgia, "Times New Roman", serif; }
+body[data-fface="Sans"] { font-family: Arial, Helvetica, sans-serif; }
 .exit-screen { position: fixed; inset: 0; background: #a3a3a3; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
 .exit-card { background: #fff; border: 1px solid #4c4c4c; max-width: 400px; width: 100%; padding: 24px 20px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .exit-title { font-size: 22px; font-weight: 800; color: #1663c7; margin-bottom: 8px; }
