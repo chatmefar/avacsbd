@@ -5,7 +5,7 @@
 // ============================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, set, get, push, remove, onValue, onChildAdded, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, set, get, push, remove, update, increment, onValue, onChildAdded, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
 const BACKEND = window.AVACS_BACKEND_URL;
@@ -60,26 +60,32 @@ document.querySelectorAll(".gbtn").forEach(b => b.onclick = () => { selGender = 
 $("tabLogin").onclick = () => { $("tabLogin").classList.add("sel"); $("tabRegister").classList.remove("sel"); $("formLogin").hidden = false; $("formRegister").hidden = true; };
 $("tabRegister").onclick = () => { $("tabRegister").classList.add("sel"); $("tabLogin").classList.remove("sel"); $("formRegister").hidden = false; $("formLogin").hidden = true; };
 
+function setBusy(btn, busy){
+  if (busy){ btn.dataset.label = btn.textContent; btn.disabled = true; btn.textContent = "⏳ Processing…"; }
+  else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; }
+}
 $("btnRegister").onclick = async () => {
   const user = $("regUser").value.trim(), pass = $("regPass").value;
   if (!user || !pass) return toast("Username and password needed");
+  const btn = $("btnRegister"); setBusy(btn, true);
   const icon = [...$("regIcon").value.trim()].slice(0, 2).join("");
   const r = await api({ action: "register", user, pass, color: selColor, gender: selGender, country: $("regCountry").value.trim(), about: $("regAbout").value.trim(), icon }).catch(() => null);
-  if (!r) return toast("Server problem — try again");
-  if (!r.ok) return toast(r.error);
+  if (!r){ setBusy(btn, false); return toast("Server problem — try again"); }
+  if (!r.ok){ setBusy(btn, false); return toast(r.error); }
   startSession(r.profile, r.token);
   toast("Account created — welcome, " + r.profile.username + "! 🎉");
 };
 $("btnLogin").onclick = async () => {
   const user = $("loginUser").value.trim(), pass = $("loginPass").value;
   if (!user || !pass) return toast("Username and password needed");
+  const btn = $("btnLogin"); setBusy(btn, true);
   const r = await api({ action: "login", user, pass }).catch(() => null);
-  if (!r) return toast("Server problem — try again");
-  if (!r.ok) return toast(r.error);
+  if (!r){ setBusy(btn, false); return toast("Server problem — try again"); }
+  if (!r.ok){ setBusy(btn, false); return toast(r.error); }
   startSession(r.profile, r.token);
   toast("Welcome back, " + r.profile.username + "! 👋");
 };
-$("btnLogout").onclick = () => { localStorage.removeItem("avacsbd_session"); location.reload(); };
+$("btnLogout").onclick = () => { localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); location.reload(); };
 
 async function startSession(profile, tok){
   me = profile; token = tok;
@@ -92,12 +98,18 @@ async function startSession(profile, tok){
   onDisconnect(pres).remove();
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
+  listen(onValue(ref(db, "avacsbd/stats"), (s) => { statsCache = s.exists() ? s.val() : {}; renderProfile(); }));
   renderProfile();
   loadRooms();
   loadInbox();
   loadContacts();
   show("rooms");
-  openRoom(DEFAULT_ROOMS[0]);
+  let homeRoom = DEFAULT_ROOMS[0];
+  let place = null;
+  try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
+  if (place && place.type === "room" && place.id && place.name) openRoom({ id: place.id, name: place.name, topic: place.topic || "" });
+  else if (place && place.type === "home") { /* he left at home — keep him at home */ }
+  else openRoom(homeRoom);
 }
 
 // restore session
@@ -123,13 +135,31 @@ setInterval(loadNews, 60000);
 onValue(ref(db, "avacsbd/presence"), (s) => { $("onlineCount").textContent = s.exists() ? Object.keys(s.val()).length : 0; });
 
 // ---------- Profile ----------
+function profCardHTML(info){
+  const st = statsOf(info.u); const rk = rankOf(st.total);
+  const isMain = info.u.toLowerCase() === "faruk8";
+  const crown = isMain ? '<span class="admin-crown">👑</span> ' : rk ? `<span class="rank-crown ${rk.cls}">${rk.sym}</span> ` : "";
+  const avatarInner = isMain ? "👑" : (info.icon ? esc(info.icon) : esc(info.u.charAt(0).toUpperCase()));
+  const row = (k, v) => `<div class="prow"><span>${k}</span><b>${esc(v || "—")}</b></div>`;
+  return `<div class="prof-banner">
+      <div class="prof-avatar" style="background:${info.color || "#1663c7"}">${avatarInner}</div>
+      <div class="prof-id">
+        <div class="prof-name">${crown}${esc(info.u)}</div>
+        <div class="prof-chip">${isMain ? "👑 Main Admin" : rk ? rk.sym + " " + rk.name + " rank" : "New member"}</div>
+      </div>
+    </div>
+    <div class="prof-stats">
+      <div><b>${st.room}</b><span>Room msgs</span></div>
+      <div><b>${st.pm}</b><span>Private msgs</span></div>
+      <div><b>${st.total}</b><span>Total</span></div>
+    </div>
+    ` +
+    row("Gender", info.gender) + row("Country", info.country) + row("About", info.about) +
+    `<div class="prow"><span>Nick colour</span><b style="color:${info.color || "#1663c7"}">■ ${esc(info.color || "")}</b></div>`;
+}
 function renderProfile(){
-  $("profileBox").innerHTML =
-    `<div class="prow"><span>Username</span><b>${esc(me.username)}</b></div>` +
-    `<div class="prow"><span>Gender</span><span>${esc(me.gender || "")}</span></div>` +
-    `<div class="prow"><span>Country</span><span>${esc(me.country || "—")}</span></div>` +
-    `<div class="prow"><span>About</span><span>${esc(me.about || "—")}</span></div>` +
-    `<div class="prow"><span>Nick colour</span><span style="color:${me.color};font-weight:800">■ ${esc(me.color)}</span></div>` +
+  if (!me) return;
+  $("profileBox").innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about }) +
     `<p style="margin-top:8px;font-size:12.5px;color:#7a8ea6">Your info is saved in your AVACSBD account — it stays even after you log out and come back.</p>`;
 }
 $("btnProfile").onclick = () => { $("profileBox").hidden = !$("profileBox").hidden; };
@@ -173,8 +203,25 @@ function esc(t){ const d = document.createElement("div"); d.textContent = t ?? "
 function todayStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
 function freshMsg(s){ const m = s.val(); if (!m) return null; if (m.t && m.t < todayStart()){ remove(s.ref); return null; } return m; }
 function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("messages").appendChild(d); $("messages").scrollTop = $("messages").scrollHeight; }
-const NICK_ICONS = ["⭐", "😊", "👑", "🌹", "💎", "🔥", "🎵", "⚡", "🦋", "🍀"];
+const NICK_ICONS = ["⭐", "😊", "🌹", "💎", "🔥", "🎵", "⚡", "🦋", "🍀", "😎"];
 function nickIcon(name){ let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return NICK_ICONS[h % NICK_ICONS.length]; }
+const RANKS = [
+  { min: 5000, name: "Diamond", cls: "rank-diamond", sym: "💎" },
+  { min: 2000, name: "Platinum", cls: "rank-platinum", sym: "👑" },
+  { min: 750, name: "Gold", cls: "rank-gold", sym: "👑" },
+  { min: 250, name: "Silver", cls: "rank-silver", sym: "👑" },
+  { min: 50, name: "Bronze", cls: "rank-bronze", sym: "👑" }
+];
+let statsCache = {};
+function rankOf(total){ for (const r of RANKS) if (total >= r.min) return r; return null; }
+function statsOf(name){ const s = statsCache[keyOf(name)] || {}; return { room: s.room || 0, pm: s.pm || 0, total: (s.room || 0) + (s.pm || 0) }; }
+function iconHtml(m){
+  if (m.u && m.u.toLowerCase() === "faruk8") return '<span class="admin-crown">👑</span>';
+  if (m.u && roomSettings.admins && roomSettings.admins[keyOf(m.u)]) return '<span class="room-crown">👑</span>';
+  let ic = m.icon || nickIcon(m.u);
+  if (ic === "👑") ic = "⭐";
+  return esc(ic);
+}
 function addMsg(m){
   const box = $("messages");
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
@@ -182,16 +229,17 @@ function addMsg(m){
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  d.innerHTML = `${esc(m.icon || nickIcon(m.u))} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
+  d.innerHTML = `${iconHtml(m)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
   d.querySelector(".nick").onclick = () => { if (m.u !== me.username) openPM(m.u); };
   box.appendChild(d);
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
 let chatPushed = false;
 function pushChatState(){ if (!chatPushed){ history.pushState({ av: "chat" }, ""); chatPushed = true; } }
-window.addEventListener("popstate", () => { chatPushed = false; if (chatMode){ leaveChat(); show("rooms"); } });
+window.addEventListener("popstate", () => { chatPushed = false; if (chatMode){ localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } });
 function openRoom(room){
   leaveChat();
+  localStorage.setItem("avacsbd_place", JSON.stringify({ type: "room", id: room.id, name: room.name, topic: room.topic || "" }));
   chatMode = { type: "room", id: room.id, name: room.name };
   $("chatTitle").textContent = room.name;
   $("messages").innerHTML = "";
@@ -204,6 +252,7 @@ function openRoom(room){
   listen(onValue(ref(db, "avacsbd/members/" + room.id), (s) => {
     const members = s.exists() ? Object.values(s.val()) : [];
     $("roomCount").textContent = members.length;
+    lastMembers = members;
     renderUsers(members);
     const nowNames = new Set(members.map(x => x.u));
     if (prevMembers){
@@ -211,6 +260,12 @@ function openRoom(room){
       prevMembers.forEach(u => { if (!nowNames.has(u) && u !== me.username) sysMsg(u + " [left room]"); });
     }
     prevMembers = nowNames;
+  }));
+  roomSettings = {};
+  listen(onValue(ref(db, "avacsbd/roomsettings/" + room.id), (s) => {
+    roomSettings = s.exists() ? s.val() : {};
+    applyRoomBg();
+    if (!$("roomSettingsModal").hidden) renderRoomSettings();
   }));
   listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
   pushChatState();
@@ -225,7 +280,7 @@ function renderUsers(members){
   head.appendChild(x); p.appendChild(head);
   members.forEach(mb => {
     const row = document.createElement("div"); row.className = "user-row";
-    if (mb.icon){ const ic = document.createElement("span"); ic.textContent = mb.icon + " "; row.appendChild(ic); }
+    const ic = document.createElement("span"); ic.innerHTML = iconHtml(mb) + " "; row.appendChild(ic);
     const nm = document.createElement("span");
     nm.style.cssText = `color:${mb.color || "#1663c7"};font-weight:700;cursor:pointer;text-decoration:underline dotted`;
     nm.textContent = mb.u; nm.title = "See profile";
@@ -252,11 +307,7 @@ async function showProfile(mb){
     if (s && s.exists()) info = { ...s.val(), ...Object.fromEntries(Object.entries(info).filter(([, v]) => v)) };
   }
   profUser = info.u;
-  const row = (k, v) => `<div class="prow"><span>${k}</span><b>${esc(v || "—")}</b></div>`;
-  $("profBody").innerHTML =
-    `<div class="prow"><span>Username</span><b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b></div>` +
-    row("Gender", info.gender) + row("Country", info.country) + row("About", info.about) +
-    `<div class="prow"><span>Nick colour</span><b>■ ${esc(info.color || "")}</b></div>`;
+  $("profBody").innerHTML = profCardHTML(info);
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
   $("profileModal").hidden = false;
@@ -287,10 +338,13 @@ function leaveChat(){
   chatMode = null;
   $("usersPanel").hidden = true;
 }
-$("btnBack").onclick = () => { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } };
+$("btnBack").onclick = () => { if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } };
 $("tbRooms").onclick = () => $("btnBack").click();
 $("tbContacts").onclick = () => { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } setTimeout(() => { const b = $("contactsBox"); if (b && !b.hidden) b.scrollIntoView({ behavior: "smooth" }); }, 350); };
-$("tbProfile").onclick = () => { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } setTimeout(() => { $("profileBox").hidden = false; $("profileBox").scrollIntoView({ behavior: "smooth" }); }, 350); };
+$("tbProfile").onclick = () => {
+  if (chatMode && chatMode.type === "room") openRoomSettings();
+  else { if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } setTimeout(() => { $("profileBox").hidden = false; $("profileBox").scrollIntoView({ behavior: "smooth" }); }, 350); }
+};
 
 $("btnSend").onclick = send;
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
@@ -301,6 +355,8 @@ function send(){
   $("msgInput").value = "";
   $("msgInput").focus();
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
+  const statInc = { u: me.username }; statInc[chatMode.type === "room" ? "room" : "pm"] = increment(1);
+  update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
   if (chatMode.type === "room"){
     push(ref(db, "avacsbd/chat/" + chatMode.id), m);
   } else {
@@ -376,11 +432,99 @@ function loadContacts(){
 
 // ---------- Auto-refresh: everything stays dynamic, no manual reload ----------
 setInterval(() => { if (me) loadRooms(); }, 30000);
-let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden){ hiddenAt = Date.now(); return; }
+  if (document.hidden) return;
   loadNews();
   if (me) loadRooms();
-  if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) location.reload();
 });
 window.addEventListener("online", () => { loadNews(); if (me) loadRooms(); });
+
+// ---------- Room settings: background + room admins ----------
+let lastMembers = [];
+let roomSettings = {};
+const SUPER_ADMIN = "faruk8";
+const isSuper = () => !!me && me.username.toLowerCase() === SUPER_ADMIN;
+const isRoomAdmin = () => isSuper() || !!(roomSettings.admins && roomSettings.admins[keyOf(me.username)]);
+function rsRef(){ return ref(db, "avacsbd/roomsettings/" + chatMode.id); }
+function applyRoomBg(){
+  const box = $("messages");
+  if (roomSettings.img){
+    box.style.backgroundImage = "url(" + roomSettings.img + ")";
+    box.style.backgroundSize = "cover";
+    box.style.backgroundPosition = "center";
+    box.style.backgroundColor = "";
+  } else {
+    box.style.backgroundImage = "";
+    box.style.backgroundColor = roomSettings.bg || "";
+  }
+}
+function openRoomSettings(){ renderRoomSettings(); $("roomSettingsModal").hidden = false; }
+$("rsClose").onclick = () => { $("roomSettingsModal").hidden = true; };
+function renderRoomSettings(){
+  const body = $("rsBody");
+  const admin = isRoomAdmin();
+  let h = `<div class="rs-note">Room: <b>${esc(chatMode.name)}</b>${isSuper() ? " · You are the main admin 👑" : admin ? " · You are a room admin" : ""}</div>`;
+  if (admin){
+    h += `<div class="rs-sec"><h4>🎨 Chat background colour</h4>
+      <div class="rs-row"><input type="color" id="rsColor" value="${esc(roomSettings.bg || "#bcc9c0")}">
+      <button class="mini-btn blue" id="rsApplyColor">Apply colour</button>
+      <button class="mini-btn" id="rsResetBg">Reset background</button></div>
+      <div class="rs-note">Everyone in this room will see it.</div></div>
+      <div class="rs-sec"><h4>🖼️ Background picture</h4>
+      <div class="rs-row"><button class="mini-btn blue" id="rsUpload">Upload picture</button>
+      ${roomSettings.img ? '<button class="mini-btn" id="rsRemoveImg">Remove picture</button>' : ""}</div>
+      <div class="rs-note">A picture covers the colour. Pick a light picture so text stays readable.</div></div>`;
+  } else {
+    h += `<div class="rs-note" style="margin-top:10px">Only room admins can change the background colour and picture of this room.</div>`;
+  }
+  if (isSuper()){
+    const admins = roomSettings.admins ? Object.values(roomSettings.admins) : [];
+    h += `<div class="rs-sec"><h4>👑 Room admins</h4>`;
+    if (admins.length) admins.forEach(a => { h += `<div class="rs-admin-row"><span>👑 ${esc(a.u)}</span><button class="mini-btn" data-unadmin="${esc(a.u)}">Remove</button></div>`; });
+    else h += `<div class="rs-note">No room admin yet.</div>`;
+    h += `<h4 style="margin-top:10px">➕ Make admin (people in this room)</h4>`;
+    const candidates = lastMembers.filter(m => m.u !== me.username && !(roomSettings.admins && roomSettings.admins[keyOf(m.u)]));
+    if (candidates.length) candidates.forEach(c => { h += `<div class="rs-admin-row"><span>${esc(c.icon || "")} ${esc(c.u)}</span><button class="mini-btn blue" data-mkadmin="${esc(c.u)}">Make admin</button></div>`; });
+    else h += `<div class="rs-note">Nobody else is in this room right now.</div>`;
+    h += `</div>`;
+  }
+  body.innerHTML = h;
+  if (admin){
+    $("rsApplyColor").onclick = () => { update(rsRef(), { bg: $("rsColor").value, img: null }); toast("Background colour updated 🎨"); };
+    $("rsResetBg").onclick = () => { update(rsRef(), { bg: null, img: null }); toast("Background reset"); };
+    $("rsUpload").onclick = () => $("rsFile").click();
+    const rm = $("rsRemoveImg"); if (rm) rm.onclick = () => { update(rsRef(), { img: null }); toast("Picture removed"); };
+  }
+  if (isSuper()){
+    body.querySelectorAll("[data-mkadmin]").forEach(b => b.onclick = () => {
+      const u = b.getAttribute("data-mkadmin");
+      set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/admins/" + keyOf(u)), { u });
+      toast(u + " is now a room admin 👑");
+    });
+    body.querySelectorAll("[data-unadmin]").forEach(b => b.onclick = () => {
+      const u = b.getAttribute("data-unadmin");
+      remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/admins/" + keyOf(u)));
+      toast(u + " removed from admins");
+    });
+  }
+}
+$("rsFile").addEventListener("change", () => {
+  const f = $("rsFile").files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const max = 900, sc = Math.min(1, max / Math.max(img.width, img.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const url = cv.toDataURL("image/jpeg", 0.72);
+    URL.revokeObjectURL(img.src);
+    if (url.length > 450000){ toast("Picture is too big — pick a smaller one"); return; }
+    update(rsRef(), { img: url });
+    toast("Background picture set 🖼️");
+  };
+  img.src = URL.createObjectURL(f);
+  $("rsFile").value = "";
+});
+
+// ---------- Registration emoji picker ----------
+document.querySelectorAll(".echip").forEach(b => b.addEventListener("click", () => { $("regIcon").value = b.textContent.trim(); }));

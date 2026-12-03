@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AVACSBD — Live Chat Rooms</title>
 <meta name="description" content="AVACSBD: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 
@@ -58,12 +58,13 @@
       <div class="emoji-row">
         <input id="regIcon" class="emoji-input" maxlength="4" placeholder="😊" autocomplete="off">
         <span class="emoji-chips">
-          <button type="button" class="echip">😊</button><button type="button" class="echip">👑</button><button type="button" class="echip">⭐</button><button type="button" class="echip">🌹</button><button type="button" class="echip">💎</button><button type="button" class="echip">🔥</button><button type="button" class="echip">🎵</button><button type="button" class="echip">🦋</button>
+          <button type="button" class="echip">😊</button><button type="button" class="echip">😎</button><button type="button" class="echip">⭐</button><button type="button" class="echip">🌹</button><button type="button" class="echip">💎</button><button type="button" class="echip">🔥</button><button type="button" class="echip">🎵</button><button type="button" class="echip">🦋</button>
         </span>
       </div>
       <button id="btnRegister" class="big-btn">✅ Create my account</button>
     </div>
     <p class="age-note">By entering you confirm you are 18+ and agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+    <p class="owner-line">👑 Website Owner: <strong>Faruk Hosen</strong></p>
   </div>
 </main>
 
@@ -88,6 +89,7 @@
   </div>
   <h3 class="section-title">🏠 Chat Rooms</h3>
   <div id="roomList" class="room-list"></div>
+  <p class="owner-line">👑 Website Owner: <strong>Faruk Hosen</strong></p>
 </main>
 
 <!-- ===== CHAT VIEW (room or private) ===== -->
@@ -136,6 +138,15 @@
   </div>
 </div>
 
+<!-- ===== Room settings ===== -->
+<div id="roomSettingsModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="users-head"><span>⚙️ Room Settings</span><button id="rsClose" class="users-close">✕</button></div>
+    <div id="rsBody"></div>
+  </div>
+</div>
+<input type="file" id="rsFile" accept="image/*" hidden>
+
 <!-- ===== New private message popup ===== -->
 <div id="pmPopup" class="pm-popup" hidden>
   <div class="pm-popup-head"><span id="pmPopupFrom"></span><button id="pmPopupClose" class="users-close">✕</button></div>
@@ -150,6 +161,6 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>
