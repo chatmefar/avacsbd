@@ -335,3 +335,12 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 #urList .set-value { padding: 3.5px 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #usersRoomModal .set-btns { padding: 6px 10px; }
 #usersRoomModal .set-btn { font-size: 15px; padding: 5px 18px; }
+
+/* Dialogs float over the chat without darkening it (original AVACS style) */
+.modal, .smodal { background: transparent; }
+.settings-dialog, .modal-card, .smodal-card { box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+
+/* Chat room fills the whole screen, edge to edge */
+.chat-view { padding: 0; max-width: none; }
+.chat-head { border-radius: 0; border-left: none; border-right: none; border-top: none; }
+.chat-view .messages { border: none; border-radius: 0; margin-top: 0; }
