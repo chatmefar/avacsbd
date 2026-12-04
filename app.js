@@ -1563,14 +1563,15 @@ async function renderShop(){
 }
 let ppTimer = null;
 function showPursePopup(from, amt, text){
+  if (!$("pursePopup")){ toast("💸 " + (text || "Purse received")); return; }
   if (!$("pmPopup").hidden){ setTimeout(() => showPursePopup(from, amt, text), 3500); return; }
   $("ppText").innerHTML = (from && amt) ? ("<b>" + esc(from) + "</b> sent you <b>🪙 " + amt + "</b> points") : esc(text || "");
   $("pursePopup").hidden = false;
   notifyAlert();
   clearTimeout(ppTimer); ppTimer = setTimeout(() => { $("pursePopup").hidden = true; }, 10000);
 }
-$("ppClose").onclick = () => { $("pursePopup").hidden = true; };
-$("ppOk").onclick = () => { $("pursePopup").hidden = true; };
+if ($("ppClose")) $("ppClose").onclick = () => { $("pursePopup").hidden = true; };
+if ($("ppOk")) $("ppOk").onclick = () => { $("pursePopup").hidden = true; };
 function watchPurse(){
   const myKey = keyOf(me.username);
   let ready = false;
