@@ -879,8 +879,8 @@ $("invGo").onclick = async () => {
   }
   showNextInvite();
 };
-$("invCancel").onclick = () => { invCurrent = null; $("inviteModal").hidden = true; showNextInvite(); };
-$("invClose").onclick = () => { invCurrent = null; $("inviteModal").hidden = true; showNextInvite(); };
+$("invAbout").onclick = () => { const cur = invCurrent; invCurrent = null; $("inviteModal").hidden = true; if (cur && cur.v && cur.v.from) showProfile({ u: cur.v.from }); };
+$("invClose").onclick = async () => { const cur = invCurrent; invCurrent = null; $("inviteModal").hidden = true; if (cur) await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + cur.key)).catch(() => {}); showNextInvite(); };
 function watchNotify(){
   const myK = keyOf(me.username);
   let ready = false; const seen = new Set();
