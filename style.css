@@ -54,9 +54,6 @@ input:focus { border-color: #2f7fe0; }
 .icobtn { background: #fff; border: 1px solid #aeb9c4; border-radius: 7px; font-size: 16px; padding: 4px 8px; cursor: pointer; line-height: 1.25; }
 .icobtn:active { background: #dce9f8; }
 .icon-bar-title { flex: 1; font-weight: 800; color: #33475e; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
-#olderBar { text-align: center; padding: 6px 0 2px; }
-#olderBar button { background: #eef4fc; border: 1px solid #b9d2f2; color: #1663c7; border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
-#olderBar button:disabled { opacity: .55; }
 .messages { flex: 1; min-height: 0; overflow-y: auto; background: #bcc9c0; border: 1px solid #9fb3a6; border-radius: 6px; margin-top: 8px; padding: 10px; padding-bottom: 96px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .msg { margin-bottom: 5px; font-size: 15px; line-height: 1.4; word-wrap: break-word; }
 .msg .nick { font-weight: 800; cursor: pointer; }
