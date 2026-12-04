@@ -227,10 +227,10 @@ function enterApp(){
   } else show("login");
 }
 function exitApp(){
-  try{ localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); }catch(e){}
   document.querySelectorAll(".modal,.smodal,.pmodal").forEach(m => m.hidden = true);
   $("exitScreen").hidden = false;
 }
+$("exitLogout").onclick = () => { localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); location.reload(); };
 function menuGo(act){
   if (act === "connect") $("connectModal").hidden = false;
   else if (act === "settings") openSettings();
