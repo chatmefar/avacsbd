@@ -413,18 +413,20 @@ function rmmActivate(act){
 // ---------- Chat menu + quick private message (classic AVACS) ----------
 let menuUser = null;
 const CM_ITEMS = [
-  ["pm", "✉️ Private message"],
-  ["history", "💬 Private messages history"],
-  ["photo", "🖼️ View photo"],
-  ["albums", "📷 Photoalbums"],
-  ["info", "ℹ️ Information"],
-  ["rating", "⭐ Rating"],
-  ["status", "💭 Status"],
-  ["contact", "📖 Add to Contacts book"],
-  ["room", "🏠 About room"],
-  ["link", "🔗 Link to chat"],
-  ["tochat", "📝 Message to chat"],
-  ["gift", "🎁 Make gift"]
+  ["pm", "Private message"],
+  ["history", "Private messages history"],
+  ["photo", "View photo"],
+  ["albums", "Photoalbums"],
+  ["info", "Information"],
+  ["rating", "Rating"],
+  ["status", "Status"],
+  ["contact", "Add to Contacts book"],
+  ["room", "About room"],
+  ["link", "Link to chat"],
+  ["tochat", "Message to chat"],
+  ["send", "Send ..."],
+  ["distance", "Distance"],
+  ["gift", "Make gift"]
 ];
 let cmSel = 0;
 function openChatMenu(u){
@@ -458,6 +460,8 @@ async function cmActivate(){
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "link"){ const room = (chatMode && chatMode.type === "room") ? ([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}) : {}; if (room.id && room.serial === undefined) assignSerials(); openList("🔗 Link to chat", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Room: <b>${esc(room.name || "—")}</b> (ID: ${room.serial != null ? room.serial : "—"})<br>Link: https://chatmefar.github.io/avacsbd/start.html</div>`); }
   else if (act === "tochat"){ const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
+  else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
+  else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
   else if (act === "gift") openShop(u);
 }
 let riRoom = null, riMoreOpen = false;
@@ -527,7 +531,7 @@ $("qpSend").onclick = async () => {
   const blocked = await get(ref(db, "avacsbd/ignores/" + keyOf(other) + "/" + keyOf(me.username))).catch(() => null);
   if (blocked && blocked.exists()){ toast("🚫 You cannot send private messages to " + other); return; }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
-  if (chatMode.type === "pm" && me.pmcolor) m.tc = me.pmcolor;
+  if (me.pmcolor) m.tc = me.pmcolor;
   push(ref(db, "avacsbd/pm/" + pairKey(me.username, other)), m);
   const otherKey = keyOf(other);
   set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username)), { u: me.username, last: text.slice(0, 60), t: Date.now() });
@@ -1219,7 +1223,7 @@ async function purseActivate(){
     const items = hs && hs.val() ? Object.values(hs.val()).sort((x, y) => y.t - x.t).slice(0, 30) : [];
     openList("🧾 Purse services history", items.length ? `<div class="rs-note" style="padding:10px 14px;line-height:1.8">${items.map(x => esc(x.text)).join("<br>")}</div>` : `<div class="list-empty">No history yet.</div>`);
   }
-  else if (act === "transfer"){ $("trUser").value = ""; $("trAmount").value = ""; $("trBal").textContent = "Your balance: 🪙 " + (bonusCache.points || 0); $("transferModal").hidden = false; setTimeout(() => $("trUser").focus(), 60); }
+  else if (act === "transfer") openTransfer("");
   else if (act === "roulette") openRoulette();
   else if (act === "lottery") openLottery();
   else if (act === "bonusolizator") openBonusolizator();
@@ -1234,6 +1238,7 @@ async function purseActivate(){
   }
   else if (act === "doorman") openDoorman();
 }
+function openTransfer(to){ $("trUser").value = to || ""; $("trAmount").value = ""; loadBonus().then(() => { $("trBal").textContent = "Your balance: 🪙 " + (bonusCache.points || 0); }); $("transferModal").hidden = false; setTimeout(() => $(to ? "trAmount" : "trUser").focus(), 60); }
 $("trClose").onclick = () => { $("transferModal").hidden = true; };
 $("trCancel").onclick = () => { $("transferModal").hidden = true; };
 $("trSend").onclick = async () => {
@@ -1460,7 +1465,7 @@ async function send(){
     if (recipIgnores && recipIgnores.exists()){ $("msgInput").value = text; toast("🚫 You cannot send private messages to " + chatMode.other); return; }
   }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
-  if (chatMode.type === "pm" && me.pmcolor) m.tc = me.pmcolor;
+  if (me.pmcolor) m.tc = me.pmcolor;
   const statInc = { u: me.username }; statInc[chatMode.type === "room" ? "room" : "pm"] = increment(1);
   update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
   update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });

@@ -310,3 +310,10 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 #purseRows .set-value { padding: 3.5px 6px; white-space: nowrap; overflow: hidden; }
 #purseModal .set-btns { padding: 6px 10px; }
 #purseModal .menu-btn { font-size: 15px; padding: 5px 18px; }
+
+/* Chat menu — compact like the original AVACS */
+#chatMenuModal .settings-dialog { width: min(400px, 94vw); }
+#chatMenuModal .settings-title { font-size: 16.5px; padding: 4px 10px; }
+#chatMenuModal .comm-item { font-family: Arial, Helvetica, sans-serif; font-size: 15px; padding: 3.5px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#chatMenuModal .set-btns { padding: 6px 10px; }
+#chatMenuModal .set-btn { font-size: 15px; padding: 5px 16px; }
