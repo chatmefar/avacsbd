@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -288,7 +288,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=94"></script>
+<script type="module" src="app.js?v=95"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -406,6 +406,19 @@
       <input id="trAmount" type="number" min="1" placeholder="e.g. 10" style="width:100%">
       <div class="qp-btns"><button id="trCancel" class="set-btn">Cancel</button><button id="trSend" class="set-btn">Send</button></div>
     </div>
+  </div>
+</div>
+
+<div id="photoMenuModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>📷 Photo</span><button id="photoMenuClose" class="set-x">✕</button></div>
+    <div id="photoMenuList" class="comm-list">
+      <div class="comm-item sel" data-pm="make">Make photo</div>
+      <div class="comm-item" data-pm="file">Add from file</div>
+      <div class="comm-item" data-pm="url">Using browser</div>
+    </div>
+    <div id="photoUrlRow" style="padding:8px 12px" hidden><input id="photoUrlIn" placeholder="Paste the photo link (https://…)" style="width:100%"></div>
+    <div class="set-btns"><button id="photoMenuOk" class="set-btn">OK</button></div>
   </div>
 </div>
 

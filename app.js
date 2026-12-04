@@ -772,7 +772,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -866,6 +866,24 @@ function profCardHTML(info, own){
   return h;
 }
 let profileEditing = false, editColor = "";
+function shrinkPhoto(img){ const max = 240, k = Math.min(1, max / Math.max(img.width, img.height)); const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); let data = cv.toDataURL("image/jpeg", 0.78); if (data.length > 160000) data = cv.toDataURL("image/jpeg", 0.55); return data.length > 200000 ? null : data; }
+function savePhotoData(data){
+  if (!data) return toast("Photo is too big \u2014 try another one");
+  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: data }).then(() => { me.photo = data; profileEditing = false; $("photoMenuModal").hidden = true; renderProfile(); toast("Photo saved \uD83D\uDCF7"); }).catch(() => toast("Photo save failed"));
+}
+let photoMode = "make";
+function openPhotoMenu(){
+  photoMode = "make";
+  $("photoUrlRow").hidden = true; $("photoUrlIn").value = "";
+  $("photoMenuList").querySelectorAll(".comm-item").forEach((it, i) => it.classList.toggle("sel", i === 0));
+  $("photoMenuModal").hidden = false;
+}
+function loadPhotoFromUrl(url){
+  const img = new Image(); img.crossOrigin = "anonymous";
+  img.onload = () => { let data = null; try { data = shrinkPhoto(img); } catch (e) { return toast("That site does not allow using its photo directly"); } savePhotoData(data); };
+  img.onerror = () => toast("Could not load that photo link");
+  img.src = url;
+}
 function renderProfile(){
   if (!me) return;
   const box = $("profileBox");
@@ -874,7 +892,7 @@ function renderProfile(){
   const dots = COLORS.map(c => `<button type="button" class="cdot${c === editColor ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("");
   const sel = (v, cur) => v === cur ? " selected" : "";
   box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email }, true) +
-    `<button id="ownChange" class="set-btn" type="button" style="width:100%;margin-top:8px">Change</button><div id="ownEdit" hidden><div class="ed-title">✏️ Edit profile</div>
+    `<button id="ownChange" class="change-bar" type="button">Change</button><div id="ownEdit" hidden><div class="ed-title">✏️ Edit profile</div>
     <div class="ed-row"><span>Nick color</span><span class="ed-dots">${dots}</span></div>
     <div class="ed-row"><span>Gender</span><select id="edGender"><option value="Male"${sel("Male", me.gender)}>👨 Male</option><option value="Female"${sel("Female", me.gender)}>👩 Female</option><option value="Secret"${sel("Secret", me.gender)}>🤫 Secret</option></select></div>
     <div class="ed-row"><span>Country</span><input id="edCountry" maxlength="40" value="${esc(me.country || "")}"></div>
@@ -884,13 +902,16 @@ function renderProfile(){
     <div class="ed-row"><span>Avatar (emoji)</span><input id="edIcon" maxlength="10" value="${esc(me.icon || "")}" placeholder="e.g. 😎"></div>
     <div class="ed-row"><span>Family status</span><select id="edFam"><option value=""${sel("", me.fam || "")}>—</option><option value="Single"${sel("Single", me.fam)}>Single</option><option value="Married"${sel("Married", me.fam)}>Married</option><option value="In a relationship"${sel("In a relationship", me.fam)}>In a relationship</option><option value="Secret"${sel("Secret", me.fam)}>Secret</option></select></div>
     <div class="ed-row"><span>Brothers/Sisters</span><input id="edSib" type="number" min="0" max="30" value="${esc(me.sib == null ? "" : String(me.sib))}"></div>
-    <div class="ed-row"><span>Photo</span><span>${me.photo ? `<img class="cp-photo" src="${me.photo}" alt="photo"> <button id="btnDelPhoto" class="mini-btn" type="button">Remove</button>` : `<label class="mini-btn blue" for="edPhotoFile">📷 Upload photo</label>`}<input id="edPhotoFile" type="file" accept="image/*" hidden></span></div>
+    <div class="ed-row"><span>Photo</span><span>${me.photo ? `<img class="cp-photo" src="${me.photo}" alt="photo">` : ``} <button id="btnPhotoMenu" class="mini-btn blue" type="button">📷 ${me.photo ? "Change photo" : "Add photo"}</button>${me.photo ? ` <button id="btnDelPhoto" class="mini-btn" type="button">Remove</button>` : ``}<input id="edPhotoFile" type="file" accept="image/*" hidden><input id="edPhotoCam" type="file" accept="image/*" capture="environment" hidden></span></div>
     <button id="btnSaveProfile" class="wide-btn" type="button">💾 Save profile</button>` +
     `<div class="pin-row"><input id="myEmail" type="email" maxlength="60" placeholder="Your Gmail ID" value="${esc(me.email || "")}"><button id="btnSetEmail" class="mini-btn blue">Save Gmail</button></div>` +
     `<div class="pin-row"><input id="myPin" inputmode="numeric" maxlength="6" placeholder="Recovery PIN (4-6 digits)"><button id="btnSetPin" class="mini-btn blue">Save PIN</button></div>` +
     `<div class="pin-row"><input id="myNewPass" type="password" maxlength="40" placeholder="New password (min 6 characters)"><button id="btnSetPass" class="mini-btn blue">Change password</button></div>` +
     `<p style="margin-top:8px;font-size:12.5px;color:#7a8ea6">Set a recovery PIN so you can reset your password from the login page if you forget it. Your info is saved in your BD Live Chat account.</p></div>`;
   const oc = $("ownChange"); if (oc) oc.onclick = () => { $("ownEdit").hidden = false; oc.hidden = true; };
+  const photoRow = box.querySelectorAll(".cp-table tr")[2];
+  if (photoRow){ photoRow.style.cursor = "pointer"; photoRow.title = "Change photo"; photoRow.onclick = () => openPhotoMenu(); }
+  const bpm = $("btnPhotoMenu"); if (bpm) bpm.onclick = () => openPhotoMenu();
   profileEditing = false;
   box.querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { profileEditing = true; }));
   box.querySelectorAll(".cdot").forEach(d => d.onclick = () => { profileEditing = true; editColor = d.dataset.c; box.querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === d)); });
@@ -902,23 +923,8 @@ function renderProfile(){
     if (r && r.ok){ const photo = me.photo; const byEl = $("edByear"); const by = byEl && byEl.value ? +byEl.value : null; me = { ...me, ...r.profile }; me.photo = photo; me.byear = by; update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { byear: by }); publishProfile(); profileEditing = false; renderProfile(); toast("Profile saved ✅"); }
     else toast(r ? r.error : "Server problem — try again");
   };
-  const pf = $("edPhotoFile");
-  if (pf) pf.onchange = () => {
-    const f = pf.files && pf.files[0]; if (!f) return;
-    const img = new Image();
-    img.onload = () => {
-      const max = 240, k = Math.min(1, max / Math.max(img.width, img.height));
-      const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      let data = cv.toDataURL("image/jpeg", 0.78);
-      if (data.length > 160000) data = cv.toDataURL("image/jpeg", 0.55);
-      URL.revokeObjectURL(img.src);
-      if (data.length > 200000) return toast("Photo is too big — try another one");
-      update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: data }).then(() => { me.photo = data; profileEditing = false; renderProfile(); toast("Photo saved 📷"); }).catch(() => toast("Photo save failed"));
-    };
-    img.onerror = () => toast("Could not read that photo");
-    img.src = URL.createObjectURL(f);
-  };
+  const handlePhotoInput = (inp) => { if (!inp) return; inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const data = shrinkPhoto(img); URL.revokeObjectURL(img.src); savePhotoData(data); }; img.onerror = () => toast("Could not read that photo"); img.src = URL.createObjectURL(f); inp.value = ""; }; };
+  handlePhotoInput($("edPhotoFile")); handlePhotoInput($("edPhotoCam"));
   const dp = $("btnDelPhoto");
   if (dp) dp.onclick = () => { update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: null }).then(() => { me.photo = ""; profileEditing = false; renderProfile(); toast("Photo removed"); }).catch(() => toast("Failed")); };
   $("btnSetEmail").onclick = async () => {
@@ -1443,6 +1449,13 @@ async function spinRoulette(bet){
   }
 }
 $("rouletteClose").onclick = () => { $("rouletteModal").hidden = true; };
+$("photoMenuList").querySelectorAll(".comm-item").forEach(it => it.onclick = () => { photoMode = it.dataset.pm; $("photoMenuList").querySelectorAll(".comm-item").forEach(x => x.classList.toggle("sel", x === it)); $("photoUrlRow").hidden = photoMode !== "url"; if (photoMode === "url") setTimeout(() => $("photoUrlIn").focus(), 60); });
+$("photoMenuClose").onclick = () => { $("photoMenuModal").hidden = true; };
+$("photoMenuOk").onclick = () => {
+  if (photoMode === "make"){ $("photoMenuModal").hidden = true; const c = $("edPhotoCam"); if (c) c.click(); else toast("Open your profile's Change first"); }
+  else if (photoMode === "file"){ $("photoMenuModal").hidden = true; const f = $("edPhotoFile"); if (f) f.click(); else toast("Open your profile's Change first"); }
+  else { const url = $("photoUrlIn").value.trim(); if (!url) return toast("Paste the photo link first"); loadPhotoFromUrl(url); }
+};
 async function openLottery(){
   await loadBonus();
   const ls = await get(ref(db, "avacsbd/lottery/tickets")).catch(() => null);
