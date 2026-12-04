@@ -107,6 +107,13 @@ function doGet(e) {
       else if (!/^\d{4,6}$/.test(String(p.pin || ""))) out = { ok: false, error: "PIN must be 4-6 digits" };
       else { ush.getRange(idx6 + 1, 11).setValue(hash_(String(p.pin), ul6)); out = { ok: true }; }
     }
+    else if (action === "changepass") {
+      var ul9 = String(p.user || "").trim().toLowerCase();
+      var idx9 = findUser_(users, ul9);
+      if (idx9 < 0 || users[idx9][8] !== p.token) out = { ok: false, error: "Session expired" };
+      else if (String(p.newpass || "").length < 6) out = { ok: false, error: "New password must be at least 6 characters" };
+      else { ush.getRange(idx9 + 1, 2).setValue(hash_(String(p.newpass), ul9)); out = { ok: true }; }
+    }
     else if (action === "sendreset") {
       var ul8 = String(p.user || "").trim().toLowerCase();
       var idx8 = findUser_(users, ul8);
