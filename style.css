@@ -105,6 +105,9 @@ body.in-chat .topbar { display: none; }
 #entryBg { position: fixed; inset: 0; z-index: 1; background-color: #bcc9c0; background-size: cover; background-position: center; }
 body.at-entry .topbar { display: none; }
 body.at-entry #regClose { display: none; }
+body.at-entry .smodal { align-items: center; padding-top: 10px; }
+body.guest .input-bar { display: none; }
+body.guest #barWrap { display: none !important; }
 body.in-chat .news-banner { margin-top: -8px; }
 .news-tag { background: #e0342b; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 6px; white-space: nowrap; }
 .news-scroll { flex: 1; overflow: hidden; white-space: nowrap; }

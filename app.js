@@ -351,17 +351,34 @@ $("aboutOk").onclick = () => $("aboutModal").hidden = true;
 $("exitBack").onclick = () => { location.reload(); };
 function enterEntry(){
   document.body.classList.add("at-entry");
-  document.body.classList.remove("in-chat", "at-menu");
-  ["menu", "login", "rooms", "chat"].forEach(v => { $("view-" + v).hidden = true; });
-  const eb = $("entryBg"); eb.hidden = false;
-  get(ref(db, "avacsbd/roomsettings/bangladesh")).then(s => {
-    if (s && s.exists()){ const rs = s.val() || {};
-      if (rs.img){ eb.style.backgroundImage = "url(" + rs.img + ")"; eb.style.backgroundColor = ""; }
-      else if (rs.bg){ eb.style.backgroundColor = rs.bg; }
-    }
-  }).catch(() => {});
+  startGuestPreview();
 }
-function exitEntry(){ document.body.classList.remove("at-entry"); $("entryBg").hidden = true; }
+function exitEntry(){ document.body.classList.remove("at-entry", "guest"); $("entryBg").hidden = true; }
+async function startGuestPreview(){
+  if (document.body.classList.contains("guest")) return;
+  document.body.classList.add("guest");
+  const home = DEFAULT_ROOMS[0];
+  chatMode = { type: "room", id: home.id, name: home.name };
+  $("chatTitle").textContent = home.name;
+  $("messages").innerHTML = "";
+  show("chat");
+  await signInAnonymously(auth).catch(() => {});
+  listen(onValue(ref(db, "avacsbd/members/" + home.id), (s) => {
+    const members = s.exists() ? Object.values(s.val()) : [];
+    $("roomCount").textContent = members.length;
+    lastMembers = members;
+    if (!$("usersPanel").hidden) renderUsers(members);
+  }));
+  roomSettings = {};
+  listen(onValue(ref(db, "avacsbd/roomsettings/" + home.id), (s) => {
+    roomSettings = s.exists() ? s.val() : {};
+    applyRoomBg();
+  }));
+  chatLive = false;
+  msgBatch = document.createDocumentFragment();
+  listen(onChildAdded(ref(db, "avacsbd/chat/" + home.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
+  get(ref(db, "avacsbd/chat/" + home.id)).then(() => { flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { flushMsgBatch(); chatLive = true; });
+}
 if (!localStorage.getItem("avacsbd_session")){ enterEntry(); $("connectModal").hidden = false; }
 else show("login");
 
@@ -1472,20 +1489,22 @@ function addMsg(m){
   if (chatMode && chatMode.type === "pm" && m.tc){ const tt = d.querySelector(".msg-text"); if (tt) tt.style.color = m.tc; }
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   const nickEl = d.querySelector(".nick");
-  if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (m.u !== me.username) openChatMenu(m.u); };
+  if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (me && m.u !== me.username) openChatMenu(m.u); };
   else nickEl.style.cursor = "default";
   (msgBatch || box).appendChild(d);
   if (!msgBatch) while (box.children.length > 300) box.removeChild(box.firstElementChild);
-  if (chatMode && chatMode.type === "room" && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
+  if (chatMode && chatMode.type === "room" && me && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
   if (chatLive && (own || nearBottom)){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
 function followRoomLink(m){
+  if (!me) return;
   const r = [...DEFAULT_ROOMS, ...customRooms].find(x => x.id === m.goRoom);
   if (!r){ toast("That room is no longer available"); return; }
   if (chatMode && chatMode.type === "room" && chatMode.id === r.id){ toast("You are already in this room"); return; }
   openRoom(r);
 }
 async function openMoveUser(m){
+  if (!me) return;
   const u = m.goUser; if (!u) return;
   const p = await cmProfileOf(u);
   const rows = [];
@@ -1579,6 +1598,7 @@ function renderUsers(members){
   x.onclick = () => { p.hidden = true; };
   head.appendChild(x); p.appendChild(head);
   members.forEach(mb => {
+    if (!me){ const gr = document.createElement("div"); gr.className = "user-row"; const gi = document.createElement("span"); gi.innerHTML = iconHtml(mb) + " "; gr.appendChild(gi); const gn = document.createElement("span"); gn.style.cssText = "color:" + (mb.color || "#1663c7") + ";font-weight:700"; gn.textContent = mb.u; gr.appendChild(gn); p.appendChild(gr); return; }
     if (mb.inv && mb.u !== me.username && !isSuper()) return;
     const row = document.createElement("div"); row.className = "user-row";
     const ic = document.createElement("span"); ic.innerHTML = iconHtml(mb) + " "; row.appendChild(ic);
