@@ -391,3 +391,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 
 /* Success popup always on top */
 #sentModal { z-index: 80; }
+
+/* Avatar picker in the small profile dialog */
+.avatar-pick { font-size: 30px; line-height: 1.15; width: 52px; height: 52px; border-radius: 12px; border: 2px solid #c9d6e8; background: #f4f8ff; cursor: pointer; padding: 0; }
+.avatar-pick.sel { border-color: #12467c; background: #dceeff; box-shadow: 0 0 0 2px #12467c33; }

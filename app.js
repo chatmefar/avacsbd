@@ -1127,6 +1127,17 @@ function openRowEditor(i){
     });
     return;
   }
+  if (i === 5){
+    const AVATARS = ["\uD83D\uDE00", "\uD83D\uDE0E", "\uD83D\uDE09", "\uD83D\uDE0D", "\uD83D\uDE1C", "\uD83C\uDF1F"];
+    feState = { kind: "choice", field: "icon", value: me.icon || "" };
+    feOpen("Avatar", `<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:6px 2px">` + AVATARS.map(e => `<button type="button" class="avatar-pick${e === feState.value ? " sel" : ""}" data-v="${e}">${e}</button>`).join("") + `</div><div class="comm-item${feState.value === "" ? " sel" : ""}" data-v="" style="text-align:center">Not chosen</div>`);
+    $("feBody").querySelectorAll("[data-v]").forEach(el => el.onclick = () => {
+      if (el.classList.contains("sel")){ $("feOk").click(); return; }
+      feState.value = el.dataset.v;
+      $("feBody").querySelectorAll("[data-v]").forEach(x => x.classList.toggle("sel", x === el));
+    });
+    return;
+  }
   if (i === 6){
     const owned = (typeof bonusCache !== "undefined" && bonusCache && bonusCache.ownedColors) ? Object.keys(bonusCache.ownedColors) : [];
     const all = [...COLORS, ...owned.filter(c => !COLORS.includes(c))];
@@ -1139,7 +1150,7 @@ function openRowEditor(i){
     });
     return;
   }
-  const textFields = { 5: ["Avatar (emoji)", "icon", me.icon || "", "text", 10], 7: ["Personal", "about", me.about || "", "text", 120], 8: ["City", "city", me.city || "", "text", 40], 9: ["Country/region", "country", me.country || "", "text", 40], 13: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 14: ["E-mail", "email", me.email || "", "email", 60] };
+  const textFields = { 7: ["Personal", "about", me.about || "", "text", 120], 8: ["City", "city", me.city || "", "text", 40], 9: ["Country/region", "country", me.country || "", "text", 40], 13: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 14: ["E-mail", "email", me.email || "", "email", 60] };
   const tf = textFields[i];
   if (tf){
     feState = { kind: "text", field: tf[1] };
