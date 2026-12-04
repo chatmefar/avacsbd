@@ -112,7 +112,7 @@ async function startSession(profile, tok){
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
-  listen(onValue(ref(db, "avacsbd/stats"), (s) => { statsCache = s.exists() ? s.val() : {}; renderProfile(); }));
+  listen(onValue(ref(db, "avacsbd/stats"), (s) => { statsCache = s.exists() ? s.val() : {}; if (!$("profileDlg").hidden) renderProfile(); }));
   renderProfile();
   const drS = await get(ref(db, "avacsbd/deletedrooms")).catch(() => null);
   deletedRooms = drS && drS.exists() ? drS.val() : {};
@@ -1215,10 +1215,10 @@ function iconHtml(m){
 }
 function addMsg(m){
   const box = $("messages");
-  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
+  const nearBottom = chatLive && (box.scrollHeight - box.scrollTop - box.clientHeight < 180);
   const own = me && m.u === me.username;
   if (!own && isIgnored(m.u)) return;
-  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); box.appendChild(sd); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
+  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); box.appendChild(sd); while (box.children.length > 300) box.removeChild(box.firstElementChild); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1229,8 +1229,9 @@ function addMsg(m){
   if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (m.u !== me.username) openChatMenu(m.u); };
   else nickEl.style.cursor = "default";
   box.appendChild(d);
+  while (box.children.length > 300) box.removeChild(box.firstElementChild);
   if (chatMode && chatMode.type === "room" && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
-  if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
+  if (chatLive && (own || nearBottom)){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
 function followRoomLink(m){
   const r = [...DEFAULT_ROOMS, ...customRooms].find(x => x.id === m.goRoom);
@@ -1302,7 +1303,7 @@ function openRoom(room){
     const members = s.exists() ? Object.values(s.val()) : [];
     $("roomCount").textContent = members.length;
     lastMembers = members;
-    renderUsers(members);
+    if (!$("usersPanel").hidden) renderUsers(members);
     const nowNames = new Set(members.map(x => x.u));
     if (prevMembers){
       nowNames.forEach(u => { if (!prevMembers.has(u) && u !== me.username){ sysMsg(u + " [joined room]"); doormanGreet(room, u); } });
@@ -1319,7 +1320,7 @@ function openRoom(room){
   }));
   chatLive = false;
   listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
-  get(ref(db, "avacsbd/chat/" + room.id)).then(() => { chatLive = true; }).catch(() => { chatLive = true; });
+  get(ref(db, "avacsbd/chat/" + room.id)).then(() => { chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { chatLive = true; });
   pushChatState();
   sysMsg("You joined " + room.name + " 👋");
 }
@@ -1387,7 +1388,7 @@ $("profMsg").onclick = () => { if (!profUser) return; $("profileModal").hidden =
 $("profAdd").onclick = async () => { if (!profUser) return; if ($("profAdd").dataset.contact){ await removeContact(profUser); $("profAdd").textContent = "➕ Contact"; $("profAdd").dataset.contact = ""; } else { addContact(profUser); $("profAdd").textContent = "\uD83D\uDDD1\uFE0F Remove"; $("profAdd").dataset.contact = "1"; } };
 $("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
 
-$("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room") $("usersPanel").hidden = !$("usersPanel").hidden; };
+$("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room"){ if ($("usersPanel").hidden) renderUsers(lastMembers || []); $("usersPanel").hidden = !$("usersPanel").hidden; } };
 
 function pairKey(a, b){ return [keyOf(a), keyOf(b)].sort().join("__"); }
 function openPM(otherName){
@@ -1401,7 +1402,7 @@ function openPM(otherName){
   show("chat");
   chatLive = false;
   listen(onChildAdded(ref(db, "avacsbd/pm/" + pk), (s) => { const m = freshMsg(s, Date.now() - PM_KEEP_MS); if (m) addMsg(m); }));
-  get(ref(db, "avacsbd/pm/" + pk)).then(() => { chatLive = true; }).catch(() => { chatLive = true; });
+  get(ref(db, "avacsbd/pm/" + pk)).then(() => { chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { chatLive = true; });
   pushChatState();
   set(ref(db, "avacsbd/inbox/" + keyOf(me.username) + "/" + keyOf(otherName) + "/unread"), 0);
   sysMsg("Private chat with " + otherName + " 🔒");
