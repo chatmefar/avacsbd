@@ -840,6 +840,11 @@ function publishProfile(){
 }
 
 // ---------- Profile ----------
+function wireProfileSelection(scope){
+  scope.querySelectorAll(".cp-table tr").forEach(tr => tr.addEventListener("click", () => {
+    scope.querySelectorAll(".cp-table tr").forEach(x => x.classList.toggle("sel", x === tr));
+  }));
+}
 function profCardHTML(info, own){
   const isOwn = own === true;
   const confirmed = isOwn ? !!me.email : !!info.hasEmail;
@@ -1039,6 +1044,7 @@ function renderProfile(){
   if (photoRow){ photoRow.style.cursor = "pointer"; photoRow.title = "Change photo"; photoRow.onclick = () => openPhotoMenu(); }
   const albRow = box.querySelectorAll(".cp-table tr")[3];
   if (albRow){ albRow.style.cursor = "pointer"; albRow.onclick = () => openAlbums(me.username, true); }
+  wireProfileSelection(box);
   const bpm = $("btnPhotoMenu"); if (bpm) bpm.onclick = () => openPhotoMenu();
   profileEditing = false;
   box.querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { profileEditing = true; }));
@@ -1269,6 +1275,7 @@ async function showProfile(mb){
   const vrows = $("profBody").querySelectorAll(".cp-table tr");
   if (vrows[1] && info.photo){ vrows[1].style.cursor = "pointer"; vrows[1].onclick = () => openList("\uD83D\uDCF7 Photo of " + info.u, `<div style="padding:10px;text-align:center"><img src="${info.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); }
   if (vrows[2]){ vrows[2].style.cursor = "pointer"; vrows[2].onclick = () => openAlbums(info.u, false); }
+  wireProfileSelection($("profBody"));
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
   if (info.u !== me.username){

@@ -200,6 +200,9 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .cp-table td { border: 1px solid #cbb27f; padding: 5px 9px; vertical-align: middle; }
 .cp-k { background: #e9e9e9; color: #111; width: 42%; }
 .cp-v { background: #ffffe1; color: #111; text-align: center; }
+.cp-table tr { cursor: pointer; }
+.cp-table tr.sel td { background: linear-gradient(180deg, #7d9bdb, #4a68b8); color: #fff; }
+.cp-table tr.sel td * { color: #fff !important; }
 .cp-photo { max-width: 110px; max-height: 110px; border-radius: 6px; display: inline-block; }
 .cp-change { background: #d4d0c8; text-align: center; padding: 7px; border: 1px solid #cbb27f; border-top: none; }
 .cp-change button { font-size: 15.5px; padding: 3px 26px; background: #e9e9e9; border: 1px solid #8a8a8a; border-radius: 3px; cursor: pointer; color: #111; }
