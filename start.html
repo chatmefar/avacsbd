@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=68">
+<link rel="stylesheet" href="style.css?v=69">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -295,7 +295,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=105"></script>
+<script type="module" src="app.js?v=106"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -544,6 +544,15 @@
   <div class="smodal-card set-card">
     <div class="set-title"><span>🪙 Purse and service</span><button id="bonusClose" class="set-x">✕</button></div>
     <div id="bonusBody" style="padding:12px 14px"></div>
+  </div>
+</div>
+
+<div id="giftModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>🎁 Choose gift</span><button id="giftClose" class="set-x">✕</button></div>
+    <div class="rs-note" id="giftToLine" style="padding:8px 14px 0"></div>
+    <div id="giftList"></div>
+    <div class="set-btns"><button id="giftPurse" class="set-btn">From purse</button><button id="giftAbout" class="set-btn">About gift</button></div>
   </div>
 </div>
 

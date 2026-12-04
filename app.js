@@ -498,9 +498,9 @@ async function cmActivate(){
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "link"){ const room = (chatMode && chatMode.type === "room") ? ([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}) : {}; if (room.id && room.serial === undefined) assignSerials(); openList("🔗 Link to chat", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Room: <b>${esc(room.name || "—")}</b> (ID: ${room.serial != null ? room.serial : "—"})<br>Link: https://chatmefar.github.io/avacsbd/start.html</div>`); }
   else if (act === "tochat"){ $("chatMenuModal").hidden = true; const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
-  else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
+  else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openGiftDialog(u); }; }
   else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
-  else if (act === "gift") openShop(u);
+  else if (act === "gift") openGiftDialog(u);
   else if (act === "readonly"){ const k = keyOf(u); if (k === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be set read-only"); return; } const on = roomSettings.readonly && roomSettings.readonly[k];
     if (on){ await remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k)); toast("\uD83D\uDD0A " + u + " can write in this room again"); }
     else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); }
@@ -693,9 +693,9 @@ async function cbmActivate(){
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${presenceSet.has(keyOf(u)) ? "🟢 Online now" : "⚪ Offline"}<br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "delcontact"){ $("cbMenuModal").hidden = true; $("contactsModal").hidden = false; await openContactsBook(); removeContact(u); }
   else if (act === "supermod") toast("👑 " + u + " is the Super-Moderator of BD Live Chat");
-  else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
+  else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openGiftDialog(u); }; }
   else if (act === "transfer") openTransfer(u);
-  else if (act === "gift") openShop(u);
+  else if (act === "gift") openGiftDialog(u);
   else if (act === "invite"){
     if (!(chatMode && chatMode.type === "room")) return toast("Open a room first, then invite");
     const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name };
@@ -807,7 +807,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "editProfileModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "editProfileModal", "giftModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -1490,7 +1490,7 @@ async function runSearch(){
 }
 const SHOP_ICONS = [["🔥", 50], ["⚡", 70], ["🚀", 80], ["🌟", 90], ["💎", 150], ["🦁", 120], ["🎧", 60], ["🎸", 110]];
 const SHOP_COLORS = [["#0aa5a8", "Teal", 60], ["#e0342b", "Ruby Red", 60], ["#ff2e88", "Hot Pink", 80], ["#8b2fc9", "Royal Purple", 80], ["#d4a017", "Gold", 100]];
-const SHOP_GIFTS = [["🌹", "Rose", 10], ["🍫", "Chocolate", 15], ["💐", "Flowers", 20], ["🎁", "Gift box", 25], ["🧸", "Teddy", 30], ["💍", "Ring", 100]];
+const SHOP_GIFTS = [["🌹", "Rose", 10], ["🕶️", "Glasses", 50], ["🍫", "Chocolate", 15], ["💐", "Flowers", 20], ["🎁", "Gift box", 25], ["🧸", "Teddy", 30], ["💍", "Ring", 100]];
 let bonusCache = { points: 0 };
 async function loadBonus(){ const sn = await get(ref(db, "avacsbd/bonus/" + keyOf(me.username))).catch(() => null); bonusCache = (sn && sn.val()) || { points: 0 }; return bonusCache; }
 function purseText(){ return isSuper() ? "∞ Unlimited" : String(bonusCache.points || 0); }
@@ -1788,6 +1788,34 @@ function doormanGreet(room, name){
 }
 let giftTo = "";
 function openShop(toUser){ giftTo = toUser || ""; renderShop(); $("shopModal").hidden = false; }
+let giftSel = 0, giftTarget = "";
+function openGiftDialog(toUser){
+  giftTarget = toUser || ""; giftSel = 0;
+  $("giftToLine").innerHTML = "To: <b>" + esc(giftTarget) + "</b>";
+  renderGiftList();
+  $("giftModal").hidden = false;
+}
+function renderGiftList(){
+  $("giftList").innerHTML = SHOP_GIFTS.map(([e, n, p], i) => `<div class="comm-item gift-row${i === giftSel ? " sel" : ""}" data-i="${i}"><span>${e} ${n}</span><span>\uD83E\uDE99 ${p}</span></div>`).join("");
+  $("giftList").querySelectorAll(".gift-row").forEach(r => r.onclick = () => { giftSel = +r.dataset.i; renderGiftList(); });
+}
+$("giftClose").onclick = () => { $("giftModal").hidden = true; };
+$("giftAbout").onclick = () => { const [e, n, p] = SHOP_GIFTS[giftSel]; openList("\uD83C\uDF81 About gift", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><span style="font-size:34px">${e}</span><br><b>${esc(n)}</b> \u2014 \uD83E\uDE99 ${p} points<br>Send it to <b>${esc(giftTarget)}</b> from your purse. It arrives in their \uD83C\uDF81 gifts with your name on it.</div>`); };
+$("giftPurse").onclick = async () => {
+  const [e, n, p] = SHOP_GIFTS[giftSel];
+  if (!giftTarget) return toast("No user selected");
+  if (giftTarget.toLowerCase() === me.username.toLowerCase()) return toast("You cannot gift yourself");
+  const target = await resolveUser(giftTarget);
+  if (!target) return errorDialog("User not found");
+  if (target.key === keyOf(me.username)) return toast("You cannot gift yourself");
+  await loadBonus();
+  if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points \u2014 you have \uD83E\uDE99 " + (bonusCache.points || 0));
+  if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-p) });
+  push(ref(db, "avacsbd/gifts/" + target.key), { from: me.username, gift: e, name: n, t: Date.now() });
+  purseLog("\uD83C\uDF81 Sent a " + n + " to " + target.name + " (\uD83E\uDE99 " + p + ")");
+  $("giftModal").hidden = true;
+  toast("\uD83C\uDF81 " + e + " " + n + " sent to " + target.name);
+};
 $("tbCart").onclick = () => openShop();
 $("shopClose").onclick = () => { $("shopModal").hidden = true; };
 async function renderShop(){

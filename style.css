@@ -231,6 +231,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .comm-list { overflow-y: auto; padding: 4px 0; }
 .comm-item { font-size: 18.5px; padding: 7px 14px; cursor: pointer; color: #111; border-bottom: 1px solid #e3e3e3; }
 .comm-item.sel { background: linear-gradient(180deg, #7d9bdb, #4a68b8); color: #fff; }
+.gift-row { display: flex; justify-content: space-between; align-items: center; }
 .list-body { padding: 10px 14px; overflow-y: auto; font-size: 15.5px; }
 .list-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 2px; border-bottom: 1px solid #e3e3e3; cursor: pointer; }
 .list-row span { color: #555; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
