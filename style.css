@@ -3,7 +3,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body { font-family: "Segoe UI", Arial, sans-serif; background: #e8f1fb; color: #17324f; display: flex; flex-direction: column; overflow: hidden; }
-.top-stack { position: sticky; top: 0; z-index: 50; margin: 0; padding: 8px 10px 6px; background: #e8f1fb; }
+.top-stack { position: sticky; top: 0; z-index: 130; margin: 0; padding: 8px 10px 6px; background: #e8f1fb; }
 .topbar { background: linear-gradient(180deg, #2f7fe0, #1663c7); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-radius: 14px; box-shadow: 0 8px 22px rgba(0,60,140,.35); }
 .logo { font-size: 24px; font-weight: 800; letter-spacing: .5px; }
 .logo span { color: #ffd23e; }
@@ -190,7 +190,7 @@ body[data-fsize="Small"] .msg { font-size: 13px; }
 body[data-fsize="Large"] .msg { font-size: 17.5px; }
 body[data-fface="Monospace"] { font-family: "Courier New", Courier, monospace; }
 body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
-.exit-screen { position: fixed; inset: 0; background: #a3a3a3; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.exit-screen { position: fixed; inset: 0; background: #a3a3a3; z-index: 210; display: flex; align-items: center; justify-content: center; padding: 18px; }
 .exit-card { background: #fff; border: 1px solid #4c4c4c; max-width: 400px; width: 100%; padding: 24px 20px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .exit-title { font-size: 22px; font-weight: 800; color: #1663c7; margin-bottom: 8px; }
 .exit-card p { color: #5a718c; font-size: 14.5px; }
@@ -282,7 +282,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .mini-btn.blue { background: linear-gradient(180deg, #3f8bf0, #1663c7); box-shadow: 0 2px 7px rgba(22,99,199,.45), inset 0 1px 0 rgba(255,255,255,.35); }
 
 /* Pull-down icon bar: hidden overlay, slides in at the top, auto-hides */
-.bar-wrap { position: absolute; top: 6px; left: 10px; right: 10px; z-index: 46; transform: translateY(-130%); transition: transform .28s ease; }
+.bar-wrap { position: absolute; top: 6px; left: 10px; right: 10px; z-index: 130; transform: translateY(-130%); transition: transform .28s ease; }
 .bar-wrap.show { transform: translateY(0); }
 .bar-wrap .classic-bar { margin-bottom: 4px; box-shadow: 0 4px 14px rgba(20,40,70,.25); }
 
@@ -362,6 +362,14 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .modal, .smodal { background: transparent; }
 .settings-dialog, .modal-card, .smodal-card { box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 .smodal-card { background: #fff; border: 1px solid #4c4c4c; border-radius: 8px; width: min(430px, 96vw); max-height: 92vh; overflow-y: auto; }
+.settings-dialog, .modal-card, .reg-dialog { max-height: 92vh; overflow-y: auto; }
+.settings-title, .set-title, .cp-title { position: sticky; top: 0; z-index: 4; }
+.users-head { position: sticky; top: 0; z-index: 4; background: #fff; }
+.set-btns, .qp-btns, .reg-btns, .modal-btns { position: sticky; bottom: 0; z-index: 4; }
+.reg-btns { background: #f2f2f2; padding-top: 6px; }
+.modal-btns { background: #fff; padding: 8px 0 2px; }
+#btnLogout2 { position: sticky; bottom: 0; z-index: 4; }
+.users-panel .users-head { top: -10px; padding-top: 4px; }
 
 /* Chat room fills the whole screen, edge to edge */
 .chat-view { padding: 0; max-width: none; }
