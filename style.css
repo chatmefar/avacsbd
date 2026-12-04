@@ -3,7 +3,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body { font-family: "Segoe UI", Arial, sans-serif; background: #e8f1fb; color: #17324f; display: flex; flex-direction: column; overflow: hidden; }
-.top-stack { position: sticky; top: 0; z-index: 130; margin: 0; padding: 8px 10px 6px; background: #e8f1fb; }
+.top-stack { position: sticky; top: 0; z-index: 130; margin: 0; padding: 8px 10px 6px; background: #e8f1fb; will-change: transform; transform: translateZ(0); }
 .topbar { background: linear-gradient(180deg, #2f7fe0, #1663c7); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-radius: 14px; box-shadow: 0 8px 22px rgba(0,60,140,.35); }
 .logo { font-size: 24px; font-weight: 800; letter-spacing: .5px; }
 .logo span { color: #ffd23e; }
@@ -54,13 +54,13 @@ input:focus { border-color: #2f7fe0; }
 .icobtn { background: #fff; border: 1px solid #aeb9c4; border-radius: 7px; font-size: 16px; padding: 4px 8px; cursor: pointer; line-height: 1.25; }
 .icobtn:active { background: #dce9f8; }
 .icon-bar-title { flex: 1; font-weight: 800; color: #33475e; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
-.messages { flex: 1; min-height: 0; overflow-y: auto; background: #bcc9c0; border: 1px solid #9fb3a6; border-radius: 6px; margin-top: 8px; padding: 10px; padding-bottom: 96px; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; background: #bcc9c0; border: 1px solid #9fb3a6; border-radius: 6px; margin-top: 8px; padding: 10px; padding-bottom: 96px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .msg { margin-bottom: 5px; font-size: 15px; line-height: 1.4; word-wrap: break-word; }
 .msg .nick { font-weight: 800; cursor: pointer; }
 .msg .time { color: #5f7268; font-size: 10.5px; margin-left: 6px; }
 .msg.sys { color: #7b3fd4; font-size: 13.5px; }
 .typing-line { font-size: 12px; color: #7a8ea6; height: 16px; padding: 2px 4px; }
-.input-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; width: min(620px, calc(100% - 20px)); display: flex; gap: 8px; background: #fff; border: 1px solid #d7e6f8; border-radius: 999px; padding: 7px; box-shadow: 0 10px 24px rgba(0,60,140,.30); z-index: 40; }
+.input-bar { position: fixed; left: 50%; transform: translateX(-50%) translateZ(0); will-change: transform; bottom: 16px; width: min(620px, calc(100% - 20px)); display: flex; gap: 8px; background: #fff; border: 1px solid #d7e6f8; border-radius: 999px; padding: 7px; box-shadow: 0 10px 24px rgba(0,60,140,.30); z-index: 40; }
 .input-bar input { flex: 1; background: #f7fbff; border-radius: 999px; border-color: transparent; }
 .input-bar input:focus { border-color: #2f7fe0; }
 .send-btn { padding: 0 18px; border: none; border-radius: 999px; background: linear-gradient(180deg, #2f7fe0, #1663c7); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
@@ -105,7 +105,8 @@ body.in-chat .topbar { display: none; }
 body.in-chat .news-banner { margin-top: 0; }
 .news-tag { background: #e0342b; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 6px; white-space: nowrap; }
 .news-scroll { flex: 1; overflow: hidden; white-space: nowrap; }
-.news-scroll span { display: inline-block; font-size: 14px; font-weight: 600; color: #6b5200; animation: newsScroll 18s linear infinite; padding-left: 100%; }
+.news-scroll span { display: inline-block; font-size: 14px; font-weight: 600; color: #6b5200; animation: newsScroll 18s linear infinite; padding-left: 100%; will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+body.scrolling .news-scroll span { animation-play-state: paused; }
 @keyframes newsScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
 .emoji-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .emoji-input { width: 62px !important; text-align: center; font-size: 20px; }

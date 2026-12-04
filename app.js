@@ -1995,6 +1995,12 @@ document.querySelectorAll(".cicon").forEach(b => b.addEventListener("click", () 
 }));
 
 $("btnSend").onclick = send;
+let scrollIdleTimer = null;
+$("messages").addEventListener("scroll", () => {
+  document.body.classList.add("scrolling");
+  clearTimeout(scrollIdleTimer);
+  scrollIdleTimer = setTimeout(() => document.body.classList.remove("scrolling"), 160);
+}, { passive: true });
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
 let lastRoomSendAt = 0, lastRoomMsgText = "";
