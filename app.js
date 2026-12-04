@@ -5,7 +5,7 @@
 // ============================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, query, limitToLast, orderByKey, endBefore, set, get, push, remove, update, increment, onValue, onChildAdded, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, query, limitToLast, orderByKey, endBefore, set, get, push, remove, update, increment, onValue, onChildAdded, onDisconnect, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
 (function(){ const hideSplash = () => { const sp = $("splash"); if (!sp || sp.dataset.done) return; sp.dataset.done = 1; sp.classList.add("hide"); setTimeout(() => sp.remove(), 450); };
@@ -125,7 +125,7 @@ async function startSession(profile, tok){
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
-  listen(onValue(ref(db, "avacsbd/stats/" + myKey), (s) => { statsCache[myKey] = s.exists() ? s.val() : {}; if (!$("profileDlg").hidden) renderProfile(); }));
+  listenGlobal(onValue(ref(db, "avacsbd/stats/" + myKey), (s) => { statsCache[myKey] = s.exists() ? s.val() : {}; if (!$("profileDlg").hidden) renderProfile(); }));
   renderProfile();
   const drS = await get(ref(db, "avacsbd/deletedrooms")).catch(() => null);
   deletedRooms = drS && drS.exists() ? drS.val() : {};
@@ -156,7 +156,7 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem("avacsbd_settings"
 if (settings.fontface === "Serif" || settings.fontface === "Sans") settings.fontface = "Proportional";
 let setSel = "sound";
 const I18N = {
-  en: { welcome: "Get connected, acquainted and communicated in BD Live Chat free and secure from anywhere", mainmenu: "Main menu", connect: "Connect", settings: "Settings", about: "About", exit: "Exit", ok: "Ok", wtitle: "Welcome to BD Live Chat 👋", wsub: "Chat rooms, private messages and friends — just like the real AVACS. Your account and profile stay saved; room messages clear every night at 12, private messages stay 7 days.", login: "🔑 Login", register: "📝 Register", username: "Username", password: "Password", login2: "🚀 Login", forgot: "Forgot password?", chooseuser: "Choose a username", choosepass: "Choose a password (min 6 characters)", nickcolor: "Nickname colour", iam: "I am", male: "👨 Male", female: "👩 Female", secret: "🤫 Secret", country: "Country", gmailid: "Gmail ID (for password recovery)", aboutme: "About me (optional)", emoji: "Emoji beside your name", recpin: "Recovery PIN (optional — for password reset)", createacc: "✅ Create my account", profile: "⚙️ Profile", room: "➕ Room", logout: "Logout", pms: "✉️ Private messages", contacts: "📇 My contacts", chatrooms: "🏠 Chat Rooms", send: "Send ➤", typemsg: "Type a message…" },
+  en: { welcome: "Get connected, acquainted and communicated in BD Live Chat free and secure from anywhere", mainmenu: "Main menu", connect: "Connect", settings: "Settings", about: "About", exit: "Exit", ok: "Ok", wtitle: "Welcome to BD Live Chat 👋", wsub: "Chat rooms, private messages and friends — just like the real AVACS. Your account and profile stay saved; room messages clear every night at 12, private messages stay 5 days.", login: "🔑 Login", register: "📝 Register", username: "Username", password: "Password", login2: "🚀 Login", forgot: "Forgot password?", chooseuser: "Choose a username", choosepass: "Choose a password (min 6 characters)", nickcolor: "Nickname colour", iam: "I am", male: "👨 Male", female: "👩 Female", secret: "🤫 Secret", country: "Country", gmailid: "Gmail ID (for password recovery)", aboutme: "About me (optional)", emoji: "Emoji beside your name", recpin: "Recovery PIN (optional — for password reset)", createacc: "✅ Create my account", profile: "⚙️ Profile", room: "➕ Room", logout: "Logout", pms: "✉️ Private messages", contacts: "📇 My contacts", chatrooms: "🏠 Chat Rooms", send: "Send ➤", typemsg: "Type a message…" },
   bn: { welcome: "BD Live Chat-এ যুক্ত হোন, পরিচিত হোন এবং যোগাযোগ করুন — সম্পূর্ণ ফ্রি এবং নিরাপদ, যেকোনো জায়গা থেকে", mainmenu: "প্রধান মেনু", connect: "কানেক্ট", settings: "সেটিংস", about: "সম্পর্কে", exit: "বের হোন", ok: "ঠিক আছে", wtitle: "BD Live Chat-এ স্বাগতম 👋", wsub: "চ্যাট রুম, প্রাইভেট মেসেজ আর বন্ধু — ঠিক আসল AVACS-এর মতো। আপনার অ্যাকাউন্ট আর প্রোফাইল সেভ থাকে; রুমের মেসেজ প্রতি রাত ১২টায় মুছে যায়, প্রাইভেট মেসেজ ৭ দিন থাকে।", login: "🔑 লগইন", register: "📝 রেজিস্টার", username: "ইউজারনেম", password: "পাসওয়ার্ড", login2: "🚀 লগইন", forgot: "পাসওয়ার্ড ভুলে গেছেন?", chooseuser: "একটি ইউজারনেম বেছে নিন", choosepass: "একটি পাসওয়ার্ড বেছে নিন (কমপক্ষে ৬ অক্ষর)", nickcolor: "নিকনেমের রঙ", iam: "আমি", male: "👨 ছেলে", female: "👩 মেয়ে", secret: "🤫 গোপন", country: "দেশ", gmailid: "Gmail ID (পাসওয়ার্ড ফেরত পেতে)", aboutme: "আমার সম্পর্কে (ঐচ্ছিক)", emoji: "নামের পাশে ইমোজি", recpin: "রিকভারি PIN (ঐচ্ছিক — পাসওয়ার্ড রিসেটের জন্য)", createacc: "✅ আমার অ্যাকাউন্ট খুলুন", profile: "⚙️ প্রোফাইল", room: "➕ রুম", logout: "লগআউট", pms: "✉️ প্রাইভেট মেসেজ", contacts: "📇 আমার কন্টাক্টস", chatrooms: "🏠 চ্যাট রুম", send: "পাঠান ➤", typemsg: "মেসেজ লিখুন…" }
 };
 function applyLang(){
@@ -222,20 +222,14 @@ window.addEventListener("pointerdown", () => {
 let chatLive = false;
 
 // ---------- Main menu (classic AVACS first screen) ----------
-let pendingSession = null;
 let menuSel = "connect";
 function menuSelect(act){
   menuSel = act;
-  document.querySelectorAll(".menu-item").forEach(b => b.classList.toggle("sel", b.dataset.act === act));
+  document.querySelectorAll(".menu-item:not(.mm2-item)").forEach(b => b.classList.toggle("sel", b.dataset.act === act));
 }
-function enterApp(){
-  if (pendingSession){
-    const p = pendingSession; pendingSession = null;
-    startSession(p.profile, p.token);
-  } else show("login");
-}
+function enterApp(){ show("login"); }
 function exitApp(){
-  document.querySelectorAll(".modal,.smodal,.pmodal").forEach(m => m.hidden = true);
+  document.querySelectorAll(".modal,.smodal,.pm-popup").forEach(m => m.hidden = true);
   $("exitScreen").hidden = false;
 }
 $("exitLogout").onclick = () => { localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); location.reload(); };
@@ -272,24 +266,6 @@ $("regEnter").onclick = async () => {
   }
   setBusy(btn, false);
   errorDialog(r ? r.error : "Server problem — try again");
-};
-let pendingReg = null;
-$("nuNo").onclick = () => { $("newUserModal").hidden = true; pendingReg = null; };
-$("nuClose").onclick = () => { $("newUserModal").hidden = true; pendingReg = null; };
-$("nuYes").onclick = async () => {
-  if (!pendingReg) return;
-  const { user, pass } = pendingReg;
-  const btn = $("nuYes"); setBusy(btn, true);
-  const rr = await api({ action: "register", user, pass, color: COLORS[0], gender: "Secret", country: "", about: "", icon: "", pin: "", email: "" }).catch(() => null);
-  setBusy(btn, false);
-  if (rr && rr.ok){
-    pendingReg = null;
-    $("newUserModal").hidden = true;
-    $("connectModal").hidden = true;
-    justRegistered = true;
-    startSession(rr.profile, rr.token);
-    toast("Account created — welcome, " + rr.profile.username + "! 🎉");
-  } else errorDialog(rr ? rr.error : "Server problem — try again");
 };
 $("regPass2").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
 $("regChange").onclick = () => {
@@ -360,7 +336,7 @@ $("fg2Reset").onclick = async () => {
   if (!me) $("connectModal").hidden = false;
   toast("Password changed \u2705 \u2014 now login with your new password");
 };
-document.querySelectorAll(".menu-item").forEach(b => {
+document.querySelectorAll(".menu-item:not(.mm2-item)").forEach(b => {
   b.onclick = () => { if (menuSel === b.dataset.act) menuGo(b.dataset.act); else menuSelect(b.dataset.act); };
 });
 $("menuOk").onclick = () => menuGo(menuSel);
@@ -518,15 +494,15 @@ function rmmActivate(act){
   const all = [...DEFAULT_ROOMS, ...customRooms];
   const sel = all.find(r => r.id === dlgSelRoom);
   if (act === "create"){ $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true; $("roomModal").hidden = false; }
-  else if (act === "next"){ dlgPage++; renderRoomsDlg(); }
+  else if (act === "next"){ $("roomsMenuModal").hidden = true; dlgPage++; renderRoomsDlg(); }
   else if (act === "fav"){
     if (!sel) return toast("Select a room first");
     if (favRooms[sel.id]) return toast("Already in favourites");
     favRooms[sel.id] = { name: sel.name };
     set(ref(db, "avacsbd/favourites/" + keyOf(me.username) + "/" + sel.id), { name: sel.name });
-    toast("⭐ Added to favourites"); renderRoomsDlg();
+    toast("⭐ Added to favourites"); $("roomsMenuModal").hidden = true; renderRoomsDlg();
   }
-  else if (act === "filter"){ $("dlgSearchRow").hidden = false; setTimeout(() => $("dlgSearchIn").focus(), 60); }
+  else if (act === "filter"){ $("roomsMenuModal").hidden = true; $("dlgSearchRow").hidden = false; setTimeout(() => $("dlgSearchIn").focus(), 60); }
   else if (act === "info"){
     if (!sel) return toast("Select a room first");
     $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true;
@@ -753,11 +729,11 @@ $("qpSend").onclick = async () => {
   if (blocked && blocked.exists()){ toast("🚫 You cannot send private messages to " + other); return; }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
   if (me.pmcolor) m.tc = me.pmcolor;
-  push(ref(db, "avacsbd/pm/" + pairKey(me.username, other)), m);
+  try { await push(ref(db, "avacsbd/pm/" + pairKey(me.username, other)), m); }
+  catch (e) { toast("\u26A0\uFE0F Message failed to send \u2014 check your connection"); return; }
   const otherKey = keyOf(other);
-  set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username)), { u: me.username, last: text.slice(0, 60), t: Date.now() });
+  update(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username)), { u: me.username, last: text.slice(0, 60), t: Date.now(), unread: increment(1) });
   set(ref(db, "avacsbd/outbox/" + keyOf(me.username) + "/" + otherKey), { u: other, last: text.slice(0, 60), t: Date.now() });
-  get(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread")).then(s2 => set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread"), (s2.val() || 0) + 1));
   update(ref(db, "avacsbd/stats/" + keyOf(me.username)), { u: me.username, pm: increment(1) });
   $("quickPmModal").hidden = true;
   $("sentTitle").textContent = "Message sent";
@@ -853,9 +829,10 @@ async function cbmActivate(){
 }
 function watchInvites(){
   const myK = keyOf(me.username);
-  let ready = false; const seen = new Set();
-  get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()){ const cut = Date.now() - PM_KEEP_MS; Object.entries(s.val()).forEach(([k, v]) => { if (v && v.t && v.t < cut) remove(ref(db, "avacsbd/invites/" + myK + "/" + k)).catch(() => {}); else seen.add(k); }); } ready = true; }).catch(() => { ready = true; });
-  listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); queueInvite(s.key, s.val() || {}); }));
+  let ready = false; const seen = new Set(); const pending = [];
+  const flush = () => { pending.forEach(s2 => { const v2 = s2.val() || {}; if (v2.t && v2.t < Date.now() - PM_KEEP_MS) return; if (!seen.has(s2.key)){ seen.add(s2.key); queueInvite(s2.key, v2); } }); pending.length = 0; };
+  listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready){ pending.push(s); return; } if (seen.has(s.key)) return; seen.add(s.key); queueInvite(s.key, s.val() || {}); }));
+  get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()){ const cut = Date.now() - PM_KEEP_MS; Object.entries(s.val()).forEach(([k, v]) => { if (v && v.t && v.t < cut) remove(ref(db, "avacsbd/invites/" + myK + "/" + k)).catch(() => {}); else seen.add(k); }); } ready = true; flush(); }).catch(() => { ready = true; flush(); });
 }
 const invQueue = [];
 let invCurrent = null;
@@ -879,16 +856,17 @@ $("invGo").onclick = async () => {
   }
   showNextInvite();
 };
-$("invAbout").onclick = () => { const cur = invCurrent; invCurrent = null; $("inviteModal").hidden = true; if (cur && cur.v && cur.v.from) showProfile({ u: cur.v.from }); };
+$("invAbout").onclick = () => { const cur = invCurrent; invCurrent = null; $("inviteModal").hidden = true; if (cur && cur.v && cur.v.from) showProfile({ u: cur.v.from }); showNextInvite(); };
 $("invClose").onclick = () => { invCurrent = null; $("inviteModal").hidden = true; showNextInvite(); };
 function watchNotify(){
   const myK = keyOf(me.username);
-  let ready = false; const seen = new Set();
-  get(ref(db, "avacsbd/notify/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; }).catch(() => { ready = true; });
-  listenGlobal(onChildAdded(ref(db, "avacsbd/notify/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; remove(ref(db, "avacsbd/notify/" + myK + "/" + s.key)).catch(() => {});
+  let ready = false; const seen = new Set(); const pendingN = [];
+  const handleN = (s) => { if (seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; remove(ref(db, "avacsbd/notify/" + myK + "/" + s.key)).catch(() => {});
     if (v.kind === "readonly"){ notifyPopup("\uD83D\uDD07 Read only", "<b>" + esc(v.from || "An admin") + "</b> set you <b>read-only</b> in room '<b>" + esc(v.room || "") + "</b>'<br>You can read messages, but you cannot send in that room."); notifyAlert(); }
     else if (v.kind === "readwrite"){ notifyPopup("\uD83D\uDD0A You can write again", "<b>" + esc(v.from || "An admin") + "</b> removed your read-only in room '<b>" + esc(v.room || "") + "</b>'<br>You can send messages in that room again."); notifyAlert(); }
-  }));
+  };
+  listenGlobal(onChildAdded(ref(db, "avacsbd/notify/" + myK), (s) => { if (!ready){ pendingN.push(s); return; } handleN(s); }));
+  get(ref(db, "avacsbd/notify/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; pendingN.forEach(handleN); pendingN.length = 0; }).catch(() => { ready = true; pendingN.forEach(handleN); pendingN.length = 0; });
 }
 async function openInvites(){
   const s = await get(ref(db, "avacsbd/invites/" + keyOf(me.username))).catch(() => null);
@@ -896,7 +874,7 @@ async function openInvites(){
   const inv = (s && s.val() ? Object.entries(s.val()) : []).filter(([k, v]) => { if (v && v.t && v.t < cutI){ remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + k)).catch(() => {}); return false; } return true; });
   if (!inv.length){ openList("✉️ Invitations to rooms", "<div class='list-empty'>No invitations right now.</div>"); return; }
   openList("✉️ Invitations to rooms", inv.map(([k, v]) => `<div class="cb-row"><span class="cb-name">✉️ <b>${esc(v.from || "")}</b> invited you to '${esc(v.roomName || "")}'</span><span><button class="mini-btn blue" data-join="${k}">Join</button> <button class="mini-btn" data-dis="${k}">✕</button></span></div>`).join(""));
-  $("listBody").querySelectorAll("[data-join]").forEach(b => b.onclick = async () => { const v = inv.find(x => x[0] === b.dataset.join)[1]; await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.join)); $("listModal").hidden = true; const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === v.roomId); if (room) openRoom(room); else toast("That room no longer exists"); });
+  $("listBody").querySelectorAll("[data-join]").forEach(b => b.onclick = async () => { const foundJ = inv.find(x => x[0] === b.dataset.join); if (!foundJ) return; const v = foundJ[1]; await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.join)); $("listModal").hidden = true; const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === v.roomId); if (room) openRoom(room); else toast("That room no longer exists"); });
   $("listBody").querySelectorAll("[data-dis]").forEach(b => b.onclick = async () => { await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.dis)); openInvites(); });
 }
 $("cbInfo").onclick = cbInfo;
@@ -979,7 +957,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal", "goRoomModal", "inviteModal", "pmListModal", "pmViewModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -989,6 +967,7 @@ function layerTap(e){
   const top = layerStack[layerStack.length - 1];
   if (!top) return;
   if (Date.now() - (top.t || 0) < 400) return; // just opened by this same tap — do not close it
+  if (top.id === "connectModal" && document.body.classList.contains("at-entry")) return; // entry login must stay until login
   const el = top.el;
   const box = (el.classList.contains("modal") || el.classList.contains("smodal")) ? el.firstElementChild : el;
   if (box && box.contains(e.target)) return;
@@ -1251,6 +1230,8 @@ function openPhotoMenu(target){
   $("photoMenuList").querySelectorAll(".comm-item").forEach((it, i) => it.classList.toggle("sel", i === 0));
   $("photoMenuModal").hidden = false;
 }
+// Website photo pickers (in the app, AvPhotoBridge supplies the photo; in a browser these file inputs do)
+["edPhotoCam", "edPhotoFile"].forEach(id => { const inp = $(id); if (inp) inp.addEventListener("change", () => { const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return; const ourl = URL.createObjectURL(f); const img = new Image(); img.onload = () => { URL.revokeObjectURL(ourl); let data = null; try { data = shrinkPhoto(img); } catch (e) { return toast("Could not read that photo"); } savePhotoData(data); }; img.onerror = () => { URL.revokeObjectURL(ourl); toast("Could not read that photo"); }; img.src = ourl; }); });
 function loadPhotoFromUrl(url){
   const img = new Image(); img.crossOrigin = "anonymous";
   img.onload = () => { let data = null; try { data = shrinkPhoto(img); } catch (e) { return toast("That site does not allow using its photo directly"); } savePhotoData(data); };
@@ -1458,7 +1439,8 @@ async function fetchRoomMsgCounts(){
   countsInflight = (async () => {
     const all = [...DEFAULT_ROOMS, ...customRooms];
     const counts = {};
-    await Promise.all(all.map(async r => { const s = await get(ref(db, "avacsbd/chat/" + r.id)).catch(() => null); counts[r.id] = s && s.val() ? Object.keys(s.val()).length : 0; }));
+    const cu = auth.currentUser; const ctok = cu ? await cu.getIdToken().catch(() => null) : null;
+    await Promise.all(all.map(async r => { try { if (!ctok) throw new Error("notok"); const rr = await fetch("https://random-chat-world-default-rtdb.firebaseio.com/avacsbd/chat/" + r.id + ".json?auth=" + ctok + "&shallow=true"); const jj = await rr.json(); counts[r.id] = jj ? Object.keys(jj).length : 0; } catch (e) { const s = await get(ref(db, "avacsbd/chat/" + r.id)).catch(() => null); counts[r.id] = s && s.val() ? Object.keys(s.val()).length : 0; } }));
     roomMsgCount = counts; countsCacheAt = Date.now(); countsInflight = null;
     return counts;
   })().catch(() => { countsInflight = null; return roomMsgCount; });
@@ -1565,7 +1547,6 @@ function addMsg(m, target){
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   d.innerHTML = `${iconHtml(m)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
-  if (chatMode && chatMode.type === "pm" && m.tc){ const tt = d.querySelector(".msg-text"); if (tt) tt.style.color = m.tc; }
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   const nickEl = d.querySelector(".nick");
   if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (me && m.u !== me.username) openChatMenu(m.u); };
@@ -1589,19 +1570,6 @@ $("grClose").onclick = () => { $("goRoomModal").hidden = true; goRoomTarget = nu
 $("grGo").onclick = () => { const t = goRoomTarget; $("goRoomModal").hidden = true; goRoomTarget = null; if (t && t.room) openRoom(t.room); };
 $("grAbout").onclick = () => { const t = goRoomTarget; $("goRoomModal").hidden = true; goRoomTarget = null; if (t && t.user) showProfile({ u: t.user }); };
 $("grInfo").onclick = () => { const t = goRoomTarget; $("goRoomModal").hidden = true; goRoomTarget = null; if (t && t.room) showRoomInfo(t.room); };
-async function openMoveUser(m){
-  if (!me) return;
-  const u = m.goUser; if (!u) return;
-  const p = await cmProfileOf(u);
-  const rows = [];
-  if (p.gender) rows.push("Gender: <b>" + esc(p.gender) + "</b>");
-  if (p.country) rows.push("Country/region: <b>" + esc(p.country) + "</b>");
-  if (p.city) rows.push("City: <b>" + esc(p.city) + "</b>");
-  if (p.about) rows.push("Personal: <b>" + esc(p.about) + "</b>");
-  rows.push("Now in room: <b>" + esc(m.goName || p.room || "—") + "</b>");
-  openList("\uD83D\uDC64 " + u, `<div style="padding:12px 14px"><button id="mvGo" class="set-btn" style="width:100%;margin-bottom:10px">\uD83D\uDEAA Go to the room \u2014 ${esc(m.goName || "")}</button>${p.photo ? `<div style="text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div><br>` : ""}<div style="line-height:1.8">${rows.join("<br>")}</div></div>`);
-  const b = $("mvGo"); if (b) b.onclick = () => { $("listModal").hidden = true; followRoomLink(m); };
-}
 function sysFragment(m){
   const frag = document.createDocumentFragment();
   const addText = (txt, parent) => {
@@ -1664,7 +1632,7 @@ function openRoom(room){
     prevMembers = nowNames;
   }));
   roomSettings = {};
-  lastRoomMsgText = ""; floodTimes = []; floodBlockUntil = 0;
+  lastRoomMsgText = "";
   listen(onValue(ref(db, "avacsbd/roomsettings/" + room.id), (s) => {
     roomSettings = s.exists() ? s.val() : {};
     applyRoomBg();
@@ -2043,7 +2011,10 @@ async function resolveUser(input){
 function openTransfer(to){ $("trUser").value = to || ""; $("trAmount").value = ""; loadBonus().then(() => { $("trBal").textContent = "Your balance: 🪙 $" + purseText(); }); $("transferModal").hidden = false; setTimeout(() => $(to ? "trAmount" : "trUser").focus(), 60); }
 $("trClose").onclick = () => { $("transferModal").hidden = true; };
 $("trCancel").onclick = () => { $("transferModal").hidden = true; };
+let trBusy = false;
 $("trSend").onclick = async () => {
+  if (trBusy) return; trBusy = true;
+  try {
   const to = $("trUser").value.trim(); const amt = Math.floor(+$("trAmount").value);
   if (!to) return toast("Write the username");
   if (to.toLowerCase() === me.username.toLowerCase()) return toast("You cannot transfer to yourself");
@@ -2061,6 +2032,7 @@ $("trSend").onclick = async () => {
   $("sentTitle").textContent = "Purse sent";
   $("sentBody").innerHTML = `$<b>${amt}</b> points sent to " <b>${esc(target.name)}</b> "<br>successfully`;
   $("sentModal").hidden = false;
+  } finally { trBusy = false; }
 };
 let roulBusy = false, roulAmt = 10;
 async function openRoulette(){ await loadBonus(); renderRoulette("Place your bet"); $("rouletteModal").hidden = false; }
@@ -2089,7 +2061,7 @@ async function spinRoulette(bet){
   let i = 0;
   const iv = setInterval(() => {
     const el = $("rouletteBody");
-    if (!el || $("rouletteModal").hidden){ clearInterval(iv); roulBusy = false; return; }
+    if (!el || $("rouletteModal").hidden){ clearInterval(iv); if (!isSuper()){ update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(amt) }); update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(-amt) }); purseLog("\uD83C\uDFB0 Roulette cancelled \u2014 bet \uD83E\uDE99 $" + amt + " refunded"); } roulBusy = false; return; }
     const x = Math.floor(Math.random() * 15);
     el.innerHTML = `<div class="roul-wrap"><div class="roul-bal">Spinning…</div><div class="roul-ball ${x === 0 ? "green" : (x % 2 === 0 ? "red" : "black")}">${x}</div><div class="roul-msg">Good luck!</div></div>`;
     if (++i > 10){ clearInterval(iv); finishSpin(); }
@@ -2097,10 +2069,9 @@ async function spinRoulette(bet){
   async function finishSpin(){
     let win = 0;
     if (bet === col) win = amt * (bet === "green" ? 14 : 2);
-    if (win){
+    if (win && !isSuper()){
       await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(win) });
-      if (!isSuper()){
-        await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(-win) });
+      {
         push(ref(db, "avacsbd/pursehistory/" + keyOf(me.username)), { text: "💸 Faruk8 sent you 🪙 $" + win, t: Date.now(), from: "Faruk8", amt: win });
         push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette prize to " + me.username + " — 🪙 $" + win, t: Date.now() });
       }
@@ -2164,6 +2135,8 @@ async function openLottery(){
   const mine = tickets.filter(t => t.u === me.username).length;
   openList("🎟️ Lottery", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">Ticket price: <b>🪙 $5</b><br>Tickets sold: <b>${tickets.length} / 10</b><br>Prize pool: <b>🪙 $${tickets.length * 5}</b> — the winner gets 🪙 $45 when the 10th ticket is sold<br>Your tickets: <b>${mine}</b><br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "🪙 $" + (bonusCache.points || 0)}</b><br><br><button id="btnTicket" class="set-btn">🎟️ Buy a ticket (🪙 $5)</button></div>`);
   $("btnTicket").onclick = async () => {
+    if (window.__lotBusy) return; window.__lotBusy = true;
+    try {
     await loadBonus();
     if (!isSuper() && (bonusCache.points || 0) < 5) return errorDialog("Not enough points");
     if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-5) });
@@ -2172,12 +2145,16 @@ async function openLottery(){
     const ls2 = await get(ref(db, "avacsbd/lottery/tickets")).catch(() => null);
     const arr = ls2 && ls2.val() ? Object.values(ls2.val()) : [];
     if (arr.length >= 10){
-      const winner = arr[Math.floor(Math.random() * arr.length)].u;
-      await update(ref(db, "avacsbd/bonus/" + keyOf(winner)), { points: increment(45) });
-      push(ref(db, "avacsbd/pursehistory/" + keyOf(winner)), { text: "🎟️ You WON the lottery! 🪙 $45", t: Date.now() });
-      await set(ref(db, "avacsbd/lottery"), null);
-      openList("🎟️ Lottery draw!", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The 10th ticket was sold — the draw is done!<br>🏆 Winner: <b>${esc(winner)}</b> — prize 🪙 $45</div>`);
+      let claimed = null;
+      const claimRes = await runTransaction(ref(db, "avacsbd/lottery"), (cur) => { if (!cur || !cur.tickets || Object.keys(cur.tickets).length < 10) return cur; claimed = Object.values(cur.tickets); return null; }).catch(() => null);
+      if (claimRes && claimRes.committed && claimed){
+        const winner = claimed[Math.floor(Math.random() * claimed.length)].u;
+        await update(ref(db, "avacsbd/bonus/" + keyOf(winner)), { points: increment(45) });
+        push(ref(db, "avacsbd/pursehistory/" + keyOf(winner)), { text: "🎟️ You WON the lottery! 🪙 $45", t: Date.now() });
+        openList("🎟️ Lottery draw!", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The 10th ticket was sold — the draw is done!<br>🏆 Winner: <b>${esc(winner)}</b> — prize 🪙 $45</div>`);
+      } else { toast("🎟️ Ticket bought!"); $("listModal").hidden = true; }
     } else { toast("🎟️ Ticket bought! " + arr.length + "/10 sold"); $("listModal").hidden = true; }
+    } finally { window.__lotBusy = false; }
   };
 }
 async function openBonusolizator(){
@@ -2186,6 +2163,8 @@ async function openBonusolizator(){
   openList("🎁 Bonusolizator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The bonus machine gives a random prize once a day.<br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "🪙 $" + (bonusCache.points || 0)}</b><br><br>${used ? "✔ You already used it today — come back tomorrow." : `<button id="btnBonusSpin" class="set-btn">🎁 Get my bonus</button>`}</div>`);
   const b = $("btnBonusSpin");
   if (b) b.onclick = async () => {
+    if (window.__bonBusy) return; window.__bonBusy = true;
+    try {
     await loadBonus();
     if (bonusCache.lastBonus === todayStr()) return toast("Already used today");
     const prizes = [5, 10, 10, 15, 15, 20, 20, 25, 30, 50];
@@ -2193,6 +2172,7 @@ async function openBonusolizator(){
     await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(prize), lastBonus: todayStr() });
     purseLog("🎁 Bonusolizator prize: 🪙 $" + prize);
     openList("🎁 Bonusolizator", `<div style="text-align:center;padding:14px"><div style="font-size:40px">🎉</div><b>You won 🪙 $${prize} points!</b></div>`);
+    } finally { window.__bonBusy = false; }
   };
 }
 $("annClose").onclick = () => { $("announceModal").hidden = true; };
@@ -2278,6 +2258,8 @@ function renderGiftList(){
 $("giftClose").onclick = () => { $("giftModal").hidden = true; };
 $("giftAbout").onclick = () => { const [e, n, p] = SHOP_GIFTS[giftSel]; openList("\uD83C\uDF81 About gift", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><span style="font-size:34px">${e}</span><br><b>${esc(n)}</b> \u2014 🪙 🪙 $${p} points<br>Send it to <b>${esc(giftTarget)}</b> from your purse. It arrives in their \uD83C\uDF81 gifts with your name on it.</div>`); };
 $("giftPurse").onclick = async () => {
+  if (window.__giftBusy) return; window.__giftBusy = true;
+  try {
   const [e, n, p] = SHOP_GIFTS[giftSel];
   if (!giftTarget) return toast("No user selected");
   if (giftTarget.toLowerCase() === me.username.toLowerCase()) return toast("You cannot gift yourself");
@@ -2291,6 +2273,7 @@ $("giftPurse").onclick = async () => {
   purseLog("\uD83C\uDF81 Sent a " + n + " to " + target.name + " (🪙 🪙 $" + p + ")");
   $("giftModal").hidden = true;
   toast("\uD83C\uDF81 " + e + " " + n + " sent to " + target.name);
+  } finally { window.__giftBusy = false; }
 };
 $("tbCart").onclick = () => openShop();
 $("shopClose").onclick = () => { $("shopModal").hidden = true; };
@@ -2315,16 +2298,22 @@ async function renderShop(){
     const el = $("myGifts"); if (el) el.innerHTML = g.length ? g.map(x => `${x.gift} ${esc(x.name || "")} — from <b>${esc(x.from)}</b>`).join("<br>") : "No gifts yet.";
   }).catch(() => {});
   $("shopBody").querySelectorAll("[data-icon]").forEach(b => b.onclick = async () => {
+    if (window.__shopBusy) return; window.__shopBusy = true;
+    try {
     const e = b.dataset.icon, p = +b.dataset.price;
     await loadBonus();
     if (!(bonusCache.owned || {})[e]){ if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["owned/" + e]: true } : { points: increment(-p), ["owned/" + e]: true }); }
     purseLog("🛒 Bought the " + e + " name icon (🪙 $" + p + ")"); me.icon = e; await api({ action: "updateprofile", user: me.username, token, icon: e }).catch(() => null); publishProfile(); toast(e + " is now your name icon"); renderShop();
+    } finally { window.__shopBusy = false; }
   });
   $("shopBody").querySelectorAll("[data-color]").forEach(b => b.onclick = async () => {
+    if (window.__shopBusy) return; window.__shopBusy = true;
+    try {
     const c = b.dataset.color, p = +b.dataset.price;
     await loadBonus();
     if (!(bonusCache.ownedColors || {})[c]){ if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + c]: true } : { points: increment(-p), ["ownedColors/" + c]: true }); }
     purseLog("🛒 Bought a premium nick colour (🪙 $" + p + ")"); me.color = c; await api({ action: "updateprofile", user: me.username, token, color: c }).catch(() => null); publishProfile(); renderProfile(); toast("Nick colour changed"); renderShop();
+    } finally { window.__shopBusy = false; }
   });
   $("shopBody").querySelectorAll("[data-gift]").forEach(b => b.onclick = () => {
     const gi = +b.dataset.gi;
@@ -2333,6 +2322,8 @@ async function renderShop(){
     $("shopBody").querySelectorAll("[data-gift]").forEach(x => x.classList.toggle("sel", +x.dataset.gi === gi));
   });
   $("shopGiftSend").onclick = async () => {
+    if (window.__shopBusy) return; window.__shopBusy = true;
+    try {
     if (shopGiftSel < 0) return toast("Choose a gift first");
     const [ge, gn, p] = SHOP_GIFTS[shopGiftSel];
     const to = $("giftUser").value.trim();
@@ -2348,6 +2339,7 @@ async function renderShop(){
     purseLog("\uD83C\uDF81 Sent a " + gn + " to " + target.name + " (\uD83E\uDE99 $" + p + ")");
     toast("\uD83C\uDF81 " + ge + " " + gn + " sent to " + target.name);
     renderShop();
+    } finally { window.__shopBusy = false; }
   };
 }
 
@@ -2369,7 +2361,7 @@ function nextNotif(){
   notifyAlert();
   clearTimeout(ppTimer); ppTimer = setTimeout(closeNotif, 10000);
 }
-function closeNotif(){ clearTimeout(ppTimer); if ($("pursePopup")) $("pursePopup").hidden = true; notifBusy = false; nextNotif(); }
+function closeNotif(){ clearTimeout(ppTimer); if ($("pursePopup")) $("pursePopup").hidden = true; notifBusy = false; nextNotif(); setTimeout(() => { try { tryPmPopup(); } catch (e) {} }, 400); }
 if ($("ppClose")) $("ppClose").onclick = closeNotif;
 if ($("ppOk")) $("ppOk").onclick = closeNotif;
 function showPursePopup(from, amt, text){
@@ -2416,10 +2408,6 @@ async function send(){
   if (!text || !chatMode) return;
   $("msgInput").value = "";
   $("msgInput").focus();
-  if (chatMode.type === "pm"){
-    const recipIgnores = keyOf(me.username) === "faruk8" ? null : await get(ref(db, "avacsbd/ignores/" + keyOf(chatMode.other) + "/" + keyOf(me.username))).catch(() => null);
-    if (recipIgnores && recipIgnores.exists()){ $("msgInput").value = text; toast("🚫 You cannot send private messages to " + chatMode.other); return; }
-  }
   if (chatMode.type === "room"){
     if (roomSettings.readonly && roomSettings.readonly[keyOf(me.username)] && keyOf(me.username) !== "faruk8"){ $("msgInput").value = text; toast("\uD83D\uDD07 You are read-only in this room"); return; }
     if (roomSettings.antiflood){
@@ -2427,26 +2415,21 @@ async function send(){
       if (fn < floodBlockUntil){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood \u2014 you are sending messages too fast. Please wait " + Math.ceil((floodBlockUntil - fn) / 1000) + " seconds"); return; }
       floodTimes = floodTimes.filter(t => fn - t < 15000);
       if (floodTimes.length >= 5){ floodBlockUntil = fn + 20000; floodTimes = []; $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood \u2014 too many messages too fast! You are paused for 20 seconds"); return; }
+      if (lastRoomMsgText && text.toLowerCase() === lastRoomMsgText){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood is ON \u2014 you cannot send the same message again and again"); return; }
       floodTimes.push(fn);
     }
-    if (roomSettings.antiflood && lastRoomMsgText && text.toLowerCase() === lastRoomMsgText){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood is ON \u2014 you cannot send the same message again and again"); return; }
   }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
   if (me.pmcolor) m.tc = me.pmcolor;
-  const statInc = { u: me.username }; statInc[chatMode.type === "room" ? "room" : "pm"] = increment(1);
-  update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
-  update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });
+  const statInc = { u: me.username, room: increment(1) };
   if (chatMode.type === "room"){
     lastRoomSendAt = Date.now(); lastRoomMsgText = text.toLowerCase();
-    push(ref(db, "avacsbd/chat/" + chatMode.id), m);
+    try { await push(ref(db, "avacsbd/chat/" + chatMode.id), m); }
+    catch (e) { $("msgInput").value = text; toast("\u26A0\uFE0F Message failed to send \u2014 check your connection"); return; }
+    update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
+    update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });
     update(ref(db, "avacsbd/roomstats/" + chatMode.id), { total: increment(1) });
     trimRoomMsgs(chatMode.id);
-  } else {
-    push(ref(db, "avacsbd/pm/" + chatMode.id), m);
-    const otherKey = keyOf(chatMode.other);
-    set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username)), { u: me.username, last: text.slice(0, 60), t: Date.now() });
-    set(ref(db, "avacsbd/outbox/" + keyOf(me.username) + "/" + otherKey), { u: chatMode.other, last: text.slice(0, 60), t: Date.now() });
-    get(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread")).then(s => set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread"), (s.val() || 0) + 1));
   }
 }
 
@@ -2457,6 +2440,7 @@ function setIgnore(u, on){
   if (on && String(u).toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; }
   ignoreList = ignoreList.filter(x => x.toLowerCase() !== String(u).toLowerCase());
   if (on) ignoreList.push(u);
+  if (on){ const mbox = $("messages"); if (mbox) [...mbox.children].forEach(row => { const nk = row.querySelector(".nick, .sys-user"); if (nk && nk.textContent === u) row.remove(); }); }
   if (!me) return;
   const r = ref(db, "avacsbd/ignores/" + keyOf(me.username) + "/" + keyOf(u));
   if (on) set(r, { u, t: Date.now() }); else remove(r);
@@ -2469,20 +2453,28 @@ function loadIgnores(){
 // ---------- Inbox + contacts ----------
 const seenInbox = {}; let inboxReady = false;
 let popupFrom = null, popupTimer = null;
+const pmPopupQ = [];
 function maybePopup(v){
   if (isIgnored(v.u)) return;
-  if (chatMode && chatMode.type === "pm" && chatMode.other === v.u) return;
   if (pmDlgUser && pmDlgUser === v.u && (!$("pmListModal").hidden || !$("pmViewModal").hidden)){ loadPmDlg(false); return; }
+  pmPopupQ.push(v);
+  tryPmPopup();
+}
+function tryPmPopup(){
+  if (!pmPopupQ.length) return;
+  if (!$("pmPopup").hidden || !$("pursePopup").hidden) return;
+  const v = pmPopupQ.shift();
   notifyAlert();
   popupFrom = v.u;
   $("pmPopupFrom").innerHTML = `✉️ New message from <span style="color:#1663c7">${esc(v.u)}</span>`;
   $("pmPopupText").textContent = v.last || "";
   $("pmPopup").hidden = false;
   clearTimeout(popupTimer);
-  popupTimer = setTimeout(() => { $("pmPopup").hidden = true; }, 9000);
+  popupTimer = setTimeout(hidePmPopup, 9000);
 }
-$("pmPopupClose").onclick = () => { $("pmPopup").hidden = true; };
-$("pmPopupReply").onclick = () => { $("pmPopup").hidden = true; if (popupFrom){ menuUser = popupFrom; $("qpTo").textContent = popupFrom; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); } };
+function hidePmPopup(){ clearTimeout(popupTimer); if (!$("pmPopup").hidden) $("pmPopup").hidden = true; setTimeout(tryPmPopup, 350); }
+$("pmPopupClose").onclick = () => hidePmPopup();
+$("pmPopupReply").onclick = () => { hidePmPopup(); if (popupFrom){ menuUser = popupFrom; $("qpTo").textContent = popupFrom; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); } };
 $("pmPopupProfile").onclick = () => { $("pmPopup").hidden = true; if (popupFrom) showProfile({ u: popupFrom }); };
 
 function loadInbox(){
