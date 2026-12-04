@@ -1550,13 +1550,19 @@ function addMsg(m, target){
   if (chatMode && chatMode.type === "room" && me && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
   if (!target && chatLive && (own || nearBottom)){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
+let goRoomTarget = null;
 function followRoomLink(m){
   if (!me) return;
   const r = [...DEFAULT_ROOMS, ...customRooms].find(x => x.id === m.goRoom);
   if (!r){ toast("That room is no longer available"); return; }
   if (chatMode && chatMode.type === "room" && chatMode.id === r.id){ toast("You are already in this room"); return; }
-  openRoom(r);
+  goRoomTarget = { room: r, user: m.goUser || null };
+  $("grTitle").textContent = r.name;
+  $("goRoomModal").hidden = false;
 }
+$("grClose").onclick = () => { $("goRoomModal").hidden = true; goRoomTarget = null; };
+$("grGo").onclick = () => { const t = goRoomTarget; $("goRoomModal").hidden = true; goRoomTarget = null; if (t && t.room) openRoom(t.room); };
+$("grAbout").onclick = () => { const t = goRoomTarget; $("goRoomModal").hidden = true; goRoomTarget = null; if (t && t.user) showProfile({ u: t.user }); };
 async function openMoveUser(m){
   if (!me) return;
   const u = m.goUser; if (!u) return;

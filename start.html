@@ -353,7 +353,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=157"></script>
+<script type="module" src="app.js?v=158"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -411,6 +411,12 @@
       <textarea id="qpText" rows="3" maxlength="500" placeholder="Type your message…"></textarea>
     </div>
     <div class="set-btns qp-btns"><button id="qpCancel" class="set-btn">Cancel</button><button id="qpSend" class="set-btn">Send</button></div>
+  </div>
+</div>
+<div id="goRoomModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>🚪 <span id="grTitle">Room</span></span><button id="grClose" class="set-x">✕</button></div>
+    <div class="set-btns qp-btns"><button id="grGo" class="set-btn">🚪 Go to this room</button><button id="grAbout" class="set-btn">👤 About user</button></div>
   </div>
 </div>
 <div id="pmListModal" class="smodal" hidden>
