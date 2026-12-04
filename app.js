@@ -120,6 +120,7 @@ async function startSession(profile, tok){
   watchPurse();
   watchAnnounce();
   watchInvites();
+  watchNotify();
   show("chat");
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
@@ -497,7 +498,8 @@ async function cmActivate(){
   else if (act === "gift") openShop(u);
   else if (act === "readonly"){ const k = keyOf(u); const on = roomSettings.readonly && roomSettings.readonly[k];
     if (on){ await remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k)); toast("\uD83D\uDD0A " + u + " can write in this room again"); }
-    else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); } }
+    else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); }
+    await push(ref(db, "avacsbd/notify/" + k), { kind: on ? "readwrite" : "readonly", room: chatMode.name, from: me.username, t: Date.now() }).catch(() => {}); }
   else if (act === "antiflood"){ const on = !roomSettings.antiflood; await update(ref(db, "avacsbd/roomsettings/" + chatMode.id), { antiflood: on }); toast(on ? "\uD83D\uDEE1\uFE0F Antiflood is now ON in this room" : "\uD83D\uDEE1\uFE0F Antiflood is OFF in this room"); }
 }
 let riRoom = null, riMoreOpen = false;
@@ -672,6 +674,15 @@ function watchInvites(){
   let ready = false; const seen = new Set();
   get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; }).catch(() => { ready = true; });
   listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; notifyPopup("✉️ Room invitation", "<b>" + esc(v.from || "Someone") + "</b> invited you to '<b>" + esc(v.roomName || "a room") + "</b>' — Community \u2192 Invitations to rooms"); }));
+}
+function watchNotify(){
+  const myK = keyOf(me.username);
+  let ready = false; const seen = new Set();
+  get(ref(db, "avacsbd/notify/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; }).catch(() => { ready = true; });
+  listenGlobal(onChildAdded(ref(db, "avacsbd/notify/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; remove(ref(db, "avacsbd/notify/" + myK + "/" + s.key)).catch(() => {});
+    if (v.kind === "readonly"){ notifyPopup("\uD83D\uDD07 Read only", "<b>" + esc(v.from || "An admin") + "</b> set you <b>read-only</b> in room '<b>" + esc(v.room || "") + "</b>'<br>You can read messages, but you cannot send in that room."); notifyAlert(); }
+    else if (v.kind === "readwrite"){ notifyPopup("\uD83D\uDD0A You can write again", "<b>" + esc(v.from || "An admin") + "</b> removed your read-only in room '<b>" + esc(v.room || "") + "</b>'<br>You can send messages in that room again."); notifyAlert(); }
+  }));
 }
 async function openInvites(){
   const s = await get(ref(db, "avacsbd/invites/" + keyOf(me.username))).catch(() => null);
