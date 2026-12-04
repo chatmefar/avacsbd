@@ -108,6 +108,9 @@ body.at-entry #regClose { display: none; }
 body.at-entry .smodal { align-items: center; padding-top: 10px; }
 body.guest .input-bar { display: none; }
 body.guest #barWrap { display: none !important; }
+.chat-view { position: relative; }
+.chat-view .icon-bar { display: none; }
+#mfCount { position: absolute; top: 6px; right: 8px; z-index: 6; box-shadow: 0 1px 4px rgba(20,40,80,.35); }
 .mf-count { display: inline-flex; margin-left: 6px; border-radius: 4px; overflow: hidden; font-weight: 800; font-size: 13px; line-height: 1.5; vertical-align: middle; }
 .mf-m { background: #4a90d9; color: #fff; padding: 1px 7px; }
 .mf-f { background: #ef6ea6; color: #fff; padding: 1px 7px; }
