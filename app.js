@@ -1851,6 +1851,7 @@ function doormanGreet(room, name){
   push(ref(db, "avacsbd/chat/" + room.id), { u: me.username, color: me.color, icon: "🛎️", text, t: Date.now() });
 }
 let giftTo = "";
+let shopGiftSel = -1;
 function openShop(toUser){ giftTo = toUser || ""; renderShop(); $("shopModal").hidden = false; }
 let giftSel = 0, giftTarget = "";
 function openGiftDialog(toUser){
@@ -1895,8 +1896,8 @@ async function renderShop(){
   h += `</div><div class="fld-label" style="margin-top:10px">Send a gift</div>`;
   h += `<input id="giftUser" maxlength="20" placeholder="Username or User ID" value="${esc(giftTo)}" style="width:100%;margin-bottom:6px">`;
   h += `<div class="shop-grid">`;
-  SHOP_GIFTS.forEach(([e, n, p]) => { h += `<button class="shop-item" data-gift="${e}" data-gname="${n}" data-price="${p}">${e}<br><small>${n} · 🪙 $${p}</small></button>`; });
-  h += `</div><div class="fld-label" style="margin-top:10px">🎁 Gifts I received</div><div id="myGifts" class="rs-note">Loading…</div>`;
+  SHOP_GIFTS.forEach(([e, n, p], gi) => { h += `<button class="shop-item${gi === shopGiftSel ? " sel" : ""}" data-gift="${e}" data-gname="${n}" data-price="${p}" data-gi="${gi}">${e}<br><small>${n} · 🪙 $${p}</small></button>`; });
+  h += `</div><button id="shopGiftSend" class="set-btn" style="width:100%;margin-top:8px">🎁 Send gift</button><div class="fld-label" style="margin-top:10px">🎁 Gifts I received</div><div id="myGifts" class="rs-note">Loading…</div>`;
   $("shopBody").innerHTML = h;
   get(ref(db, "avacsbd/gifts/" + keyOf(me.username))).then(sn => {
     const g = sn && sn.val() ? Object.values(sn.val()).sort((x, y) => y.t - x.t).slice(0, 12) : [];
@@ -1914,23 +1915,31 @@ async function renderShop(){
     if (!(bonusCache.ownedColors || {})[c]){ if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + c]: true } : { points: increment(-p), ["ownedColors/" + c]: true }); }
     purseLog("🛒 Bought a premium nick colour (🪙 $" + p + ")"); me.color = c; await api({ action: "updateprofile", user: me.username, token, color: c }).catch(() => null); publishProfile(); renderProfile(); toast("Nick colour changed"); renderShop();
   });
-  $("shopBody").querySelectorAll("[data-gift]").forEach(b => b.onclick = async () => {
+  $("shopBody").querySelectorAll("[data-gift]").forEach(b => b.onclick = () => {
+    const gi = +b.dataset.gi;
+    if (shopGiftSel === gi){ const s = $("shopGiftSend"); if (s) s.click(); return; }
+    shopGiftSel = gi;
+    $("shopBody").querySelectorAll("[data-gift]").forEach(x => x.classList.toggle("sel", +x.dataset.gi === gi));
+  });
+  $("shopGiftSend").onclick = async () => {
+    if (shopGiftSel < 0) return toast("Choose a gift first");
+    const [ge, gn, p] = SHOP_GIFTS[shopGiftSel];
     const to = $("giftUser").value.trim();
     if (!to) return toast("Write the username or user ID first");
     if (to.toLowerCase() === me.username.toLowerCase()) return toast("You cannot gift yourself");
     const target = await resolveUser(to);
     if (!target) return toast("User not found");
     if (target.key === keyOf(me.username)) return toast("You cannot gift yourself");
-    const p = +b.dataset.price;
     await loadBonus();
-    if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
+    if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points \u2014 you have \uD83E\uDE99 $" + (bonusCache.points || 0));
     if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-p) });
-    push(ref(db, "avacsbd/gifts/" + target.key), { from: me.username, gift: b.dataset.gift, name: b.dataset.gname, t: Date.now() });
-    purseLog("🎁 Sent a " + b.dataset.gname + " to " + target.name + " (🪙 $" + p + ")");
-    toast("🎁 " + b.dataset.gift + " " + b.dataset.gname + " sent to " + target.name);
+    push(ref(db, "avacsbd/gifts/" + target.key), { from: me.username, gift: ge, name: gn, t: Date.now() });
+    purseLog("\uD83C\uDF81 Sent a " + gn + " to " + target.name + " (\uD83E\uDE99 $" + p + ")");
+    toast("\uD83C\uDF81 " + ge + " " + gn + " sent to " + target.name);
     renderShop();
-  });
+  };
 }
+
 let ppTimer = null, notifQ = [], notifBusy = false;
 function notifyPopup(title, html){
   notifQ.push({ title, html });
