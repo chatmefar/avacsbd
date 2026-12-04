@@ -126,7 +126,6 @@ async function startSession(profile, tok){
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
   if (justRegistered){ justRegistered = false; openRoom(homeRoom); }
   else if (place && place.type === "room" && place.id && place.name) openRoom({ id: place.id, name: place.name, topic: place.topic || "" });
-  else if (place && place.type === "home") { /* he left at home — keep him at home */ }
   else openRoom(homeRoom);
 }
 
@@ -1679,8 +1678,10 @@ function loadInbox(){
   onValue(ref(db, "avacsbd/inbox/" + keyOf(me.username)), (s) => {
     const box = $("pmInboxBox"), list = $("pmInboxList");
     if (!s.exists()){ box.hidden = true; inboxReady = true; return; }
+    const entries = Object.entries(s.val()).filter(([k, v]) => v && v.u);
+    if (!entries.length){ box.hidden = true; inboxReady = true; return; }
     box.hidden = false; list.innerHTML = "";
-    Object.entries(s.val()).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).forEach(([k, v]) => {
+    entries.sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).forEach(([k, v]) => {
       const prev = seenInbox[k];
       seenInbox[k] = v.t || 0;
       if (inboxReady && prev !== undefined && (v.t || 0) > prev) maybePopup(v);
