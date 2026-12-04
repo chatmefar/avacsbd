@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=97">
+<link rel="stylesheet" href="style.css?v=98">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
+<script>setTimeout(function(){var sp=document.getElementById("splash"); if(sp && !sp.dataset.done){ sp.style.transition="opacity .4s"; sp.style.opacity="0"; sp.style.pointerEvents="none"; setTimeout(function(){ if(sp.parentNode) sp.remove(); }, 500); }}, 7000);</script>
 
 <div class="top-stack">
 <header class="topbar">
@@ -20,7 +21,6 @@
 <div id="newsBanner" class="news-banner" hidden><span class="news-tag">📰 NEWS</span><div class="news-scroll"><span id="newsText"></span></div></div>
 </div>
 
-<div id="entryBg" hidden></div>
 
 <!-- ===== MAIN MENU (classic AVACS first screen) ===== -->
 <main id="view-menu" class="view menu-view">
@@ -340,7 +340,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=170"></script>
+<script type="module" src="app.js?v=171"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -629,6 +629,5 @@
 </div>
 <input type="file" id="edPhotoCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="edPhotoFile" accept="image/*" hidden>
-<script>setTimeout(function(){var sp=document.getElementById("splash"); if(sp && !sp.dataset.done){ sp.style.transition="opacity .4s"; sp.style.opacity="0"; sp.style.pointerEvents="none"; setTimeout(function(){ if(sp.parentNode) sp.remove(); }, 500); }}, 7000);</script>
 </body>
 </html>

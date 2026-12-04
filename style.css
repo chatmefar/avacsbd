@@ -93,7 +93,6 @@ input:focus { border-color: #2f7fe0; }
 
 .news-banner { background: #00b300; border: none; border-radius: 0; margin: -8px -10px 0; box-shadow: none; display: flex; align-items: center; gap: 0; padding: 7px 0; overflow: hidden; }
 body.in-chat .topbar { display: none; }
-#entryBg { position: fixed; inset: 0; z-index: 1; background-color: #bcc9c0; background-size: cover; background-position: center; }
 body.at-entry .topbar { display: none; }
 body.at-entry #regClose { display: none; }
 body.at-entry .smodal { align-items: center; padding-top: 10px; }
@@ -206,7 +205,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .cicon.sel { background: #ffe27a; border-color: #c9a227; }
 .cicon .coin { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: #58b368; color: #fff; font-weight: 900; font-size: 14px; align-items: center; justify-content: center; border: 1.5px solid #3d8b4f; vertical-align: -3px; }
 .icon-tip { background: #fff; border: 1.5px solid #111; color: #111; font-size: 15px; padding: 2px 12px; width: fit-content; margin: 0 auto 4px; }
-.users-panel { top: 108px; }
+.users-panel { top: 8px; }
 
 /* Community menu (People icon) — classic AVACS dialog */
 .comm-dialog { max-height: 86vh; display: flex; flex-direction: column; }
@@ -290,7 +289,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 
 /* Rooms dialog search row */
 .dlg-search { padding: 8px 12px; background: #e7e7e7; border-bottom: 1px solid #c9c9c9; }
-.dlg-search input { width: 100%; box-sizing: border-box; font-size: 15.5px; padding: 8px; border: 1.5px solid #aeb9c4; border-radius: 6px; }
+.dlg-search input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 8px; border: 1.5px solid #aeb9c4; border-radius: 6px; }
 
 /* Room serial ID in the Chat rooms dialog */
 .rrow-id { font-size: 12.5px; color: #7a8ea6; font-weight: 400; }
@@ -357,7 +356,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .smodal-card { background: #fff; border: 1px solid #4c4c4c; border-radius: 8px; width: min(430px, 96vw); max-height: calc(100vh - 106px); max-height: calc(100dvh - 106px); overflow-y: auto; }
 .settings-dialog, .modal-card, .reg-dialog { max-height: calc(100vh - 106px); max-height: calc(100dvh - 106px); overflow-y: auto; }
 .settings-title, .set-title, .cp-title { position: sticky; top: 0; z-index: 4; }
-.users-head { position: sticky; top: 0; z-index: 4; background: #fff; }
+.users-head { position: sticky; top: 0; z-index: 4; }
 .set-btns, .qp-btns, .reg-btns, .modal-btns { position: sticky; bottom: 0; z-index: 4; }
 .reg-btns { background: #f2f2f2; padding-top: 6px; }
 .modal-btns { background: #fff; padding: 8px 0 2px; }
@@ -385,5 +384,5 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 
 textarea { width: 100%; padding: 10px 12px; border: 2px solid #c9dcf5; border-radius: 9px; font-size: 16px; outline: none; background: #f7fbff; font-family: inherit; box-sizing: border-box; }
 textarea:focus { border-color: #2f7fe0; }
-select { padding: 9px 10px; border: 2px solid #c9dcf5; border-radius: 9px; font-size: 16px; outline: none; background: #f7fbff; font-family: inherit; box-sizing: border-box; }
+select { width: 100%; padding: 9px 10px; border: 2px solid #c9dcf5; border-radius: 9px; font-size: 16px; outline: none; background: #f7fbff; font-family: inherit; box-sizing: border-box; }
 select:focus { border-color: #2f7fe0; }
