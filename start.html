@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=62">
+<link rel="stylesheet" href="style.css?v=63">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -288,7 +288,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=98"></script>
+<script type="module" src="app.js?v=99"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -406,6 +406,42 @@
       <input id="trAmount" type="number" min="1" placeholder="e.g. 10" style="width:100%">
       <div class="qp-btns"><button id="trCancel" class="set-btn">Cancel</button><button id="trSend" class="set-btn">Send</button></div>
     </div>
+  </div>
+</div>
+
+<div id="noAlbumsModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>No albums</span><button id="noAlbumsClose" class="set-x">✕</button></div>
+    <div style="padding:14px;text-align:center;font-size:15px">You do not have any photo albums currently.</div>
+    <div class="set-btns" style="justify-content:center"><button id="noAlbumsCreate" class="set-btn">Create</button></div>
+  </div>
+</div>
+<div id="albumsModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span id="albumsTitle">📷 Photoalbums</span><button id="albumsClose" class="set-x">✕</button></div>
+    <div id="albumsList" class="comm-list"></div>
+    <div class="set-btns"><button id="albumsEnter" class="set-btn">Enter</button><button id="albumsMenuBtn" class="set-btn">Menu</button></div>
+  </div>
+</div>
+<div id="albumNameModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span id="albumNameTitle">Enter new album name</span></div>
+    <div style="padding:10px 12px"><input id="albumNameIn" maxlength="40" placeholder="Album name" style="width:100%"></div>
+    <div class="set-btns"><button id="albumNameOk" class="set-btn">Enter</button><button id="albumNameCancel" class="set-btn">Cancel</button></div>
+  </div>
+</div>
+<div id="albumMenuModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>Menu</span><button id="albumMenuClose" class="set-x">✕</button></div>
+    <div id="albumMenuList" class="comm-list"></div>
+    <div class="set-btns" style="justify-content:center"><button id="albumMenuChoose" class="set-btn">Choose</button></div>
+  </div>
+</div>
+<div id="albumViewModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span id="albumViewTitle">📷 Album</span><button id="albumViewClose" class="set-x">✕</button></div>
+    <div id="albumPhotos" class="alb-grid"></div>
+    <div class="set-btns" style="justify-content:center"><button id="albumAddPhoto" class="set-btn">➕ Add photo</button></div>
   </div>
 </div>
 

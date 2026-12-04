@@ -114,6 +114,7 @@ async function startSession(profile, tok){
   listen(onValue(ref(db, "avacsbd/stats"), (s) => { statsCache = s.exists() ? s.val() : {}; renderProfile(); }));
   renderProfile();
   loadRooms();
+  loadMyAlbums();
   loadInbox();
   loadContacts();
   watchGifts();
@@ -487,7 +488,7 @@ async function cmActivate(){
   else if (act === "contact") addContact(u);
   else if (act === "room"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
   else if (act === "photo"){ const p = await cmProfileOf(u); openList("🖼️ Photo of " + u, p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>` : `<div class="list-empty">No photo uploaded yet.</div>`); }
-  else if (act === "albums"){ const p = await cmProfileOf(u); openList("📷 Photoalbums", p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="width:120px;height:120px;object-fit:cover;border-radius:8px" alt="photo"><div class="rs-note">1 photo</div></div>` : `<div class="list-empty">The photo album is empty.</div>`); }
+  else if (act === "albums"){ openAlbums(u, u === me.username); }
   else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "link"){ const room = (chatMode && chatMode.type === "room") ? ([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}) : {}; if (room.id && room.serial === undefined) assignSerials(); openList("🔗 Link to chat", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Room: <b>${esc(room.name || "—")}</b> (ID: ${room.serial != null ? room.serial : "—"})<br>Link: https://chatmefar.github.io/avacsbd/start.html</div>`); }
@@ -653,7 +654,7 @@ async function cbmActivate(){
   else if (act === "history"){ $("cbMenuModal").hidden = true; openPM(u); }
   else if (act === "info") showProfile({ u });
   else if (act === "photo"){ const p = await cmProfileOf(u); if (p.photo) openList("🖼️ Photo of " + u, `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); else toast(u + " has no photo"); }
-  else if (act === "albums"){ const p = await cmProfileOf(u); openList("📷 Photoalbums", p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="width:120px;height:120px;object-fit:cover;border-radius:8px" alt="photo"><div class="rs-note">1 photo</div></div>` : `<div class="list-empty">The photo album is empty.</div>`); }
+  else if (act === "albums"){ openAlbums(u, u === me.username); }
   else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${presenceSet.has(keyOf(u)) ? "🟢 Online now" : "⚪ Offline"}<br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "delcontact"){ $("cbMenuModal").hidden = true; $("contactsModal").hidden = false; await openContactsBook(); removeContact(u); }
@@ -772,7 +773,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -836,7 +837,7 @@ onValue(ref(db, "avacsbd/presence"), (s) => { presenceSet = new Set(s.exists() ?
 
 function publishProfile(){
   if (!me) return;
-  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, email: me.email || "", city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, created: me.created || "", seen: Date.now() });
+  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, email: me.email || "", city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, created: me.created || "", seen: Date.now(), albums: Object.values(myAlbums || {}).filter(al => al && al.type !== "Private").length });
 }
 
 // ---------- Profile ----------
@@ -849,7 +850,7 @@ function profCardHTML(info, own){
   h += row("Nick", `<b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b>`);
   if (isOwn) h += row("Password", "********");
   h += row("Photo", info.photo ? `<img class="cp-photo" src="${info.photo}" alt="photo">` : "Not available");
-  h += row("📷 Photoalbums", info.photo ? "1" : "0");
+  h += row("📷 Photoalbums", String(info.albums != null ? info.albums : 0));
   h += row("Gender", txt(info.gender));
   h += row("Avatar", info.icon ? esc(info.icon) : "Not chosen");
   h += row("Nick color", info.color ? esc(String(info.color).toUpperCase()) : "—");
@@ -878,10 +879,127 @@ function shrinkPhoto(img){
 }
 function savePhotoData(data){
   if (!data) return toast("Photo is too big \u2014 try another one");
-  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: data }).then(() => { me.photo = data; profileEditing = false; $("photoMenuModal").hidden = true; renderProfile(); toast("Photo saved \uD83D\uDCF7"); }).catch(() => toast("Photo save failed"));
+  if (photoTarget && photoTarget.kind === "album"){
+    const id = photoTarget.id;
+    push(ref(db, "avacsbd/albums/" + keyOf(me.username) + "/" + id + "/photos"), data).then((r) => {
+      if (myAlbums[id]){ myAlbums[id].photos = myAlbums[id].photos || {}; myAlbums[id].photos[r.key] = data; }
+      $("photoMenuModal").hidden = true;
+      if (albumsCtx && albumsCtx.viewId === id){ const e = albumsCtx.entries.find(([x]) => x === id); if (e){ e[1].photos = myAlbums[id].photos; } renderAlbumView(); }
+      refreshOwnAlbums();
+      toast("Photo added to album \uD83D\uDCF7");
+    }).catch(() => toast("Photo save failed"));
+    return;
+  }
+  saveProfilePhoto(data);
 }
 let photoMode = "make";
-function openPhotoMenu(){
+let photoTarget = { kind: "profile" };
+let myAlbums = {};
+let albumsCtx = null;
+let albumNameCb = null, albumMenuSel = 0;
+function albumDate(ts){ const d = new Date(ts || Date.now()); const p = (n) => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+function albumPhotoCount(al){ return al && al.photos ? Object.keys(al.photos).length : 0; }
+async function loadMyAlbums(){
+  const s = await get(ref(db, "avacsbd/albums/" + keyOf(me.username))).catch(() => null);
+  myAlbums = s && s.exists() ? s.val() : {};
+  publishProfile(); renderProfile();
+}
+function saveProfilePhoto(data){
+  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: data }).then(() => { me.photo = data; profileEditing = false; $("photoMenuModal").hidden = true; renderProfile(); toast("Photo saved \uD83D\uDCF7"); }).catch(() => toast("Photo save failed"));
+}
+async function openAlbums(user, own){
+  let data = {};
+  if (own) data = myAlbums;
+  else { const s = await get(ref(db, "avacsbd/albums/" + keyOf(user))).catch(() => null); data = s && s.exists() ? s.val() : {}; }
+  const entries = Object.entries(data).filter(([, al]) => al && (own || al.type !== "Private")).sort((x, y) => (x[1].created || 0) - (y[1].created || 0));
+  albumsCtx = { user, own, entries, sel: 0, viewId: null };
+  if (!entries.length){
+    if (own){ $("noAlbumsModal").hidden = false; }
+    else toast(user + " has no photo albums");
+    return;
+  }
+  $("albumsTitle").textContent = own ? "\uD83D\uDCF7 Photoalbums" : "\uD83D\uDCF7 Photoalbums of " + user;
+  $("albumsMenuBtn").style.display = own ? "" : "none";
+  renderAlbumsList();
+  $("albumsModal").hidden = false;
+}
+function renderAlbumsList(){
+  const list = $("albumsList"); list.innerHTML = "";
+  albumsCtx.entries.forEach(([id, al], i) => {
+    const d = document.createElement("div");
+    d.className = "comm-item" + (i === albumsCtx.sel ? " sel" : "");
+    d.innerHTML = `<span>${esc(al.name)}</span><span style="float:right">${esc(al.type || "Public")} &nbsp;[${albumPhotoCount(al)}] &nbsp;${albumDate(al.created)}</span>`;
+    d.onclick = () => { albumsCtx.sel = i; renderAlbumsList(); };
+    list.appendChild(d);
+  });
+}
+function openAlbumName(title, prefill, cb){
+  $("albumNameTitle").textContent = title;
+  $("albumNameIn").value = prefill || "";
+  albumNameCb = cb;
+  $("albumNameModal").hidden = false;
+  setTimeout(() => $("albumNameIn").focus(), 60);
+}
+async function createAlbum(name){
+  const al = { name, type: "Public", created: Date.now(), photos: {} };
+  const r = push(ref(db, "avacsbd/albums/" + keyOf(me.username)), al);
+  myAlbums[r.key] = al;
+  publishProfile(); renderProfile();
+  albumsCtx = { user: me.username, own: true, entries: Object.entries(myAlbums).sort((x, y) => (x[1].created || 0) - (y[1].created || 0)), sel: 0, viewId: null };
+  $("albumsTitle").textContent = "\uD83D\uDCF7 Photoalbums";
+  $("albumsMenuBtn").style.display = "";
+  renderAlbumsList();
+  $("albumsModal").hidden = false;
+  toast("Album created \uD83D\uDCF7");
+}
+function refreshOwnAlbums(){
+  if (!albumsCtx) return;
+  albumsCtx.entries = Object.entries(myAlbums).sort((x, y) => (x[1].created || 0) - (y[1].created || 0));
+  if (albumsCtx.sel >= albumsCtx.entries.length) albumsCtx.sel = Math.max(0, albumsCtx.entries.length - 1);
+  renderAlbumsList(); publishProfile(); renderProfile();
+}
+function openAlbumView(){
+  const e = albumsCtx && albumsCtx.entries[albumsCtx.sel];
+  if (!e) return;
+  albumsCtx.viewId = e[0];
+  $("albumAddPhoto").style.display = albumsCtx.own ? "" : "none";
+  renderAlbumView();
+  $("albumViewModal").hidden = false;
+}
+function renderAlbumView(){
+  const e = albumsCtx && albumsCtx.entries.find(([id]) => id === albumsCtx.viewId);
+  if (!e) return;
+  const al = e[1];
+  $("albumViewTitle").textContent = "\uD83D\uDCF7 " + al.name;
+  const grid = $("albumPhotos"); grid.innerHTML = "";
+  const photos = al.photos ? Object.entries(al.photos) : [];
+  if (!photos.length){ grid.innerHTML = `<div class="list-empty" style="grid-column:1/-1">No photos in this album yet.</div>`; return; }
+  photos.forEach(([pid, data]) => {
+    const img = document.createElement("img");
+    img.className = "alb-thumb"; img.src = data; img.alt = "photo";
+    img.onclick = () => openAlbumPhoto(pid, data);
+    grid.appendChild(img);
+  });
+}
+function openAlbumPhoto(pid, data){
+  let html = `<div style="padding:10px;text-align:center"><img src="${data}" style="max-width:100%;border-radius:8px" alt="photo">`;
+  if (albumsCtx.own) html += `<div style="margin-top:10px"><button id="albSetProfile" class="set-btn">Set as profile photo</button> <button id="albDelPhoto" class="set-btn">\uD83D\uDDD1\uFE0F Delete photo</button></div>`;
+  html += `</div>`;
+  openList("\uD83D\uDCF7 Photo", html);
+  if (albumsCtx.own){
+    $("albSetProfile").onclick = () => { $("listModal").hidden = true; saveProfilePhoto(data); };
+    $("albDelPhoto").onclick = async () => {
+      await remove(ref(db, "avacsbd/albums/" + keyOf(me.username) + "/" + albumsCtx.viewId + "/photos/" + pid));
+      const e = albumsCtx.entries.find(([id]) => id === albumsCtx.viewId);
+      if (e && e[1].photos) delete e[1].photos[pid];
+      if (myAlbums[albumsCtx.viewId] && myAlbums[albumsCtx.viewId].photos) delete myAlbums[albumsCtx.viewId].photos[pid];
+      $("listModal").hidden = true; renderAlbumView(); refreshOwnAlbums();
+      toast("Photo deleted");
+    };
+  }
+}
+function openPhotoMenu(target){
+  photoTarget = target || { kind: "profile" };
   photoMode = "make";
   $("photoUrlRow").hidden = true; $("photoUrlIn").value = "";
   $("photoMenuList").querySelectorAll(".comm-item").forEach((it, i) => it.classList.toggle("sel", i === 0));
@@ -900,7 +1018,7 @@ function renderProfile(){
   editColor = me.color || COLORS[0];
   const dots = COLORS.map(c => `<button type="button" class="cdot${c === editColor ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("");
   const sel = (v, cur) => v === cur ? " selected" : "";
-  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email }, true) +
+  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email, albums: Object.keys(myAlbums).length }, true) +
     `<button id="ownChange" class="change-bar" type="button">Change</button><div id="ownEdit" hidden><div class="ed-title">✏️ Edit profile</div>
     <div class="ed-row"><span>Nick color</span><span class="ed-dots">${dots}</span></div>
     <div class="ed-row"><span>Gender</span><select id="edGender"><option value="Male"${sel("Male", me.gender)}>👨 Male</option><option value="Female"${sel("Female", me.gender)}>👩 Female</option><option value="Secret"${sel("Secret", me.gender)}>🤫 Secret</option></select></div>
@@ -920,6 +1038,8 @@ function renderProfile(){
   const oc = $("ownChange"); if (oc) oc.onclick = () => { $("ownEdit").hidden = false; oc.hidden = true; };
   const photoRow = box.querySelectorAll(".cp-table tr")[2];
   if (photoRow){ photoRow.style.cursor = "pointer"; photoRow.title = "Change photo"; photoRow.onclick = () => openPhotoMenu(); }
+  const albRow = box.querySelectorAll(".cp-table tr")[3];
+  if (albRow){ albRow.style.cursor = "pointer"; albRow.onclick = () => openAlbums(me.username, true); }
   const bpm = $("btnPhotoMenu"); if (bpm) bpm.onclick = () => openPhotoMenu();
   profileEditing = false;
   box.querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { profileEditing = true; }));
@@ -1147,6 +1267,9 @@ async function showProfile(mb){
   if (info.u === me.username){ info.id = me.id; }
   profUser = info.u;
   $("profBody").innerHTML = profCardHTML(info, false);
+  const vrows = $("profBody").querySelectorAll(".cp-table tr");
+  if (vrows[1] && info.photo){ vrows[1].style.cursor = "pointer"; vrows[1].onclick = () => openList("\uD83D\uDCF7 Photo of " + info.u, `<div style="padding:10px;text-align:center"><img src="${info.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); }
+  if (vrows[2]){ vrows[2].style.cursor = "pointer"; vrows[2].onclick = () => openAlbums(info.u, false); }
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
   $("profIgnore").style.display = info.u === me.username ? "none" : "";
@@ -1460,6 +1583,43 @@ async function spinRoulette(bet){
 $("rouletteClose").onclick = () => { $("rouletteModal").hidden = true; };
 $("photoMenuList").querySelectorAll(".comm-item").forEach(it => it.onclick = () => { photoMode = it.dataset.pm; $("photoMenuList").querySelectorAll(".comm-item").forEach(x => x.classList.toggle("sel", x === it)); $("photoUrlRow").hidden = photoMode !== "url"; if (photoMode === "url") setTimeout(() => $("photoUrlIn").focus(), 60); });
 $("photoMenuClose").onclick = () => { $("photoMenuModal").hidden = true; };
+$("noAlbumsClose").onclick = () => { $("noAlbumsModal").hidden = true; };
+$("noAlbumsCreate").onclick = () => { $("noAlbumsModal").hidden = true; openAlbumName("Enter new album name", "", (name) => createAlbum(name)); };
+$("albumsClose").onclick = () => { $("albumsModal").hidden = true; };
+$("albumsEnter").onclick = () => openAlbumView();
+$("albumsMenuBtn").onclick = () => { albumMenuSel = 0; renderAlbumMenu(); $("albumMenuModal").hidden = false; };
+$("albumNameCancel").onclick = () => { $("albumNameModal").hidden = true; };
+$("albumNameOk").onclick = () => { const v = $("albumNameIn").value.trim(); if (!v) return toast("Write the album name first"); $("albumNameModal").hidden = true; if (albumNameCb) albumNameCb(v); };
+$("albumViewClose").onclick = () => { $("albumViewModal").hidden = true; };
+$("albumAddPhoto").onclick = () => { if (albumsCtx && albumsCtx.viewId) openPhotoMenu({ kind: "album", id: albumsCtx.viewId }); };
+const ALBUM_MENU = [["add", "Add new album"], ["rename", "Rename"], ["type", "Change type"], ["delete", "Delete album"], ["info", "Information"]];
+function renderAlbumMenu(){
+  const list = $("albumMenuList"); list.innerHTML = "";
+  ALBUM_MENU.forEach(([act, label], i) => {
+    const d = document.createElement("div");
+    d.className = "comm-item" + (i === albumMenuSel ? " sel" : "");
+    d.textContent = label;
+    d.onclick = () => { albumMenuSel = i; renderAlbumMenu(); };
+    list.appendChild(d);
+  });
+}
+$("albumMenuClose").onclick = () => { $("albumMenuModal").hidden = true; };
+$("albumMenuChoose").onclick = async () => {
+  const act = ALBUM_MENU[albumMenuSel][0];
+  const e = albumsCtx && albumsCtx.entries[albumsCtx.sel];
+  $("albumMenuModal").hidden = true;
+  if (act === "add"){ openAlbumName("Enter new album name", "", (name) => createAlbum(name)); return; }
+  if (!e){ toast("Choose an album first"); return; }
+  const [id, al] = e;
+  if (act === "rename") openAlbumName("Enter new album name", al.name, async (name) => { await update(ref(db, "avacsbd/albums/" + keyOf(me.username) + "/" + id), { name }); al.name = name; if (myAlbums[id]) myAlbums[id].name = name; refreshOwnAlbums(); toast("Album renamed"); });
+  else if (act === "type"){ const nt = al.type === "Private" ? "Public" : "Private"; await update(ref(db, "avacsbd/albums/" + keyOf(me.username) + "/" + id), { type: nt }); al.type = nt; if (myAlbums[id]) myAlbums[id].type = nt; refreshOwnAlbums(); toast("Album is now " + nt); }
+  else if (act === "delete"){
+    openList("Delete album", `<div style="padding:12px 14px">Delete the album <b>${esc(al.name)}</b> and all its photos?<br><br><button id="albDelYes" class="set-btn">\uD83D\uDDD1\uFE0F Delete</button> <button id="albDelNo" class="set-btn">Cancel</button></div>`);
+    $("albDelNo").onclick = () => { $("listModal").hidden = true; };
+    $("albDelYes").onclick = async () => { await remove(ref(db, "avacsbd/albums/" + keyOf(me.username) + "/" + id)); delete myAlbums[id]; $("listModal").hidden = true; refreshOwnAlbums(); if (!albumsCtx.entries.length) $("albumsModal").hidden = true; toast("Album deleted"); };
+  }
+  else if (act === "info") openList("ℹ️ Album information", `<table class="cp-table"><tbody><tr><td class="cp-k">Name</td><td class="cp-v">${esc(al.name)}</td></tr><tr><td class="cp-k">Type</td><td class="cp-v">${esc(al.type || "Public")}</td></tr><tr><td class="cp-k">Photos</td><td class="cp-v">${albumPhotoCount(al)}</td></tr><tr><td class="cp-k">Created</td><td class="cp-v">${albumDate(al.created)}</td></tr></tbody></table>`);
+};
 $("photoMenuOk").onclick = () => {
   if (photoMode === "make"){ $("photoMenuModal").hidden = true; const c = $("edPhotoCam"); if (c) c.click(); else toast("Open your profile's Change first"); }
   else if (photoMode === "file"){ $("photoMenuModal").hidden = true; const f = $("edPhotoFile"); if (f) f.click(); else toast("Open your profile's Change first"); }
