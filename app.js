@@ -421,7 +421,7 @@ msgBoxEl.addEventListener("touchmove", e => { if (pullY === null) return; if (ms
 msgBoxEl.addEventListener("wheel", e => { if (msgBoxEl.scrollTop <= 2 && e.deltaY < 0) showBar(); }, { passive: true });
 
 // ---------- Chat rooms dialog (classic AVACS, Rooms icon) ----------
-let dlgSelRoom = null, dlgFilter = "public", dlgCatSel = "public", favRooms = {}, modRooms = {}, adminRooms = {}, dlgFindOpen = false, dlgPage = 1, dlgSearch = "";
+let dlgSelRoom = null, dlgSelType = "cat", dlgFilter = "public", dlgCatSel = "public", favRooms = {}, modRooms = {}, adminRooms = {}, dlgFindOpen = false, dlgPage = 1, dlgSearch = "";
 const DLG_PAGE_SIZE = 10;
 const DLG_TITLES = { fav: "Favourites rooms", owner: "Owner rooms", mod: "Moderator rooms", created: "Created rooms", public: "Public rooms", private: "Private rooms" };
 async function openRoomsDlg(){
@@ -437,6 +437,7 @@ async function openRoomsDlg(){
   dlgCatSel = dlgFilter;
   await fetchRoomMsgCounts();
   dlgSelRoom = (chatMode && chatMode.type === "room") ? chatMode.id : null;
+  dlgSelType = "cat";
   dlgFindOpen = false; dlgPage = 1; dlgSearch = ""; $("dlgSearchIn").value = ""; $("dlgSearchRow").hidden = true;
   renderRoomsDlg();
   $("roomsModal").hidden = false;
@@ -445,14 +446,14 @@ function dlgRoomRow(room){
   const here = chatMode && chatMode.type === "room" && chatMode.id === room.id;
   const row = document.createElement("div"); row.className = "rrow" + (dlgSelRoom === room.id ? " sel" : "");
   row.innerHTML = `<span class="rrow-name">${esc(room.name)}${here ? ' <span class="cb-status">✔ here</span>' : ""} <span class="rrow-id">ID: ${room.serial} · 💬 ${roomMsgCount[room.id] || 0}</span></span><span class="rrow-count" id="rdc-${room.id}">…</span>`;
-  row.onclick = () => { if (dlgSelRoom === room.id) enterDlgRoom(room); else { dlgSelRoom = room.id; renderRoomsDlg(); } };
+  row.onclick = () => { if (dlgSelRoom === room.id && dlgSelType === "room") enterDlgRoom(room); else { dlgSelRoom = room.id; dlgSelType = "room"; renderRoomsDlg(); } };
   get(ref(db, "avacsbd/members/" + room.id)).then(s2 => { const el = $("rdc-" + room.id); if (el) el.textContent = "👥 " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
   return row;
 }
 function catRow(label, key){
   const row = document.createElement("div"); row.className = "rrow cat" + (dlgCatSel === key ? " sel" : "");
   row.innerHTML = `<span class="rrow-name">${label}</span>`;
-  row.onclick = () => { if (dlgCatSel === key){ if (dlgFilter !== key){ dlgFilter = key; dlgPage = 1; renderRoomsDlg(); } } else { dlgCatSel = key; renderRoomsDlg(); } };
+  row.onclick = () => { dlgSelType = "cat"; if (dlgCatSel === key){ if (dlgFilter !== key){ dlgFilter = key; dlgPage = 1; renderRoomsDlg(); } else renderRoomsDlg(); } else { dlgCatSel = key; renderRoomsDlg(); } };
   return row;
 }
 function renderRoomsDlg(){
@@ -477,12 +478,13 @@ function renderRoomsDlg(){
   const pages = Math.max(1, Math.ceil(list.length / DLG_PAGE_SIZE));
   if (dlgPage > pages) dlgPage = pages;
   $("rmTitle").textContent = DLG_TITLES[dlgFilter] + ", page " + dlgPage;
+  $("rmEnter").textContent = (dlgSelType === "room" && dlgSelRoom) ? "Enter in room" : "Choose";
   if (!list.length){ const d = document.createElement("div"); d.className = "rs-note"; d.style.padding = "10px 12px"; d.textContent = dlgFilter === "private" ? "No private rooms yet." : "No rooms here yet."; box.appendChild(d); }
   list.slice((dlgPage - 1) * DLG_PAGE_SIZE, dlgPage * DLG_PAGE_SIZE).forEach(r => box.appendChild(dlgRoomRow(r)));
   const f = document.createElement("div"); f.className = "rrow cat";
   if (!dlgFindOpen){
     f.innerHTML = `<span class="rrow-name">🔎 Find by Room ID</span>`;
-    f.onclick = () => { dlgFindOpen = true; renderRoomsDlg(); };
+    f.onclick = () => { dlgSelType = "cat"; dlgFindOpen = true; renderRoomsDlg(); };
   } else {
     f.innerHTML = `<input id="findIdIn" placeholder="Room ID…" style="flex:1;font-size:15px;padding:7px;border:1.5px solid #aeb9c4;border-radius:6px"><button class="mini-btn blue" id="findIdGo">Go</button>`;
     f.querySelector("#findIdGo").onclick = () => {
@@ -495,7 +497,11 @@ function renderRoomsDlg(){
 }
 function enterDlgRoom(room){ $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true; if (!(chatMode && chatMode.type === "room" && chatMode.id === room.id)) openRoom(room); }
 $("dlgSearchIn").addEventListener("input", () => { dlgSearch = $("dlgSearchIn").value; dlgPage = 1; renderRoomsDlg(); });
-$("rmEnter").onclick = () => { const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === dlgSelRoom); if (room) enterDlgRoom(room); else toast("Select a room first"); };
+$("rmEnter").onclick = () => {
+  if (dlgSelType === "room" && dlgSelRoom){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === dlgSelRoom); if (room){ enterDlgRoom(room); return; } }
+  if (dlgFilter !== dlgCatSel){ dlgFilter = dlgCatSel; dlgPage = 1; renderRoomsDlg(); }
+  else toast("Select a room first");
+};
 $("rmClose").onclick = () => { $("roomsModal").hidden = true; };
 $("rmMenu").onclick = () => { $("roomsMenuModal").hidden = false; };
 // Rooms Menu (classic): tap once selects, tap again or OK activates
