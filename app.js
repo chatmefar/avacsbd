@@ -418,12 +418,12 @@ let menuUser = null;
 const CM_ITEMS = [
   ["pm", "Private message"],
   ["history", "Private messages history"],
-  ["photo", "View photo"],
-  ["albums", "Photoalbums"],
-  ["info", "Information"],
+  ["photo", "📷 View photo"],
+  ["albums", "📷 Photoalbums"],
+  ["info", "ℹ️ Information"],
   ["rating", "Rating"],
   ["status", "Status"],
-  ["contact", "Add to Contacts book"],
+  ["contact", "📒 Add to Contacts book"],
   ["room", "About room"],
   ["link", "Link to chat"],
   ["tochat", "Message to chat"],
@@ -438,7 +438,7 @@ function openChatMenu(u){
   if (chatMode && chatMode.type === "room" && isRoomAdmin()){
     if (u !== me.username){
       const ro = roomSettings.readonly && roomSettings.readonly[keyOf(u)];
-      cmItems.splice(7, 0, ["readonly", ro ? "Set \"Read/write\"" : "Set \"Read only\""]);
+      cmItems.splice(7, 0, ["readonly", ro ? "👑 Set \"Read/write\"" : "👑 Set \"Read only\""]);
       cmItems.splice(12, 0, ["antiflood", "Turn on/off Antiflood"]);
     } else {
       cmItems.splice(11, 0, ["antiflood", "Turn on/off Antiflood"]);
@@ -619,9 +619,9 @@ async function openCbMenu(u){
   cbmItems = [
     ["pm", "Private message"],
     ["history", "Private messages history"],
-    ["photo", p.photo ? "View photo" : "No photo"],
-    ["albums", "Photoalbums"],
-    ["info", "Information"],
+    ["photo", p.photo ? "📷 View photo" : "No photo"],
+    ["albums", "📷 Photoalbums"],
+    ["info", "ℹ️ Information"],
     ["rating", "Rating - " + (rk ? rk + " " : "") + "[" + st.total + "]"],
     ["status", "Status - " + (presenceSet.has(keyOf(u)) ? "online" : "offline")],
     ["delcontact", "Delete from Contacts book"]
@@ -849,7 +849,7 @@ function profCardHTML(info, own){
   h += row("Nick", `<b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b>`);
   if (isOwn) h += row("Password", "********");
   h += row("Photo", info.photo ? `<img class="cp-photo" src="${info.photo}" alt="photo">` : "Not available");
-  h += row("Photoalbums", info.photo ? "1" : "0");
+  h += row("📷 Photoalbums", info.photo ? "1" : "0");
   h += row("Gender", txt(info.gender));
   h += row("Avatar", info.icon ? esc(info.icon) : "Not chosen");
   h += row("Nick color", info.color ? esc(String(info.color).toUpperCase()) : "—");
@@ -866,7 +866,16 @@ function profCardHTML(info, own){
   return h;
 }
 let profileEditing = false, editColor = "";
-function shrinkPhoto(img){ const max = 240, k = Math.min(1, max / Math.max(img.width, img.height)); const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); let data = cv.toDataURL("image/jpeg", 0.78); if (data.length > 160000) data = cv.toDataURL("image/jpeg", 0.55); return data.length > 200000 ? null : data; }
+function shrinkPhoto(img){
+  let scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+  for (let attempt = 0; attempt < 4; attempt++){
+    const cv = document.createElement("canvas"); cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    for (const q of [0.82, 0.68, 0.55]){ const data = cv.toDataURL("image/jpeg", q); if (data.length <= 950000) return data; }
+    scale *= 0.7;
+  }
+  return null;
+}
 function savePhotoData(data){
   if (!data) return toast("Photo is too big \u2014 try another one");
   update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: data }).then(() => { me.photo = data; profileEditing = false; $("photoMenuModal").hidden = true; renderProfile(); toast("Photo saved \uD83D\uDCF7"); }).catch(() => toast("Photo save failed"));
@@ -923,7 +932,7 @@ function renderProfile(){
     if (r && r.ok){ const photo = me.photo; const byEl = $("edByear"); const by = byEl && byEl.value ? +byEl.value : null; me = { ...me, ...r.profile }; me.photo = photo; me.byear = by; update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { byear: by }); publishProfile(); profileEditing = false; renderProfile(); toast("Profile saved ✅"); }
     else toast(r ? r.error : "Server problem — try again");
   };
-  const handlePhotoInput = (inp) => { if (!inp) return; inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const data = shrinkPhoto(img); URL.revokeObjectURL(img.src); savePhotoData(data); }; img.onerror = () => toast("Could not read that photo"); img.src = URL.createObjectURL(f); inp.value = ""; }; };
+  const handlePhotoInput = (inp) => { if (!inp) return; inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 4 * 1024 * 1024){ inp.value = ""; return toast("Photo is bigger than 4 MB \u2014 choose a smaller one"); } const img = new Image(); img.onload = () => { const data = shrinkPhoto(img); URL.revokeObjectURL(img.src); savePhotoData(data); }; img.onerror = () => toast("Could not read that photo"); img.src = URL.createObjectURL(f); inp.value = ""; }; };
   handlePhotoInput($("edPhotoFile")); handlePhotoInput($("edPhotoCam"));
   const dp = $("btnDelPhoto");
   if (dp) dp.onclick = () => { update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: null }).then(() => { me.photo = ""; profileEditing = false; renderProfile(); toast("Photo removed"); }).catch(() => toast("Failed")); };
