@@ -291,3 +291,12 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .shop-item { background: linear-gradient(180deg, #ffffff, #d7e5f2); border: 1px solid #9db8d2; border-radius: 8px; padding: 7px 2px; font-size: 17px; cursor: pointer; box-shadow: 0 1px 2px rgba(20, 50, 90, .18); color: #123; }
 .shop-item small { font-size: 10.5px; color: #456; }
 .shop-item:active { transform: translateY(1px); }
+
+/* Enter user ID dialog (original AVACS style) */
+.id-dialog { background: #101010; border: 1px solid #000; width: min(480px, 94vw); padding: 16px 14px 14px; box-shadow: 0 10px 26px rgba(0,0,0,.55); }
+.id-title { color: #fff; font-size: 19px; margin-bottom: 12px; }
+.id-dialog input { width: 100%; border: 2px solid #f39c12; border-radius: 3px; padding: 9px 10px; font-size: 17px; background: #fff; color: #111; }
+.id-btns { display: flex; justify-content: space-between; margin-top: 14px; }
+.id-btn { background: linear-gradient(180deg, #fdfdfd, #cfcfcf); border: 1px solid #777; border-radius: 4px; padding: 8px 22px; font-size: 16.5px; color: #111; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+/* Search filter form inputs inside value cells */
+.set-row .ns-in { width: 100%; background: transparent; border: none; outline: none; font: inherit; color: inherit; text-align: center; padding: 0; }

@@ -104,7 +104,7 @@ async function startSession(profile, tok){
   set(pres, { u: me.username, t: serverTimestamp() });
   publishProfile();
   loadIgnores();
-  get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists() && sn.val().photo){ me.photo = sn.val().photo; renderProfile(); } }).catch(() => {});
+  get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
@@ -634,7 +634,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -738,6 +738,7 @@ function renderProfile(){
     <div class="ed-row"><span>Gender</span><select id="edGender"><option value="Male"${sel("Male", me.gender)}>👨 Male</option><option value="Female"${sel("Female", me.gender)}>👩 Female</option><option value="Secret"${sel("Secret", me.gender)}>🤫 Secret</option></select></div>
     <div class="ed-row"><span>Country</span><input id="edCountry" maxlength="40" value="${esc(me.country || "")}"></div>
     <div class="ed-row"><span>City</span><input id="edCity" maxlength="40" value="${esc(me.city || "")}"></div>
+    <div class="ed-row"><span>Birth year</span><input id="edByear" type="number" min="1930" max="2020" placeholder="e.g. 2002" value="${me.byear || ""}"></div>
     <div class="ed-row"><span>Personal</span><input id="edAbout" maxlength="120" value="${esc(me.about || "")}"></div>
     <div class="ed-row"><span>Avatar (emoji)</span><input id="edIcon" maxlength="10" value="${esc(me.icon || "")}" placeholder="e.g. 😎"></div>
     <div class="ed-row"><span>Family status</span><select id="edFam"><option value=""${sel("", me.fam || "")}>—</option><option value="Single"${sel("Single", me.fam)}>Single</option><option value="Married"${sel("Married", me.fam)}>Married</option><option value="In a relationship"${sel("In a relationship", me.fam)}>In a relationship</option><option value="Secret"${sel("Secret", me.fam)}>Secret</option></select></div>
@@ -755,7 +756,7 @@ function renderProfile(){
     const data = { action: "updateprofile", user: me.username, token, color: editColor, gender: $("edGender").value, country: $("edCountry").value.trim(), city: $("edCity").value.trim(), about: $("edAbout").value.trim(), icon: $("edIcon").value.trim(), fam: $("edFam").value, sib: $("edSib").value };
     const r = await api(data).catch(() => null);
     btn.disabled = false; btn.textContent = "💾 Save profile";
-    if (r && r.ok){ const photo = me.photo; me = { ...me, ...r.profile }; me.photo = photo; publishProfile(); profileEditing = false; renderProfile(); toast("Profile saved ✅"); }
+    if (r && r.ok){ const photo = me.photo; const byEl = $("edByear"); const by = byEl && byEl.value ? +byEl.value : null; me = { ...me, ...r.profile }; me.photo = photo; me.byear = by; update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { byear: by }); publishProfile(); profileEditing = false; renderProfile(); toast("Profile saved ✅"); }
     else toast(r ? r.error : "Server problem — try again");
   };
   const pf = $("edPhotoFile");
@@ -1044,13 +1045,89 @@ $("sbChoose").onclick = () => sbActivate();
 function sbActivate(){
   searchMode = sbSel === 0 ? "nick" : "id";
   $("searchByModal").hidden = true;
-  $("searchTitle").textContent = searchMode === "nick" ? "🔍 Search by nick" : "🔍 Search by user ID";
-  $("searchIn").placeholder = searchMode === "nick" ? "Type a nick or room name…" : "Type the user ID or room ID number…";
-  $("searchIn").value = "";
-  $("searchResults").innerHTML = `<div class="list-empty">${searchMode === "nick" ? "Type a user name or room name." : "Type an ID number."}</div>`;
-  $("searchModal").hidden = false;
-  setTimeout(() => $("searchIn").focus(), 60);
+  if (searchMode === "nick") openNickSearch();
+  else { $("idIn").value = ""; $("idSearchModal").hidden = false; setTimeout(() => $("idIn").focus(), 60); }
 }
+$("idClose").onclick = () => { $("idSearchModal").hidden = true; };
+$("idFind").onclick = () => findById();
+$("idIn").addEventListener("keydown", (e) => { if (e.key === "Enter") findById(); });
+async function findById(){
+  const q = $("idIn").value.trim();
+  if (!q) return toast("Type the user ID first");
+  const ps = await get(ref(db, "avacsbd/profiles")).catch(() => null);
+  const all = ps && ps.val() ? Object.values(ps.val()) : [];
+  const hit = all.find(p => p.u && String(p.id) === q);
+  if (!hit) return toast("User not found");
+  $("idSearchModal").hidden = true;
+  showProfile({ u: hit.u });
+}
+const NS_DEFS = [
+  { key: "nick", label: "Nick", type: "text" },
+  { key: "gender", label: "Gender", opts: ["Any", "Male", "Female"] },
+  { key: "age", label: "Age", opts: ["Any", "Under 20", "20-30", "31-40", "Over 40"] },
+  { key: "country", label: "Country/region", type: "text" },
+  { key: "city", label: "City", type: "text" },
+  { key: "photo", label: "Photo", opts: ["Does not matter", "With photo", "No photo"] },
+  { key: "status", label: "Status", opts: ["Any", "Online", "Offline"] }
+];
+let nsVals = { nick: "", gender: "Any", age: "Any", country: "", city: "", photo: "Does not matter", status: "Any" };
+let nsSel = 0, nsLastTap = 0;
+function openNickSearch(){ renderNsRows(); $("nickSearchModal").hidden = false; }
+function renderNsRows(){
+  const box = $("nsRows"); box.innerHTML = "";
+  NS_DEFS.forEach((d, i) => {
+    const row = document.createElement("div");
+    row.className = "set-row" + (i === nsSel ? " sel" : "");
+    if (d.type === "text") row.innerHTML = `<span class="set-label">${d.label}</span><span class="set-value"><input class="ns-in" id="nsIn-${d.key}" maxlength="40" placeholder="Any" value="${esc(nsVals[d.key])}"></span>`;
+    else row.innerHTML = `<span class="set-label">${d.label}</span><span class="set-value">${esc(nsVals[d.key])}</span>`;
+    row.onclick = (e) => {
+      if (e.target.tagName === "INPUT"){ nsSel = i; renderNsRows(); const inp = $("nsIn-" + d.key); if (inp){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } return; }
+      const now = Date.now();
+      if (nsSel === i && now - nsLastTap < 350 && d.opts) cycleNs();
+      else { nsSel = i; renderNsRows(); }
+      nsLastTap = now;
+    };
+    box.appendChild(row);
+  });
+  box.querySelectorAll(".ns-in").forEach(inp => inp.addEventListener("input", () => { nsVals[inp.id.replace("nsIn-", "")] = inp.value; }));
+}
+function cycleNs(){
+  const d = NS_DEFS[nsSel];
+  if (!d.opts){ const inp = $("nsIn-" + d.key); if (inp) inp.focus(); return; }
+  const idx = d.opts.indexOf(nsVals[d.key]);
+  nsVals[d.key] = d.opts[(idx + 1) % d.opts.length];
+  renderNsRows();
+}
+$("nsChange").onclick = () => cycleNs();
+$("nsClose").onclick = () => { $("nickSearchModal").hidden = true; };
+$("nsGo").onclick = async () => {
+  NS_DEFS.filter(d => d.type === "text").forEach(d => { const inp = $("nsIn-" + d.key); if (inp) nsVals[d.key] = inp.value; });
+  $("nickSearchModal").hidden = true;
+  const ps = await get(ref(db, "avacsbd/profiles")).catch(() => null);
+  const all = ps && ps.val() ? Object.values(ps.val()).filter(p => p.u) : [];
+  const yr = new Date().getFullYear();
+  const ageOk = (p) => {
+    if (nsVals.age === "Any") return true;
+    if (!p.byear) return false;
+    const age = yr - p.byear;
+    if (nsVals.age === "Under 20") return age < 20;
+    if (nsVals.age === "20-30") return age >= 20 && age <= 30;
+    if (nsVals.age === "31-40") return age >= 31 && age <= 40;
+    return age > 40;
+  };
+  const hits = all.filter(p =>
+    (!nsVals.nick || p.u.toLowerCase().includes(nsVals.nick.trim().toLowerCase())) &&
+    (nsVals.gender === "Any" || (p.gender || "") === nsVals.gender) &&
+    ageOk(p) &&
+    (!nsVals.country || (p.country || "").toLowerCase().includes(nsVals.country.trim().toLowerCase())) &&
+    (!nsVals.city || (p.city || "").toLowerCase().includes(nsVals.city.trim().toLowerCase())) &&
+    (nsVals.photo === "Does not matter" || (nsVals.photo === "With photo" ? !!p.photo : !p.photo)) &&
+    (nsVals.status === "Any" || (nsVals.status === "Online" ? presenceSet.has(keyOf(p.u)) : !presenceSet.has(keyOf(p.u))))
+  ).slice(0, 40);
+  const html = hits.length ? hits.map(p => `<div class="cb-row" data-suser="${esc(p.u)}"><span class="cb-name">${iconHtml(p)} <span style="color:${p.color || "#1663c7"}">${esc(p.u)}</span></span><span class="cb-date">ID: ${p.id != null ? p.id : "—"}</span><span class="cb-st">${presenceSet.has(keyOf(p.u)) ? "Online" : "Offline"}</span></div>`).join("") : `<div class="list-empty">Nobody matches your search.</div>`;
+  openList("🔍 Search results", html);
+  $("listBody").querySelectorAll("[data-suser]").forEach(el => el.onclick = () => { $("listModal").hidden = true; openChatMenu(el.dataset.suser); });
+};
 $("searchClose").onclick = () => { $("searchModal").hidden = true; };
 let searchTimer = null;
 $("searchIn").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 250); });

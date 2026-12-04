@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -276,7 +276,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=63"></script>
+<script type="module" src="app.js?v=64"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -362,6 +362,22 @@
     <div class="set-title"><span>Search by</span><button id="sbClose" class="set-x">✕</button></div>
     <div class="comm-list" id="sbList"></div>
     <div class="set-btns"><button id="sbChoose" class="set-btn">Choose</button></div>
+  </div>
+</div>
+
+<div id="nickSearchModal" class="smodal" hidden>
+  <div class="settings-dialog">
+    <div class="settings-title"><span>Search</span><button id="nsClose" class="set-x">✕</button></div>
+    <div class="set-rows" id="nsRows"></div>
+    <div class="set-btns"><button id="nsChange" class="menu-btn">Change</button><button id="nsGo" class="menu-btn">Search</button></div>
+  </div>
+</div>
+
+<div id="idSearchModal" class="smodal" hidden>
+  <div class="id-dialog">
+    <div class="id-title">Enter user ID</div>
+    <input id="idIn" inputmode="numeric" maxlength="10">
+    <div class="id-btns"><button id="idFind" class="id-btn">Find</button><button id="idClose" class="id-btn">Close</button></div>
   </div>
 </div>
 
