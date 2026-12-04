@@ -140,7 +140,7 @@
     <button id="tbSearch" class="cicon" data-tip="Search" title="Search">🔍</button>
     <button id="tbDollar" class="cicon" data-tip="Purse and service" title="Purse and service"><span class="coin">$</span></button>
     <button id="tbCart" class="cicon" data-tip="Shop" title="Shop">🛒</button>
-    <button id="tbSettings" class="cicon" data-tip="Settings" title="Settings">🎚️</button>
+    <button id="tbSettings" class="cicon" data-tip="Main menu" title="Main menu">🎚️</button>
     <button id="tbHelp" class="cicon" data-tip="Help" title="Help">❓</button>
   </div>
   <div id="iconTip" class="icon-tip" hidden>Profile</div>
@@ -188,6 +188,21 @@
     <div class="set-title"><span id="feTitle">Edit</span><button id="feClose" class="set-x">✕</button></div>
     <div id="feBody"></div>
     <div class="set-btns"><button id="feCancel" class="set-btn">Cancel</button><button id="feOk" class="set-btn">OK</button></div>
+  </div>
+</div>
+<div id="mainMenuModal" class="smodal" hidden>
+  <div class="menu-dialog" style="margin:0;width:min(430px,94vw)">
+    <div class="menu-title" data-i18n="mainmenu">Main menu</div>
+    <div class="menu-items">
+      <button class="menu-item mm2-item sel" data-act="connect" data-i18n="connect">Connect</button>
+      <button class="menu-item mm2-item" data-act="settings" data-i18n="settings">Settings</button>
+      <button class="menu-item mm2-item" data-act="about" data-i18n="about">About</button>
+      <button class="menu-item mm2-item" data-act="exit" data-i18n="exit">Exit</button>
+    </div>
+    <div class="menu-btns">
+      <button id="mm2Ok" class="menu-btn" data-i18n="ok">Ok</button>
+      <button id="mm2Exit" class="menu-btn" data-i18n="exit">Exit</button>
+    </div>
   </div>
 </div>
 <div id="profileModal" class="modal" hidden>
@@ -295,7 +310,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=131"></script>
+<script type="module" src="app.js?v=134"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

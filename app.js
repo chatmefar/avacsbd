@@ -42,8 +42,13 @@ function api(params){
     const cb = "avcb_" + Math.random().toString(36).slice(2);
     const qs = Object.entries({ ...params, callback: cb }).map(([k, v]) => k + "=" + encodeURIComponent(v ?? "")).join("&");
     const s = document.createElement("script");
-    window[cb] = (data) => { delete window[cb]; s.remove(); resolve(data); };
-    s.onerror = () => { delete window[cb]; s.remove(); reject(new Error("Network error")); };
+    let done = false;
+    const finish = (fn, v) => { if (done) return; done = true; clearTimeout(timer); delete window[cb]; s.remove(); fn(v); };
+    window[cb] = (data) => finish(resolve, data);
+    s.onerror = () => finish(reject, new Error("Network error"));
+    // A hung Apps Script request used to hang forever (no timeout), so a
+    // slow cold start could leave auto-login stuck with no answer.
+    const timer = setTimeout(() => finish(reject, new Error("Network timeout")), 25000);
     s.src = BACKEND + "?" + qs;
     document.body.appendChild(s);
   });
@@ -296,7 +301,7 @@ $("menuOk").onclick = () => menuGo(menuSel);
 $("menuExit").onclick = () => menuGo("exit");
 $("aboutClose").onclick = () => $("aboutModal").hidden = true;
 $("aboutOk").onclick = () => $("aboutModal").hidden = true;
-$("exitBack").onclick = () => { $("exitScreen").hidden = true; show("menu"); };
+$("exitBack").onclick = () => { $("exitScreen").hidden = true; show(me ? "chat" : "menu"); };
 show("menu");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
@@ -807,7 +812,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -832,13 +837,36 @@ document.addEventListener("click", (e) => {
   else lastEmptyTap = now;
 });
 
-(async () => {
-  const saved = JSON.parse(localStorage.getItem("avacsbd_session") || "null");
-  if (saved && BACKEND.indexOf("http") === 0){
+// ---------- Auto-login: stay logged in until the user logs out ----------
+// The saved token never expires on the server, so a saved session should
+// always restore. The old code tried checksession exactly once with no
+// timeout and swallowed any failure, so a network blip or a slow Apps
+// Script cold start silently left the user on the login screen, having
+// to log in again by hand. Retry a few times, and only give up (and clear
+// the saved login) when the server itself says the session is dead.
+async function autoLogin(){
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("avacsbd_session") || "null"); } catch (e) {}
+  if (!saved || !saved.username || !saved.token) return;
+  if (BACKEND.indexOf("http") !== 0) return;
+  for (let attempt = 1; attempt <= 3; attempt++){
     const r = await api({ action: "checksession", user: saved.username, token: saved.token }).catch(() => null);
-    if (r && r.ok) startSession(r.profile, saved.token);
+    if (r && r.ok){ startSession(r.profile, saved.token); return; }
+    if (r && !r.ok){
+      // Server rejected the token (e.g. the password was reset, which
+      // rotates the token) — forget it so the next launch does not keep
+      // retrying a dead session.
+      localStorage.removeItem("avacsbd_session");
+      localStorage.removeItem("avacsbd_place");
+      return;
+    }
+    if (attempt < 3) await new Promise(res => setTimeout(res, 1500));
   }
-})();
+  // Server never answered, but the login is still saved — say so plainly
+  // instead of silently dropping the user on the login screen.
+  errorDialog("Couldn't reach the server — your login is still saved. Tap Connect and try again, or reopen the app.");
+}
+autoLogin();
 
 // ---------- News banner ----------
 // News design tags from the News app: [b] [i] [u] [color=#hex] [glow=#hex] [line=#hex]
@@ -1542,7 +1570,18 @@ function leaveChat(){
 $("tbRooms").onclick = () => openRoomsDlg();
 $("tbProfile").onclick = () => openProfileDlg();
 $("tbPeople").onclick = () => { commSel = 0; renderComm(); $("communityModal").hidden = false; };
-$("tbSettings").onclick = () => { if (chatMode && chatMode.type === "room") openRoomSettings(); else toast("Room settings are only inside rooms"); };
+$("tbSettings").onclick = () => { $("mainMenuModal").hidden = false; };
+let mm2Sel = "connect";
+function mm2Select(act){ mm2Sel = act; document.querySelectorAll(".mm2-item").forEach(b => b.classList.toggle("sel", b.dataset.act === act)); }
+function mm2Go(act){
+  if (act === "connect"){ $("mainMenuModal").hidden = true; if (!me) $("connectModal").hidden = false; }
+  else if (act === "settings") openSettings();
+  else if (act === "about") $("aboutModal").hidden = false;
+  else if (act === "exit"){ $("mainMenuModal").hidden = true; $("exitScreen").hidden = false; }
+}
+document.querySelectorAll(".mm2-item").forEach(b => { b.onclick = () => { if (mm2Sel === b.dataset.act) mm2Go(b.dataset.act); else mm2Select(b.dataset.act); }; });
+$("mm2Ok").onclick = () => mm2Go(mm2Sel);
+$("mm2Exit").onclick = () => mm2Go("exit");
 $("tbHelp").onclick = () => { $("aboutModal").hidden = false; };
 let searchMode = "nick", sbSel = 0;
 const SB_ITEMS = ["By nick data", "By user ID"];
