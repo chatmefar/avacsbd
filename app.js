@@ -854,7 +854,7 @@ async function cbmActivate(){
 function watchInvites(){
   const myK = keyOf(me.username);
   let ready = false; const seen = new Set();
-  get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; }).catch(() => { ready = true; });
+  get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()){ const cut = Date.now() - PM_KEEP_MS; Object.entries(s.val()).forEach(([k, v]) => { if (v && v.t && v.t < cut) remove(ref(db, "avacsbd/invites/" + myK + "/" + k)).catch(() => {}); else seen.add(k); }); } ready = true; }).catch(() => { ready = true; });
   listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); queueInvite(s.key, s.val() || {}); }));
 }
 const invQueue = [];
@@ -892,7 +892,8 @@ function watchNotify(){
 }
 async function openInvites(){
   const s = await get(ref(db, "avacsbd/invites/" + keyOf(me.username))).catch(() => null);
-  const inv = s && s.val() ? Object.entries(s.val()) : [];
+  const cutI = Date.now() - PM_KEEP_MS;
+  const inv = (s && s.val() ? Object.entries(s.val()) : []).filter(([k, v]) => { if (v && v.t && v.t < cutI){ remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + k)).catch(() => {}); return false; } return true; });
   if (!inv.length){ openList("✉️ Invitations to rooms", "<div class='list-empty'>No invitations right now.</div>"); return; }
   openList("✉️ Invitations to rooms", inv.map(([k, v]) => `<div class="cb-row"><span class="cb-name">✉️ <b>${esc(v.from || "")}</b> invited you to '${esc(v.roomName || "")}'</span><span><button class="mini-btn blue" data-join="${k}">Join</button> <button class="mini-btn" data-dis="${k}">✕</button></span></div>`).join(""));
   $("listBody").querySelectorAll("[data-join]").forEach(b => b.onclick = async () => { const v = inv.find(x => x[0] === b.dataset.join)[1]; await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.join)); $("listModal").hidden = true; const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === v.roomId); if (room) openRoom(room); else toast("That room no longer exists"); });
