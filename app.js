@@ -1142,12 +1142,26 @@ function openRowEditor(i){
     const owned = (typeof bonusCache !== "undefined" && bonusCache && bonusCache.ownedColors) ? Object.keys(bonusCache.ownedColors) : [];
     const all = [...COLORS, ...owned.filter(c => !COLORS.includes(c))];
     feState = { kind: "choice", field: "color", value: me.color || COLORS[0] };
-    feOpen("Nick color", `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px">` + all.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div>`);
-    $("feBody").querySelectorAll(".cdot").forEach(d => d.onclick = () => {
+    const curCustom = me.color && !all.includes(me.color) ? me.color : "#ff00aa";
+    feOpen("Nick color", `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px">` + all.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div>` +
+      `<div style="margin-top:10px;border-top:1px solid #dfe7f5;padding-top:10px"><div style="font-weight:700;margin-bottom:6px">Custom color (RGB) \u2014 \uD83E\uDE99 $10</div><div style="display:flex;align-items:center;gap:10px"><input type="color" id="feColor" value="${curCustom}" style="width:56px;height:42px;border:none;background:none;padding:0;cursor:pointer"><button type="button" class="cdot${me.color && !all.includes(me.color) ? " sel" : ""}" id="feCustomChip" style="background:${curCustom}" aria-label="custom colour"></button><span style="font-size:12px;color:#5f7268">Pick any colour. Buying it once (\uD83E\uDE99 $10) makes it yours \u2014 using it again is free.</span></div></div>`);
+    $("feBody").querySelectorAll(".cdot[data-c]").forEach(d => d.onclick = () => {
       if (d.classList.contains("sel")){ $("feOk").click(); return; }
       feState.value = d.dataset.c;
       $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === d));
     });
+    $("feColor").addEventListener("input", (e) => {
+      feState.value = e.target.value;
+      const chip = $("feCustomChip");
+      chip.style.background = e.target.value;
+      $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === chip));
+    });
+    $("feCustomChip").onclick = () => {
+      const chip = $("feCustomChip");
+      if (chip.classList.contains("sel")){ $("feOk").click(); return; }
+      feState.value = $("feColor").value;
+      $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === chip));
+    };
     return;
   }
   const textFields = { 7: ["Personal", "about", me.about || "", "text", 120], 8: ["City", "city", me.city || "", "text", 40], 9: ["Country/region", "country", me.country || "", "text", 40], 13: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 14: ["E-mail", "email", me.email || "", "email", 60] };
@@ -1156,6 +1170,18 @@ function openRowEditor(i){
     feState = { kind: "text", field: tf[1] };
     feOpen(tf[0], `<input id="feInput" type="${tf[3]}" maxlength="${tf[4]}" value="${esc(tf[2])}" style="width:100%">`);
   }
+}
+async function feSaveColor(){
+  const v = feState.value;
+  const owned = (typeof bonusCache !== "undefined" && bonusCache && bonusCache.ownedColors) || {};
+  if (!COLORS.includes(v) && !owned[v] && v !== (me.color || "")){
+    if (!isSuper() && ((bonusCache && bonusCache.points) || 0) < 10) return errorDialog("Not enough points \u2014 a custom nick color costs \uD83E\uDE99 $10 (you have \uD83E\uDE99 $" + ((bonusCache && bonusCache.points) || 0) + ")");
+    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + v]: true } : { points: increment(-10), ["ownedColors/" + v]: true }).catch(() => {});
+    if (!isSuper() && bonusCache) bonusCache.points = (bonusCache.points || 0) - 10;
+    if (bonusCache){ if (!bonusCache.ownedColors) bonusCache.ownedColors = {}; bonusCache.ownedColors[v] = true; }
+    purseLog("\uD83C\uDFA8 Custom nick color \u2014 \uD83E\uDE99 $10");
+  }
+  feSaveProfile({ color: v });
 }
 $("feClose").onclick = feClose;
 $("feCancel").onclick = feClose;
@@ -1168,7 +1194,7 @@ $("feOk").onclick = async () => {
     if (r && r.ok){ feClose(); toast("Password changed \u2705"); } else errorDialog(r ? r.error : "Server problem \u2014 try again");
     return;
   }
-  if (feState.kind === "choice"){ feSaveProfile({ [feState.field]: feState.value }); return; }
+  if (feState.kind === "choice"){ if (feState.field === "color") feSaveColor(); else feSaveProfile({ [feState.field]: feState.value }); return; }
   if (feState.kind === "text"){
     const v = $("feInput").value.trim();
     if (feState.field === "email" && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return errorDialog("Gmail address looks wrong");
