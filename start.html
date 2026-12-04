@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=89">
+<link rel="stylesheet" href="style.css?v=90">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -153,6 +153,7 @@
   </div>
   <div id="usersPanel" class="users-panel" hidden></div>
   <span id="mfCount" class="mf-count"><span id="mfMale" class="mf-m">0</span><span id="mfFemale" class="mf-f">0</span></span>
+  <div id="olderBar" hidden><button id="btnOlder" type="button">⬆ Load older messages</button></div>
   <div id="messages" class="messages"></div>
   <div id="typingLine" class="typing-line"></div>
   <div class="input-bar">
@@ -353,7 +354,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=149"></script>
+<script type="module" src="app.js?v=150"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

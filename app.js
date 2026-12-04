@@ -5,7 +5,7 @@
 // ============================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, set, get, push, remove, update, increment, onValue, onChildAdded, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, query, limitToLast, orderByKey, endBefore, set, get, push, remove, update, increment, onValue, onChildAdded, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
 (function(){ const hideSplash = () => { const sp = $("splash"); if (!sp || sp.dataset.done) return; sp.dataset.done = 1; sp.classList.add("hide"); setTimeout(() => sp.remove(), 450); };
@@ -35,6 +35,7 @@ function listen(u){ listeners.push(u); return u; }
 function clearListeners(){ listeners.forEach(u => { try{ u(); }catch(e){} }); listeners = []; }
 let globalListeners = [];
 function listenGlobal(u){ globalListeners.push(u); return u; }
+function clearGlobalListeners(){ globalListeners.forEach(u => { try{ u(); }catch(e){} }); globalListeners = []; }
 
 // ---------- JSONP call to the Sheet backend ----------
 function api(params){
@@ -110,6 +111,7 @@ $("btnLogout").onclick = () => { localStorage.removeItem("avacsbd_session"); loc
 
 async function startSession(profile, tok){
   exitEntry();
+  clearListeners(); clearGlobalListeners();
   me = profile; token = tok;
   localStorage.setItem("avacsbd_session", JSON.stringify({ username: profile.username, token: tok }));
   await signInAnonymously(auth).catch(() => {});
@@ -123,7 +125,7 @@ async function startSession(profile, tok){
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
   $("meNick").style.color = me.color;
-  listen(onValue(ref(db, "avacsbd/stats"), (s) => { statsCache = s.exists() ? s.val() : {}; if (!$("profileDlg").hidden) renderProfile(); }));
+  listen(onValue(ref(db, "avacsbd/stats/" + myKey), (s) => { statsCache[myKey] = s.exists() ? s.val() : {}; if (!$("profileDlg").hidden) renderProfile(); }));
   renderProfile();
   const drS = await get(ref(db, "avacsbd/deletedrooms")).catch(() => null);
   deletedRooms = drS && drS.exists() ? drS.val() : {};
@@ -399,8 +401,8 @@ async function startGuestPreview(){
   }));
   chatLive = false;
   msgBatch = document.createDocumentFragment();
-  listen(onChildAdded(ref(db, "avacsbd/chat/" + home.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
-  get(ref(db, "avacsbd/chat/" + home.id)).then(() => { flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { flushMsgBatch(); chatLive = true; });
+  listen(onChildAdded(query(ref(db, "avacsbd/chat/" + home.id), limitToLast(PAGE)), (s) => { if (!noteMsgKey(s.key)) return; const m = freshMsg(s); if (m) addMsg(m); }));
+  get(query(ref(db, "avacsbd/chat/" + home.id), limitToLast(PAGE))).then(() => { flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { flushMsgBatch(); chatLive = true; });
 }
 if (!localStorage.getItem("avacsbd_session")){ enterEntry(); $("connectModal").hidden = false; }
 else show("login");
@@ -604,7 +606,7 @@ async function cmActivate(){
   else if (act === "room"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
   else if (act === "photo"){ const p = await cmProfileOf(u); openList("🖼️ Photo of " + u, p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>` : `<div class="list-empty">No photo uploaded yet.</div>`); }
   else if (act === "albums"){ openAlbums(u, u === me.username); }
-  else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
+  else if (act === "rating"){ const st = await primeStats(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "link"){ const room = (chatMode && chatMode.type === "room") ? ([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}) : {}; if (room.id && room.serial === undefined) assignSerials(); openList("🔗 Link to chat", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Room: <b>${esc(room.name || "—")}</b> (ID: ${room.serial != null ? room.serial : "—"})<br>Link: https://chatmefar.github.io/avacsbd/start.html</div>`); }
   else if (act === "tochat"){ $("chatMenuModal").hidden = true; const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
@@ -624,13 +626,12 @@ let riRoom = null, riMoreOpen = false;
 async function showRoomInfo(room){
   if (room.serial === undefined) assignSerials();
   riRoom = room; riMoreOpen = false;
-  const [memS, metaS, votesS, statsS, chatS, rsS2] = await Promise.all([
+  const [memS, metaS, votesS, statsS, rsS2] = await Promise.all([
     get(ref(db, "avacsbd/members/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roommeta/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roomvotes/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roomstats/" + room.id)).catch(() => null),
-    get(ref(db, "avacsbd/roomsettings/" + room.id)).catch(() => null),
-    get(ref(db, "avacsbd/chat/" + room.id)).catch(() => null)
+    get(ref(db, "avacsbd/roomsettings/" + room.id)).catch(() => null)
   ]);
   const members = (memS && memS.val()) || {};
   let male = 0, female = 0;
@@ -638,7 +639,7 @@ async function showRoomInfo(room){
   const meta = (metaS && metaS.val()) || {};
   const votes = (votesS && votesS.val()) || {};
   const myVote = !!votes[keyOf(me.username)];
-  const todayMsgs = (chatS && chatS.val()) ? Object.keys(chatS.val()).length : 0;
+  const todayMsgs = (await fetchRoomMsgCounts())[room.id] || 0;
   let totalMsgs = (statsS && statsS.val() && statsS.val().total) || 0;
   if (!(statsS && statsS.val() && statsS.val().total !== undefined)) { totalMsgs = todayMsgs; set(ref(db, "avacsbd/roomstats/" + room.id), { total: todayMsgs }); }
   const online = Object.keys(members).length;
@@ -782,7 +783,7 @@ async function openCbMenu(u){
   const p = await cmProfileOf(u);
   const g = /^m/i.test(p.gender || "") ? "♂" : /^f/i.test(p.gender || "") ? "♀" : "⚥";
   $("cbmHead").textContent = g + " " + u + (p.country ? ": " + String(p.country).toUpperCase() : "");
-  const st = statsOf(u);
+  const st = await primeStats(u);
   const rk = rankOf(st.total);
   const inRoom = chatMode && chatMode.type === "room";
   const roomName = inRoom ? (([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}).name || chatMode.name || "") : "";
@@ -824,7 +825,7 @@ async function cbmActivate(){
   else if (act === "info") showProfile({ u }, true);
   else if (act === "photo"){ const p = await cmProfileOf(u); if (p.photo) openList("🖼️ Photo of " + u, `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); else toast(u + " has no photo"); }
   else if (act === "albums"){ openAlbums(u, u === me.username); }
-  else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
+  else if (act === "rating"){ const st = await primeStats(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${presenceSet.has(keyOf(u)) ? "🟢 Online now" : "⚪ Offline"}<br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "delcontact"){ $("cbMenuModal").hidden = true; $("contactsModal").hidden = false; await openContactsBook(); removeContact(u); }
   else if (act === "supermod") toast("👑 " + u + " is the Super-Moderator of BD Live Chat");
@@ -1414,12 +1415,18 @@ $("btnProfile").onclick = () => openProfileDlg();
 
 // ---------- Rooms ----------
 let roomMsgCount = {};
+let countsCacheAt = 0, countsInflight = null;
 async function fetchRoomMsgCounts(){
-  const all = [...DEFAULT_ROOMS, ...customRooms];
-  const counts = {};
-  await Promise.all(all.map(async r => { const s = await get(ref(db, "avacsbd/chat/" + r.id)).catch(() => null); counts[r.id] = s && s.val() ? Object.keys(s.val()).length : 0; }));
-  roomMsgCount = counts;
-  return counts;
+  if (countsInflight) return countsInflight;
+  if (Date.now() - countsCacheAt < 60000 && Object.keys(roomMsgCount).length) return roomMsgCount;
+  countsInflight = (async () => {
+    const all = [...DEFAULT_ROOMS, ...customRooms];
+    const counts = {};
+    await Promise.all(all.map(async r => { const s = await get(ref(db, "avacsbd/chat/" + r.id)).catch(() => null); counts[r.id] = s && s.val() ? Object.keys(s.val()).length : 0; }));
+    roomMsgCount = counts; countsCacheAt = Date.now(); countsInflight = null;
+    return counts;
+  })().catch(() => { countsInflight = null; return roomMsgCount; });
+  return countsInflight;
 }
 const byMsgCount = (x, y) => (roomMsgCount[y.id] || 0) - (roomMsgCount[x.id] || 0);
 function assignSerials(){
@@ -1438,7 +1445,6 @@ async function loadRooms(){
   assignSerials();
   renderRooms();
 }
-const roomCountWatched = {};
 function renderRooms(){
   const list = $("roomList"); list.innerHTML = "";
   fetchRoomMsgCounts().then(() => {
@@ -1451,12 +1457,7 @@ function renderRooms(){
     row.innerHTML = `<div><div class="room-name">${esc(room.name)}</div><div class="room-topic">${esc(room.topic || "")} · ID: ${room.serial}</div></div><div class="room-count" id="rc-${room.id}">…</div>`;
     row.onclick = () => openRoom(room);
     list.appendChild(row);
-    if (!roomCountWatched[room.id]){
-      roomCountWatched[room.id] = true;
-      onValue(ref(db, "avacsbd/members/" + room.id), (s) => {
-        const el = $("rc-" + room.id); if (el) el.textContent = "👥 " + (s.exists() ? Object.keys(s.val()).length : 0);
-      });
-    }
+    get(ref(db, "avacsbd/members/" + room.id)).then(s2 => { const el = $("rc-" + room.id); if (el) el.textContent = "\u{1F465} " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
   });
 }
 $("btnCreateRoom").onclick = () => $("roomModal").hidden = false;
@@ -1490,6 +1491,7 @@ const RANKS = [
 let statsCache = {};
 function rankOf(total){ for (const r of RANKS) if (total >= r.min) return r; return null; }
 function statsOf(name){ const s = statsCache[keyOf(name)] || {}; return { room: s.room || 0, pm: s.pm || 0, total: (s.room || 0) + (s.pm || 0) }; }
+async function primeStats(u){ const k = keyOf(u); if (statsCache[k]) return statsOf(u); const s = await get(ref(db, "avacsbd/stats/" + k)).catch(() => null); statsCache[k] = (s && s.val()) || {}; return statsOf(u); }
 function iconHtml(m){
   if (m.u && m.u.toLowerCase() === "faruk8") return '<span class="admin-crown">👑</span>';
   if (m.u && roomAdminName() === m.u) return '<span class="room-crown">👑</span>';
@@ -1498,13 +1500,45 @@ function iconHtml(m){
   return esc(ic);
 }
 let msgBatch = null;
-function flushMsgBatch(){ if (!msgBatch) return; const b = $("messages"); b.appendChild(msgBatch); msgBatch = null; while (b.children.length > 300) b.removeChild(b.firstElementChild); }
-function addMsg(m){
+const PAGE = 50;
+let chatKeys = new Set(), oldestKey = null, moreOlder = false, olderBusy = false, initialCount = 0, msgCap = 300;
+function resetChatPaging(){ chatKeys = new Set(); oldestKey = null; moreOlder = false; olderBusy = false; initialCount = 0; msgCap = 300; updateOlderBar(); }
+function noteMsgKey(k){ if (!k || chatKeys.has(k)) return false; chatKeys.add(k); if (!oldestKey || k < oldestKey) oldestKey = k; return true; }
+function chatBasePath(){ return chatMode ? ("avacsbd/" + (chatMode.type === "pm" ? "pm" : "chat") + "/" + chatMode.id) : ""; }
+function updateOlderBar(){ const b = $("olderBar"); if (b) b.hidden = !(me && chatLive && moreOlder); }
+function finishInitialLoad(){ flushMsgBatch(); chatLive = true; moreOlder = initialCount >= PAGE; const b = $("messages"); b.scrollTop = b.scrollHeight; updateOlderBar(); }
+function trimMsgs(box){ while (box.children.length > msgCap) box.removeChild(box.firstElementChild); }
+async function loadOlder(){
+  if (olderBusy || !chatMode || !oldestKey) return;
+  olderBusy = true; const btn = $("btnOlder"); if (btn){ btn.disabled = true; btn.textContent = "\u23F3 Loading\u2026"; }
+  try {
+    const base = chatBasePath(); if (!base) return;
+    const snap = await get(query(ref(db, base), orderByKey(), endBefore(oldestKey), limitToLast(PAGE)));
+    const val = (snap && snap.val()) || {};
+    const keys = Object.keys(val).sort();
+    if (!keys.length){ moreOlder = false; return; }
+    const cut = (chatMode.type === "pm") ? Date.now() - PM_KEEP_MS : todayStart();
+    const box = $("messages"); const prevH = box.scrollHeight; const prevTop = box.scrollTop;
+    const frag = document.createDocumentFragment();
+    let added = 0;
+    keys.forEach(k => {
+      if (!noteMsgKey(k)) return;
+      const m = val[k]; if (!m) return;
+      if (m.t && m.t < cut){ remove(ref(db, base + "/" + k)).catch(() => {}); return; }
+      addMsg(m, frag); added++;
+    });
+    if (added){ msgCap += PAGE; box.insertBefore(frag, box.firstChild); box.scrollTop = prevTop + (box.scrollHeight - prevH); }
+    if (keys.length < PAGE) moreOlder = false;
+  } catch (e) { /* keep the button so the user can retry */ }
+  finally { olderBusy = false; const b2 = $("btnOlder"); if (b2){ b2.disabled = false; b2.textContent = "\u2B06 Load older messages"; } updateOlderBar(); }
+}
+function flushMsgBatch(){ if (!msgBatch) return; const b = $("messages"); b.appendChild(msgBatch); msgBatch = null; trimMsgs(b); }
+function addMsg(m, target){
   const box = $("messages");
   const nearBottom = chatLive && (box.scrollHeight - box.scrollTop - box.clientHeight < 180);
   const own = me && m.u === me.username;
   if (!own && isIgnored(m.u)) return;
-  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); (msgBatch || box).appendChild(sd); if (!msgBatch) while (box.children.length > 300) box.removeChild(box.firstElementChild); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
+  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); (target || msgBatch || box).appendChild(sd); if (!target && !msgBatch) trimMsgs(box); if (!target && nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1514,10 +1548,10 @@ function addMsg(m){
   const nickEl = d.querySelector(".nick");
   if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (me && m.u !== me.username) openChatMenu(m.u); };
   else nickEl.style.cursor = "default";
-  (msgBatch || box).appendChild(d);
-  if (!msgBatch) while (box.children.length > 300) box.removeChild(box.firstElementChild);
+  (target || msgBatch || box).appendChild(d);
+  if (!target && !msgBatch) trimMsgs(box);
   if (chatMode && chatMode.type === "room" && me && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
-  if (chatLive && (own || nearBottom)){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
+  if (!target && chatLive && (own || nearBottom)){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
 function followRoomLink(m){
   if (!me) return;
@@ -1608,9 +1642,10 @@ function openRoom(room){
     if (!$("roomSettingsModal").hidden) renderRoomSettings();
   }));
   chatLive = false;
+  resetChatPaging();
   msgBatch = document.createDocumentFragment();
-  listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
-  get(ref(db, "avacsbd/chat/" + room.id)).then(() => { flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { flushMsgBatch(); chatLive = true; });
+  listen(onChildAdded(query(ref(db, "avacsbd/chat/" + room.id), limitToLast(PAGE)), (s) => { if (!noteMsgKey(s.key)) return; if (!chatLive) initialCount++; const m = freshMsg(s); if (m) addMsg(m); }));
+  get(query(ref(db, "avacsbd/chat/" + room.id), limitToLast(PAGE))).then(() => finishInitialLoad()).catch(() => finishInitialLoad());
   pushChatState();
   sysMsg("You joined " + room.name + " 👋");
 }
@@ -1680,6 +1715,7 @@ $("profAdd").onclick = async () => { if (!profUser) return; if ($("profAdd").dat
 $("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
 
 $("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room"){ if ($("usersPanel").hidden) renderUsers(lastMembers || []); $("usersPanel").hidden = !$("usersPanel").hidden; } };
+$("btnOlder").onclick = () => loadOlder();
 
 function pairKey(a, b){ return [keyOf(a), keyOf(b)].sort().join("__"); }
 function openPM(otherName){
@@ -1692,9 +1728,10 @@ function openPM(otherName){
   $("messages").innerHTML = "";
   show("chat");
   chatLive = false;
+  resetChatPaging();
   msgBatch = document.createDocumentFragment();
-  listen(onChildAdded(ref(db, "avacsbd/pm/" + pk), (s) => { const m = freshMsg(s, Date.now() - PM_KEEP_MS); if (m) addMsg(m); }));
-  get(ref(db, "avacsbd/pm/" + pk)).then(() => { flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { flushMsgBatch(); chatLive = true; });
+  listen(onChildAdded(query(ref(db, "avacsbd/pm/" + pk), limitToLast(PAGE)), (s) => { if (!noteMsgKey(s.key)) return; if (!chatLive) initialCount++; const m = freshMsg(s, Date.now() - PM_KEEP_MS); if (m) addMsg(m); }));
+  get(query(ref(db, "avacsbd/pm/" + pk), limitToLast(PAGE))).then(() => finishInitialLoad()).catch(() => finishInitialLoad());
   pushChatState();
   set(ref(db, "avacsbd/inbox/" + keyOf(me.username) + "/" + keyOf(otherName) + "/unread"), 0);
   sysMsg("Private chat with " + otherName + " 🔒");
@@ -2357,7 +2394,7 @@ function setIgnore(u, on){
 }
 function loadIgnores(){
   if (!me) return;
-  onValue(ref(db, "avacsbd/ignores/" + keyOf(me.username)), (s) => { ignoreList = s.exists() ? Object.values(s.val()).map(v => v.u) : []; });
+  listenGlobal(onValue(ref(db, "avacsbd/ignores/" + keyOf(me.username)), (s) => { ignoreList = s.exists() ? Object.values(s.val()).map(v => v.u) : []; }));
 }
 
 // ---------- Inbox + contacts ----------
@@ -2379,7 +2416,7 @@ $("pmPopupReply").onclick = () => { $("pmPopup").hidden = true; if (popupFrom){ 
 $("pmPopupProfile").onclick = () => { $("pmPopup").hidden = true; if (popupFrom) showProfile({ u: popupFrom }); };
 
 function loadInbox(){
-  onValue(ref(db, "avacsbd/inbox/" + keyOf(me.username)), (s) => {
+  listenGlobal(onValue(ref(db, "avacsbd/inbox/" + keyOf(me.username)), (s) => {
     const box = $("pmInboxBox"), list = $("pmInboxList");
     if (!s.exists()){ box.hidden = true; inboxReady = true; return; }
     const entries = Object.entries(s.val()).filter(([k, v]) => v && v.u);
@@ -2395,7 +2432,7 @@ function loadInbox(){
       list.appendChild(row);
     });
     inboxReady = true;
-  });
+  }));
 }
 function infoPopup(title, html){ $("sentTitle").textContent = title; $("sentBody").innerHTML = html; $("sentModal").hidden = false; }
 function addContact(name){
@@ -2410,7 +2447,7 @@ async function removeContact(name){
   infoPopup("Contact removed", "\uD83D\uDDD1\uFE0F \u201C " + esc(name) + " \u201D<br>removed from your Contacts book");
 }
 function loadContacts(){
-  onValue(ref(db, "avacsbd/contacts/" + keyOf(me.username)), (s) => {
+  listenGlobal(onValue(ref(db, "avacsbd/contacts/" + keyOf(me.username)), (s) => {
     const box = $("contactsBox"), list = $("contactsList");
     if (!s.exists()){ box.hidden = true; return; }
     box.hidden = false; list.innerHTML = "";
@@ -2420,7 +2457,7 @@ function loadContacts(){
       row.onclick = () => openPM(v.u);
       list.appendChild(row);
     });
-  });
+  }));
 }
 
 // ---------- Midnight cleanup: at 12:00 AM the open chat refreshes so yesterday's messages vanish ----------
