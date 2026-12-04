@@ -286,6 +286,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 /* Professional buttons for quick-PM compose + sent dialogs */
 .qp-btns { display: flex; gap: 10px; padding: 12px 14px; }
 .qp-btns .set-btn { flex: 1; padding: 11px 0; font-size: 16px; font-weight: 700; border-radius: 8px; border: 1.5px solid #9fb3c8; background: #eef3f8; color: #23405e; cursor: pointer; }
+.qp-btns .set-btn:disabled { opacity: .45; cursor: default; }
 .qp-btns #qpSend, .qp-btns #sentOk { background: linear-gradient(180deg, #2f7fe0, #1663c7); border-color: #0f4c9c; color: #fff; box-shadow: 0 2px 6px rgba(22,99,199,.35); }
 .qp-btns .set-btn:active { transform: translateY(1px); }
 #forgotModal .set-btn:active, #forgotModal .set-btn.busy, #registerModal .set-btn:active, #registerModal .set-btn.busy, #gmailModal .set-btn:active, #gmailModal .set-btn.busy { background: linear-gradient(180deg, #6d79f7, #3f4fe0); color: #fff; border-color: #2c3ab0; }

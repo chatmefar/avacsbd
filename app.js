@@ -607,7 +607,7 @@ async function cmActivate(){
   if (!menuUser) return;
   const act = cmItems[cmSel][0]; const u = menuUser;
   if (act === "pm"){ openQuickPm(u); }
-  else if (act === "history"){ $("chatMenuModal").hidden = true; openPM(u); }
+  else if (act === "history"){ $("chatMenuModal").hidden = true; openPmDialog(u); }
   else if (act === "info") showProfile({ u });
   else if (act === "contact") addContact(u);
   else if (act === "room"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
@@ -831,8 +831,8 @@ $("cbmIgnore").onclick = () => { if (!cbmUser) return; if (cbmUser.toLowerCase()
 async function cbmActivate(){
   if (!cbmUser) return;
   const act = cbmItems[cbmSel][0]; const u = cbmUser;
-  if (act === "pm"){ $("cbMenuModal").hidden = true; openPM(u); }
-  else if (act === "history"){ $("cbMenuModal").hidden = true; openPM(u); }
+  if (act === "pm"){ $("cbMenuModal").hidden = true; openPmDialog(u); }
+  else if (act === "history"){ $("cbMenuModal").hidden = true; openPmDialog(u); }
   else if (act === "info") showProfile({ u }, true);
   else if (act === "photo"){ const p = await cmProfileOf(u); if (p.photo) openList("🖼️ Photo of " + u, `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); else toast(u + " has no photo"); }
   else if (act === "albums"){ openAlbums(u, u === me.username); }
@@ -914,7 +914,7 @@ function commAction(act){
       if (!s.exists()){ openList("📥 Incoming messages", "<div class='rs-note'>No incoming messages yet.</div>"); return; }
       const rows = Object.values(s.val()).sort((x, y) => (y.t || 0) - (x.t || 0));
       openList("📥 Incoming messages", rows.map(r => `<div class="list-row" data-u="${esc(r.u)}"><b>${esc(r.u)}${r.unread ? ` <span class="pm-badge">${r.unread}</span>` : ""}</b><span>${esc(r.last || "")}</span></div>`).join(""));
-      $("listBody").querySelectorAll(".list-row").forEach(el => el.onclick = () => { $("listModal").hidden = true; openPM(el.dataset.u); });
+      $("listBody").querySelectorAll(".list-row").forEach(el => el.onclick = () => { $("listModal").hidden = true; openPmDialog(el.dataset.u); });
     }).catch(() => openList("📥 Incoming messages", "<div class='rs-note'>Could not load.</div>"));
   }
   else if (act === "outgoing"){
@@ -923,7 +923,7 @@ function commAction(act){
       if (!s.exists()){ openList("📤 Outgoing messages", "<div class='rs-note'>You have not sent any private messages yet.</div>"); return; }
       const rows = Object.values(s.val()).sort((x, y) => (y.t || 0) - (x.t || 0));
       openList("📤 Outgoing messages", rows.map(r => `<div class="list-row" data-u="${esc(r.u)}"><b>${esc(r.u)}</b><span>${esc(r.last || "")}</span></div>`).join(""));
-      $("listBody").querySelectorAll(".list-row").forEach(el => el.onclick = () => { $("listModal").hidden = true; openPM(el.dataset.u); });
+      $("listBody").querySelectorAll(".list-row").forEach(el => el.onclick = () => { $("listModal").hidden = true; openPmDialog(el.dataset.u); });
     }).catch(() => openList("📤 Outgoing messages", "<div class='rs-note'>Could not load.</div>"));
   }
   else if (act === "files") openList("📄 Incoming files", "<div class='rs-note'>No incoming files.<br>File sharing is not available yet.</div>");
@@ -1653,7 +1653,7 @@ function renderUsers(members){
     row.appendChild(nm);
     if (mb.u !== me.username){
       const b = document.createElement("button"); b.className = "mini-btn blue"; b.textContent = "✉️ Private";
-      b.onclick = () => openPM(mb.u);
+      b.onclick = () => openPmDialog(mb.u);
       const c = document.createElement("button"); c.className = "mini-btn"; c.textContent = "➕ Contact";
       c.onclick = () => addContact(mb.u);
       const wrap = document.createElement("span"); wrap.appendChild(b); wrap.appendChild(document.createTextNode(" ")); wrap.appendChild(c);
@@ -1666,7 +1666,7 @@ function renderUsers(members){
 }
 let profUser = null;
 let profFromContacts = false;
-function openQuickPm(u){ $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
+function openQuickPm(u){ menuUser = u; $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
 async function showProfile(mb, fromContacts){
   profFromContacts = !!fromContacts;
   let info = { ...mb };
@@ -1695,31 +1695,51 @@ async function showProfile(mb, fromContacts){
   $("profileModal").hidden = false;
 }
 $("profClose").onclick = () => { $("profileModal").hidden = true; };
-$("profMsg").onclick = () => { if (!profUser) return; $("profileModal").hidden = true; if (profFromContacts){ $("usersPanel").hidden = true; openPM(profUser); } else openQuickPm(profUser); };
+$("profMsg").onclick = () => { if (!profUser) return; $("profileModal").hidden = true; if (profFromContacts){ $("usersPanel").hidden = true; openPmDialog(profUser); } else openQuickPm(profUser); };
 $("profAdd").onclick = async () => { if (!profUser) return; if ($("profAdd").dataset.contact){ await removeContact(profUser); $("profAdd").textContent = "➕ Contact"; $("profAdd").dataset.contact = ""; } else { addContact(profUser); $("profAdd").textContent = "\uD83D\uDDD1\uFE0F Remove"; $("profAdd").dataset.contact = "1"; } };
 $("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
 
 $("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room"){ if ($("usersPanel").hidden) renderUsers(lastMembers || []); $("usersPanel").hidden = !$("usersPanel").hidden; } };
 
 function pairKey(a, b){ return [keyOf(a), keyOf(b)].sort().join("__"); }
-function openPM(otherName){
-  leaveChat();
-  const pk = pairKey(me.username, otherName);
-  chatMode = { type: "pm", id: pk, name: "✉️ " + otherName, other: otherName };
-  setTimeout(showBar, 350);
-  $("chatTitle").textContent = "✉️ Private: " + otherName;
-  $("roomCount").textContent = "1";
-  $("messages").innerHTML = "";
-  show("chat");
-  chatLive = false;
-  resetChatPaging();
-  msgBatch = document.createDocumentFragment();
-  listen(onChildAdded(query(ref(db, "avacsbd/pm/" + pk), limitToLast(PAGE)), (s) => { if (!noteMsgKey(s.key)) return; const m = freshMsg(s, Date.now() - PM_KEEP_MS); if (m) addMsg(m); }));
-  get(query(ref(db, "avacsbd/pm/" + pk), limitToLast(PAGE))).then(() => finishInitialLoad()).catch(() => finishInitialLoad());
-  pushChatState();
+let pmDlgUser = null, pmDlgMsgs = [], pmDlgIdx = -1;
+async function openPmDialog(otherName){
+  pmDlgUser = otherName; pmDlgMsgs = []; pmDlgIdx = -1;
+  $("pmvTitle").textContent = "✉️ " + otherName;
+  $("pmvBody").innerHTML = "<div class='rs-note'>Loading…</div>";
+  $("pmvOlder").disabled = true; $("pmvNewer").disabled = true;
+  $("pmViewModal").hidden = false;
   set(ref(db, "avacsbd/inbox/" + keyOf(me.username) + "/" + keyOf(otherName) + "/unread"), 0);
-  sysMsg("Private chat with " + otherName + " 🔒");
+  await loadPmDlg(true);
 }
+async function loadPmDlg(goLatest){
+  if (!pmDlgUser) return;
+  const pk = pairKey(me.username, pmDlgUser);
+  const snap = await get(query(ref(db, "avacsbd/pm/" + pk), orderByKey(), limitToLast(200))).catch(() => null);
+  const val = (snap && snap.val()) || {};
+  const cut = Date.now() - PM_KEEP_MS;
+  pmDlgMsgs = Object.keys(val).sort().map(k => val[k]).filter(m => m && (!m.t || m.t >= cut));
+  if (goLatest || pmDlgIdx >= pmDlgMsgs.length) pmDlgIdx = pmDlgMsgs.length - 1;
+  if (pmDlgIdx < 0 && pmDlgMsgs.length) pmDlgIdx = 0;
+  renderPmDlg();
+}
+function renderPmDlg(){
+  const b = $("pmvBody"); if (!b) return;
+  if (!pmDlgMsgs.length){ b.innerHTML = "<div class='rs-note'>No messages yet. Tap Reply to write the first one.</div>"; }
+  else {
+    const m = pmDlgMsgs[pmDlgIdx];
+    const time = m.t ? new Date(m.t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const col = m.color || "#1663c7";
+    const tc = m.tc ? " style=\"color:" + m.tc + "\"" : "";
+    b.innerHTML = "<div style=\"margin-bottom:6px\">" + iconHtml(m) + " <b style=\"color:" + col + "\">" + esc(m.u) + "</b> <span style=\"color:#7a8ea6;font-size:12.5px\">" + time + "</span></div><div" + tc + " style=\"font-size:16px;white-space:pre-wrap;word-break:break-word\">" + esc(m.text) + "</div><div style=\"margin-top:8px;color:#7a8ea6;font-size:12.5px\">" + (pmDlgIdx + 1) + " of " + pmDlgMsgs.length + "</div>";
+  }
+  $("pmvOlder").disabled = pmDlgIdx <= 0;
+  $("pmvNewer").disabled = pmDlgIdx >= pmDlgMsgs.length - 1;
+}
+$("pmvClose").onclick = () => { $("pmViewModal").hidden = true; pmDlgUser = null; };
+$("pmvOlder").onclick = () => { if (pmDlgIdx > 0){ pmDlgIdx--; renderPmDlg(); } };
+$("pmvNewer").onclick = () => { if (pmDlgIdx < pmDlgMsgs.length - 1){ pmDlgIdx++; renderPmDlg(); } };
+$("pmvReply").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = true; pmDlgUser = null; if (u) openQuickPm(u); };
 function leaveChat(){
   clearListeners();
   if (chatMode && chatMode.type === "room" && me) remove(ref(db, "avacsbd/members/" + chatMode.id + "/" + keyOf(me.username)));
@@ -2387,6 +2407,7 @@ let popupFrom = null, popupTimer = null;
 function maybePopup(v){
   if (isIgnored(v.u)) return;
   if (chatMode && chatMode.type === "pm" && chatMode.other === v.u) return;
+  if (pmDlgUser && pmDlgUser === v.u && !$("pmViewModal").hidden){ const wasLatest = pmDlgIdx >= pmDlgMsgs.length - 1; loadPmDlg(wasLatest); return; }
   notifyAlert();
   popupFrom = v.u;
   $("pmPopupFrom").innerHTML = `✉️ New message from <span style="color:#1663c7">${esc(v.u)}</span>`;
@@ -2412,7 +2433,7 @@ function loadInbox(){
       if (inboxReady && prev !== undefined && (v.t || 0) > prev) maybePopup(v);
       const row = document.createElement("div"); row.className = "pm-row";
       row.innerHTML = `<span><b>${esc(v.u)}</b> — ${esc(v.last || "")}</span>` + (v.unread ? `<span class="pm-badge">${v.unread}</span>` : "");
-      row.onclick = () => openPM(v.u);
+      row.onclick = () => openPmDialog(v.u);
       list.appendChild(row);
     });
     inboxReady = true;
@@ -2438,7 +2459,7 @@ function loadContacts(){
     Object.values(s.val()).forEach(v => {
       const row = document.createElement("div"); row.className = "pm-row";
       row.innerHTML = `<span>👤 <b>${esc(v.u)}</b></span><span class="pm-badge" style="background:#2f7fe0">✉️ Chat</span>`;
-      row.onclick = () => openPM(v.u);
+      row.onclick = () => openPmDialog(v.u);
       list.appendChild(row);
     });
   }));
@@ -2450,7 +2471,6 @@ function loadContacts(){
   setTimeout(() => {
     if (chatMode){
       if (chatMode.type === "room") openRoom({ id: chatMode.id, name: chatMode.name });
-      else if (chatMode.other) openPM(chatMode.other);
     }
     scheduleMidnight();
   }, mid - now + 600);
