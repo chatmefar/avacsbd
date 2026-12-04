@@ -1613,7 +1613,7 @@ function sysFragment(m){
   const t = m.text || "";
   if (m.goUser && t.indexOf(m.goUser) >= 0){
     const parts = t.split(m.goUser);
-    parts.forEach((p, i) => { addText(p, frag); if (i < parts.length - 1){ const us = document.createElement("span"); us.className = "sys-user"; us.textContent = m.goUser; us.onclick = () => openMoveUser(m); frag.appendChild(us); } });
+    parts.forEach((p, i) => { addText(p, frag); if (i < parts.length - 1){ const us = document.createElement("span"); us.className = "sys-user"; us.textContent = m.goUser; us.onclick = () => { if (!me) return; if (m.goUser === me.username) showProfile({ u: me.username }); else openChatMenu(m.goUser); }; frag.appendChild(us); } });
   } else addText(t, frag);
   return frag;
 }
