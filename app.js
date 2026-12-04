@@ -104,7 +104,7 @@ async function startSession(profile, tok){
   set(pres, { u: me.username, t: serverTimestamp() });
   publishProfile();
   loadIgnores();
-  get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; renderProfile(); } }).catch(() => {});
+  get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; me.inv = !!v.inv; me.pmcolor = v.pmcolor || ""; renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
@@ -115,6 +115,7 @@ async function startSession(profile, tok){
   loadInbox();
   loadContacts();
   watchGifts();
+  watchAnnounce();
   show("rooms");
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
@@ -526,6 +527,7 @@ $("qpSend").onclick = async () => {
   const blocked = await get(ref(db, "avacsbd/ignores/" + keyOf(other) + "/" + keyOf(me.username))).catch(() => null);
   if (blocked && blocked.exists()){ toast("🚫 You cannot send private messages to " + other); return; }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
+  if (chatMode.type === "pm" && me.pmcolor) m.tc = me.pmcolor;
   push(ref(db, "avacsbd/pm/" + pairKey(me.username, other)), m);
   const otherKey = keyOf(other);
   set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username)), { u: me.username, last: text.slice(0, 60), t: Date.now() });
@@ -634,7 +636,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -675,8 +677,12 @@ function formatNews(t){
 async function loadNews(){
   if (BACKEND.indexOf("http") !== 0) return;
   const r = await api({ action: "news" }).catch(() => null);
-  if (r && r.ok && r.news){
-    let txt = r.news, secs = 18;
+  const sn = await get(ref(db, "avacsbd/sitenews")).catch(() => null);
+  let txt = "";
+  if (sn && sn.exists() && sn.val().text) txt = sn.val().text;
+  else if (r && r.ok && r.news) txt = r.news;
+  if (txt){
+    let secs = 18;
     const sm = txt.match(/\[speed=(\d+)\]/);
     if (sm){ secs = Math.min(60, Math.max(4, +sm[1])); txt = txt.replace(/\[speed=\d+\]/g, ""); }
     $("newsText").innerHTML = formatNews(txt);
@@ -881,6 +887,7 @@ function addMsg(m){
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   d.innerHTML = `${iconHtml(m)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
+  if (chatMode && chatMode.type === "pm" && m.tc){ const tt = d.querySelector(".msg-text"); if (tt) tt.style.color = m.tc; }
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   const nickEl = d.querySelector(".nick");
   if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (m.u !== me.username) openChatMenu(m.u); };
@@ -913,7 +920,7 @@ function openRoom(room){
   me.lastRoom = room.name;
   update(ref(db, "avacsbd/profiles/" + myKey), { room: room.name });
   const seat = ref(db, "avacsbd/members/" + room.id + "/" + myKey);
-  set(seat, { u: me.username, color: me.color, icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", t: Date.now() });
+  set(seat, { u: me.username, color: me.color, icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", inv: !!me.inv, t: Date.now() });
   onDisconnect(seat).remove();
   let prevMembers = null;
   listen(onValue(ref(db, "avacsbd/members/" + room.id), (s) => {
@@ -923,7 +930,7 @@ function openRoom(room){
     renderUsers(members);
     const nowNames = new Set(members.map(x => x.u));
     if (prevMembers){
-      nowNames.forEach(u => { if (!prevMembers.has(u) && u !== me.username) sysMsg(u + " [joined room]"); });
+      nowNames.forEach(u => { if (!prevMembers.has(u) && u !== me.username){ sysMsg(u + " [joined room]"); doormanGreet(room, u); } });
       prevMembers.forEach(u => { if (!nowNames.has(u) && u !== me.username) sysMsg(u + " [left room]"); });
     }
     prevMembers = nowNames;
@@ -948,6 +955,7 @@ function renderUsers(members){
   x.onclick = () => { p.hidden = true; };
   head.appendChild(x); p.appendChild(head);
   members.forEach(mb => {
+    if (mb.inv && mb.u !== me.username && !isSuper()) return;
     const row = document.createElement("div"); row.className = "user-row";
     const ic = document.createElement("span"); ic.innerHTML = iconHtml(mb) + " "; row.appendChild(ic);
     const nm = document.createElement("span");
@@ -1152,21 +1160,230 @@ const SHOP_GIFTS = [["🌹", "Rose", 10], ["🍫", "Chocolate", 15], ["💐", "F
 let bonusCache = { points: 0 };
 async function loadBonus(){ const sn = await get(ref(db, "avacsbd/bonus/" + keyOf(me.username))).catch(() => null); bonusCache = (sn && sn.val()) || { points: 0 }; return bonusCache; }
 function todayStr(){ const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
-$("tbDollar").onclick = async () => {
+function purseLog(text){ push(ref(db, "avacsbd/pursehistory/" + keyOf(me.username)), { text, t: Date.now() }); }
+const PURSE_ITEMS = [
+  ["stats", "Statistics", ""],
+  ["transfer", "Transfers to/from user", ""],
+  ["history", "Purse services history", ""],
+  ["merchants", "Merchants", ""],
+  ["amount", "Amount in purse", "bal"],
+  ["roulette", "Roulette", "Choose"],
+  ["lottery", "Lottery", "Choose"],
+  ["bonusolizator", "Bonusolizator", "Choose"],
+  ["announce", "Post announcement", "Choose"],
+  ["addnews", "Add news", "Choose"],
+  ["invisible", "Invisibility mode", "Choose"],
+  ["vote", "Vote for room", "Choose"],
+  ["roombg", "Change room background", "Choose"],
+  ["pmcolor", "Private messages color", "Choose"],
+  ["supermod", "I'm Super-Moderator!", "Choose"],
+  ["doorman", "Doorman", "Choose"],
+  ["gifts", "My gifts", "gifts"]
+];
+let purseSel = 0, purseGiftCount = 0;
+$("tbDollar").onclick = () => openPurse();
+async function openPurse(){
   await loadBonus();
-  const claimed = bonusCache.lastClaim === todayStr();
-  $("bonusBody").innerHTML = `<div style="line-height:1.8">Your balance: <b style="font-size:18px">🪙 ${bonusCache.points || 0} points</b><br>🎁 Daily bonus: <b>+20 points</b> every day<br>💬 You also earn <b>+1 point</b> for every message you send.<br><br><button id="btnClaim" class="set-btn" ${claimed ? "disabled style='opacity:.5'" : ""}>${claimed ? "✔ Claimed today" : "🎁 Claim daily bonus (+20)"}</button> <button id="btnGoShop" class="set-btn">🛒 Open Shop</button></div>`;
-  $("bonusModal").hidden = false;
-  $("btnClaim").onclick = async () => {
-    await loadBonus();
-    if (bonusCache.lastClaim === todayStr()) return toast("Already claimed today — come back tomorrow");
-    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(20), lastClaim: todayStr() });
-    toast("🎁 +20 bonus points!");
-    $("bonusModal").hidden = true;
-  };
-  $("btnGoShop").onclick = () => { $("bonusModal").hidden = true; openShop(); };
+  const gs = await get(ref(db, "avacsbd/gifts/" + keyOf(me.username))).catch(() => null);
+  purseGiftCount = gs && gs.val() ? Object.keys(gs.val()).length : 0;
+  purseSel = 0;
+  renderPurse();
+  $("purseModal").hidden = false;
+}
+function renderPurse(){
+  const box = $("purseRows"); box.innerHTML = "";
+  PURSE_ITEMS.forEach(([act, label, val], i) => {
+    const row = document.createElement("div");
+    row.className = "set-row" + (i === purseSel ? " sel" : "");
+    const v = val === "bal" ? "🪙 " + (bonusCache.points || 0) : val === "gifts" ? String(purseGiftCount) : val;
+    row.innerHTML = `<span class="set-label">${label}</span><span class="set-value">${v}</span>`;
+    row.onclick = () => { if (purseSel === i) purseActivate(); else { purseSel = i; renderPurse(); } };
+    box.appendChild(row);
+  });
+}
+$("purseClose").onclick = () => { $("purseModal").hidden = true; };
+$("purseChoose").onclick = () => purseActivate();
+async function purseActivate(){
+  const act = PURSE_ITEMS[purseSel][0];
+  $("purseModal").hidden = true;
+  if (act === "amount"){ await loadBonus(); toast("🪙 Amount in purse: " + (bonusCache.points || 0) + " points"); }
+  else if (act === "stats"){ const st = statsOf(me.username); openList("📊 Statistics", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Room messages: ${st.room}<br>Private messages: ${st.pm}<br>Total messages: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}<br>🪙 Purse: ${bonusCache.points || 0} points</div>`); }
+  else if (act === "merchants") openShop();
+  else if (act === "gifts"){
+    const gs = await get(ref(db, "avacsbd/gifts/" + keyOf(me.username))).catch(() => null);
+    const g = gs && gs.val() ? Object.values(gs.val()).sort((x, y) => y.t - x.t).slice(0, 20) : [];
+    openList("🎁 My gifts", g.length ? `<div class="rs-note" style="padding:10px 14px;line-height:1.8">${g.map(x => `${x.gift} ${esc(x.name || "")} — from <b>${esc(x.from)}</b>`).join("<br>")}</div>` : `<div class="list-empty">No gifts yet.</div>`);
+  }
+  else if (act === "history"){
+    const hs = await get(ref(db, "avacsbd/pursehistory/" + keyOf(me.username))).catch(() => null);
+    const items = hs && hs.val() ? Object.values(hs.val()).sort((x, y) => y.t - x.t).slice(0, 30) : [];
+    openList("🧾 Purse services history", items.length ? `<div class="rs-note" style="padding:10px 14px;line-height:1.8">${items.map(x => esc(x.text)).join("<br>")}</div>` : `<div class="list-empty">No history yet.</div>`);
+  }
+  else if (act === "transfer"){ $("trUser").value = ""; $("trAmount").value = ""; $("trBal").textContent = "Your balance: 🪙 " + (bonusCache.points || 0); $("transferModal").hidden = false; setTimeout(() => $("trUser").focus(), 60); }
+  else if (act === "roulette") openRoulette();
+  else if (act === "lottery") openLottery();
+  else if (act === "bonusolizator") openBonusolizator();
+  else if (act === "announce"){ $("annText").value = ""; $("announceModal").hidden = false; setTimeout(() => $("annText").focus(), 60); }
+  else if (act === "addnews") openAddNews();
+  else if (act === "invisible") toggleInvisible();
+  else if (act === "vote"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
+  else if (act === "roombg"){ if (chatMode && chatMode.type === "room") openRoomSettings(); else toast("Open a room first"); }
+  else if (act === "pmcolor") openPmColor();
+  else if (act === "supermod"){
+    openList("👑 Super-Moderator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">${isSuper() ? "👑 You ARE the Super-Moderator of BD Live Chat — admin of every room." : "You are not a Super-Moderator.<br>The Super-Moderator is <b>Faruk Hosen (Faruk8)</b> — only he appoints room moderators."}</div>`);
+  }
+  else if (act === "doorman") openDoorman();
+}
+$("trClose").onclick = () => { $("transferModal").hidden = true; };
+$("trCancel").onclick = () => { $("transferModal").hidden = true; };
+$("trSend").onclick = async () => {
+  const to = $("trUser").value.trim(); const amt = Math.floor(+$("trAmount").value);
+  if (!to) return toast("Write the username");
+  if (to.toLowerCase() === me.username.toLowerCase()) return toast("You cannot transfer to yourself");
+  if (!amt || amt < 1) return toast("Write a valid amount");
+  await loadBonus();
+  if ((bonusCache.points || 0) < amt) return toast("Not enough points — you have 🪙 " + (bonusCache.points || 0));
+  const ps = await get(ref(db, "avacsbd/profiles/" + keyOf(to))).catch(() => null);
+  if (!ps || !ps.exists()) return toast("User not found");
+  await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
+  await update(ref(db, "avacsbd/bonus/" + keyOf(to)), { points: increment(amt) });
+  purseLog("💸 Sent 🪙 " + amt + " to " + to);
+  push(ref(db, "avacsbd/pursehistory/" + keyOf(to)), { text: "💸 " + me.username + " sent you 🪙 " + amt, t: Date.now() });
+  $("transferModal").hidden = true;
+  toast("💸 🪙 " + amt + " sent to " + to);
 };
-$("bonusClose").onclick = () => { $("bonusModal").hidden = true; };
+let roulBusy = false;
+async function openRoulette(){ await loadBonus(); renderRoulette("Place your bet — 🪙 10 per spin"); $("rouletteModal").hidden = false; }
+function renderRoulette(msg){
+  $("rouletteBody").innerHTML = `<div style="text-align:center;line-height:1.9">Balance: <b>🪙 ${bonusCache.points || 0}</b><div style="font-size:42px">🎰</div><div>${esc(msg)}</div><div style="margin-top:8px"><button class="set-btn" data-bet="red" style="background:#c0392b;color:#fff">🔴 Red ×2</button> <button class="set-btn" data-bet="black" style="background:#222;color:#fff">⚫ Black ×2</button> <button class="set-btn" data-bet="green" style="background:#1a9e4b;color:#fff">🟢 Green ×14</button></div><div class="rs-note" style="margin-top:8px">Numbers 0–14 · 0 is green, even is red, odd is black</div></div>`;
+  $("rouletteBody").querySelectorAll("[data-bet]").forEach(b => b.onclick = () => spinRoulette(b.dataset.bet));
+}
+async function spinRoulette(bet){
+  if (roulBusy) return;
+  await loadBonus();
+  if ((bonusCache.points || 0) < 10){ renderRoulette("Not enough points — you need 🪙 10"); return; }
+  roulBusy = true;
+  await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-10) });
+  const n = Math.floor(Math.random() * 15);
+  const col = n === 0 ? "green" : (n % 2 === 0 ? "red" : "black");
+  let i = 0;
+  const iv = setInterval(() => {
+    const el = $("rouletteBody");
+    if (!el || $("rouletteModal").hidden){ clearInterval(iv); roulBusy = false; return; }
+    const x = Math.floor(Math.random() * 15);
+    el.innerHTML = `<div style="text-align:center;line-height:1.9">Spinning…<div style="font-size:42px">${x === 0 ? "🟢" : (x % 2 === 0 ? "🔴" : "⚫")}</div><div style="font-size:22px"><b>${x}</b></div></div>`;
+    if (++i > 10){ clearInterval(iv); finishSpin(); }
+  }, 90);
+  async function finishSpin(){
+    let win = 0;
+    if (bet === col) win = bet === "green" ? 140 : 20;
+    if (win) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(win) });
+    await loadBonus();
+    purseLog("🎰 Roulette: bet " + bet + ", ball " + n + " (" + col + ")" + (win ? " — won 🪙 " + win : " — lost 🪙 10"));
+    renderRoulette("Ball: " + n + " " + (col === "green" ? "🟢" : col === "red" ? "🔴" : "⚫") + (win ? " — YOU WON 🪙 " + win + "!" : " — you lost 🪙 10"));
+    roulBusy = false;
+  }
+}
+$("rouletteClose").onclick = () => { $("rouletteModal").hidden = true; };
+async function openLottery(){
+  await loadBonus();
+  const ls = await get(ref(db, "avacsbd/lottery/tickets")).catch(() => null);
+  const tickets = ls && ls.val() ? Object.values(ls.val()) : [];
+  const mine = tickets.filter(t => t.u === me.username).length;
+  openList("🎟️ Lottery", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">Ticket price: <b>🪙 5</b><br>Tickets sold: <b>${tickets.length} / 10</b><br>Prize pool: <b>🪙 ${tickets.length * 5}</b> — the winner gets 🪙 45 when the 10th ticket is sold<br>Your tickets: <b>${mine}</b><br>Your balance: 🪙 ${bonusCache.points || 0}<br><br><button id="btnTicket" class="set-btn">🎟️ Buy a ticket (🪙 5)</button></div>`);
+  $("btnTicket").onclick = async () => {
+    await loadBonus();
+    if ((bonusCache.points || 0) < 5) return toast("Not enough points");
+    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-5) });
+    await push(ref(db, "avacsbd/lottery/tickets"), { u: me.username, t: Date.now() });
+    purseLog("🎟️ Bought a lottery ticket (🪙 5)");
+    const ls2 = await get(ref(db, "avacsbd/lottery/tickets")).catch(() => null);
+    const arr = ls2 && ls2.val() ? Object.values(ls2.val()) : [];
+    if (arr.length >= 10){
+      const winner = arr[Math.floor(Math.random() * arr.length)].u;
+      await update(ref(db, "avacsbd/bonus/" + keyOf(winner)), { points: increment(45) });
+      push(ref(db, "avacsbd/pursehistory/" + keyOf(winner)), { text: "🎟️ You WON the lottery! 🪙 45", t: Date.now() });
+      await set(ref(db, "avacsbd/lottery"), null);
+      openList("🎟️ Lottery draw!", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The 10th ticket was sold — the draw is done!<br>🏆 Winner: <b>${esc(winner)}</b> — prize 🪙 45</div>`);
+    } else { toast("🎟️ Ticket bought! " + arr.length + "/10 sold"); $("listModal").hidden = true; }
+  };
+}
+async function openBonusolizator(){
+  await loadBonus();
+  const used = bonusCache.lastBonus === todayStr();
+  openList("🎁 Bonusolizator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The bonus machine gives a random prize once a day.<br>Your balance: 🪙 ${bonusCache.points || 0}<br><br>${used ? "✔ You already used it today — come back tomorrow." : `<button id="btnBonusSpin" class="set-btn">🎁 Get my bonus</button>`}</div>`);
+  const b = $("btnBonusSpin");
+  if (b) b.onclick = async () => {
+    await loadBonus();
+    if (bonusCache.lastBonus === todayStr()) return toast("Already used today");
+    const prizes = [5, 10, 10, 15, 15, 20, 20, 25, 30, 50];
+    const prize = prizes[Math.floor(Math.random() * prizes.length)];
+    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(prize), lastBonus: todayStr() });
+    purseLog("🎁 Bonusolizator prize: 🪙 " + prize);
+    openList("🎁 Bonusolizator", `<div style="text-align:center;padding:14px"><div style="font-size:40px">🎉</div><b>You won 🪙 ${prize} points!</b></div>`);
+  };
+}
+$("annClose").onclick = () => { $("announceModal").hidden = true; };
+$("annCancel").onclick = () => { $("announceModal").hidden = true; };
+$("annPost").onclick = async () => {
+  const text = $("annText").value.trim();
+  if (!text) return toast("Write the announcement first");
+  await loadBonus();
+  if ((bonusCache.points || 0) < 30) return toast("Not enough points — an announcement costs 🪙 30");
+  await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-30) });
+  await set(ref(db, "avacsbd/announce"), { from: me.username, text: text.slice(0, 200), t: Date.now() });
+  purseLog("📣 Posted an announcement (🪙 30)");
+  $("announceModal").hidden = true;
+  toast("📣 Announcement posted");
+};
+function watchAnnounce(){
+  let lastT = 0;
+  get(ref(db, "avacsbd/announce")).then(s => { if (s && s.exists()) lastT = s.val().t || 0; }).catch(() => {});
+  listen(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; toast("📣 " + an.from + ": " + an.text); } }));
+}
+async function openAddNews(){
+  if (!isSuper()) return toast("Only the admin (Faruk8) can add news");
+  const sn = await get(ref(db, "avacsbd/sitenews")).catch(() => null);
+  $("nwText").value = sn && sn.exists() ? (sn.val().text || "") : "";
+  $("newsModal").hidden = false;
+}
+$("nwClose").onclick = () => { $("newsModal").hidden = true; };
+$("nwSave").onclick = async () => { const t = $("nwText").value.trim(); if (!t) return toast("Write the news first"); await set(ref(db, "avacsbd/sitenews"), { text: t.slice(0, 600), by: me.username, t: Date.now() }); $("newsModal").hidden = true; toast("📰 News updated"); loadNews(); };
+$("nwRemove").onclick = async () => { await set(ref(db, "avacsbd/sitenews"), null); $("newsModal").hidden = true; toast("📰 Site news removed — the News app text will show"); loadNews(); };
+async function toggleInvisible(){
+  me.inv = !me.inv;
+  await update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { inv: me.inv });
+  if (chatMode && chatMode.type === "room") update(ref(db, "avacsbd/members/" + chatMode.id + "/" + keyOf(me.username)), { inv: me.inv });
+  toast(me.inv ? "🫥 Invisibility mode ON — you are hidden from the online list" : "👁️ Invisibility mode OFF");
+}
+function openPmColor(){
+  const dots = COLORS.map(c => `<span class="cdot${me.pmcolor === c ? " sel" : ""}" data-c="${c}" style="background:${c}" title="${c}"></span>`).join("");
+  $("pmColorBody").innerHTML = `<div style="line-height:1.8">Your private messages will be written in this colour (your nick keeps its own colour).<br><br><span class="ed-dots">${dots}</span><br><br><button id="pmColorReset" class="set-btn">Use nick colour</button></div>`;
+  $("colorModal").hidden = false;
+  $("pmColorBody").querySelectorAll(".cdot").forEach(d => d.onclick = async () => { me.pmcolor = d.dataset.c; await update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { pmcolor: me.pmcolor }); toast("🎨 Private messages colour set"); $("colorModal").hidden = true; });
+  $("pmColorReset").onclick = async () => { me.pmcolor = ""; await update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { pmcolor: "" }); toast("🎨 Private messages use your nick colour"); $("colorModal").hidden = true; };
+}
+$("colorClose").onclick = () => { $("colorModal").hidden = true; };
+function doormanCfg(){ try { return JSON.parse(localStorage.getItem("avacsbd_doorman") || "{}"); } catch (e) { return {}; } }
+function openDoorman(){
+  const cfg = doormanCfg();
+  $("doormanBody").innerHTML = `<div style="line-height:1.8">The doorman welcomes new people who join a room where you are an admin — while you are in that room.<br><br>Status: <b>${cfg.on ? "ON 🟢" : "OFF ⚪"}</b><br><label>Welcome text:<br><input id="dmText" maxlength="120" value="${esc(cfg.text || "Welcome {name}! 👋")}" style="width:100%"></label><div class="rs-note">Use {name} for the new person's name.</div><br><button id="dmToggle" class="set-btn">${cfg.on ? "Turn OFF" : "Turn ON"}</button> <button id="dmSave" class="set-btn">💾 Save text</button></div>`;
+  $("doormanModal").hidden = false;
+  $("dmToggle").onclick = () => { const c = doormanCfg(); c.on = !c.on; c.text = $("dmText").value; localStorage.setItem("avacsbd_doorman", JSON.stringify(c)); toast(c.on ? "🛎️ Doorman ON" : "🛎️ Doorman OFF"); openDoorman(); };
+  $("dmSave").onclick = () => { const c = doormanCfg(); c.text = $("dmText").value; localStorage.setItem("avacsbd_doorman", JSON.stringify(c)); toast("🛎️ Doorman text saved"); };
+}
+$("doormanClose").onclick = () => { $("doormanModal").hidden = true; };
+const welcomedSet = new Set();
+function doormanGreet(room, name){
+  const cfg = doormanCfg();
+  if (!cfg.on) return;
+  if (!(isSuper() || (roomSettings.admins && roomSettings.admins[keyOf(me.username)]))) return;
+  const k = room.id + ":" + name;
+  if (welcomedSet.has(k)) return;
+  welcomedSet.add(k);
+  const text = (cfg.text || "Welcome {name}! 👋").split("{name}").join(name).slice(0, 300);
+  push(ref(db, "avacsbd/chat/" + room.id), { u: me.username, color: me.color, icon: "🛎️", text, t: Date.now() });
+}
 let giftTo = "";
 function openShop(toUser){ giftTo = toUser || ""; renderShop(); $("shopModal").hidden = false; }
 $("tbCart").onclick = () => openShop();
@@ -1195,13 +1412,13 @@ async function renderShop(){
     const e = b.dataset.icon, p = +b.dataset.price;
     await loadBonus();
     if (!(bonusCache.owned || {})[e]){ if ((bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 " + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-p), ["owned/" + e]: true }); }
-    me.icon = e; await api({ action: "updateprofile", user: me.username, token, icon: e }).catch(() => null); publishProfile(); toast(e + " is now your name icon"); renderShop();
+    purseLog("🛒 Bought the " + e + " name icon (🪙 " + p + ")"); me.icon = e; await api({ action: "updateprofile", user: me.username, token, icon: e }).catch(() => null); publishProfile(); toast(e + " is now your name icon"); renderShop();
   });
   $("shopBody").querySelectorAll("[data-color]").forEach(b => b.onclick = async () => {
     const c = b.dataset.color, p = +b.dataset.price;
     await loadBonus();
     if (!(bonusCache.ownedColors || {})[c]){ if ((bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 " + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-p), ["ownedColors/" + c]: true }); }
-    me.color = c; await api({ action: "updateprofile", user: me.username, token, color: c }).catch(() => null); publishProfile(); renderProfile(); toast("Nick colour changed"); renderShop();
+    purseLog("🛒 Bought a premium nick colour (🪙 " + p + ")"); me.color = c; await api({ action: "updateprofile", user: me.username, token, color: c }).catch(() => null); publishProfile(); renderProfile(); toast("Nick colour changed"); renderShop();
   });
   $("shopBody").querySelectorAll("[data-gift]").forEach(b => b.onclick = async () => {
     const to = $("giftUser").value.trim();
@@ -1212,6 +1429,7 @@ async function renderShop(){
     if ((bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 " + (bonusCache.points || 0));
     await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-p) });
     push(ref(db, "avacsbd/gifts/" + keyOf(to)), { from: me.username, gift: b.dataset.gift, name: b.dataset.gname, t: Date.now() });
+    purseLog("🎁 Sent a " + b.dataset.gname + " to " + to + " (🪙 " + p + ")");
     toast("🎁 " + b.dataset.gift + " " + b.dataset.gname + " sent to " + to);
     renderShop();
   });
@@ -1242,6 +1460,7 @@ async function send(){
     if (recipIgnores && recipIgnores.exists()){ $("msgInput").value = text; toast("🚫 You cannot send private messages to " + chatMode.other); return; }
   }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
+  if (chatMode.type === "pm" && me.pmcolor) m.tc = me.pmcolor;
   const statInc = { u: me.username }; statInc[chatMode.type === "room" ? "room" : "pm"] = increment(1);
   update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
   update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=49">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -276,7 +276,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=64"></script>
+<script type="module" src="app.js?v=65"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -354,6 +354,71 @@
     <div class="cp-title"><span>ℹ️ About room</span><button id="riClose" class="users-close">✕</button></div>
     <div id="riBody"></div>
     <div class="set-btns"><button id="riMore" class="set-btn">More</button><button id="riVote" class="set-btn">Vote!</button></div>
+  </div>
+</div>
+
+<div id="purseModal" class="smodal" hidden>
+  <div class="settings-dialog">
+    <div class="settings-title"><span>Purse and services</span><button id="purseClose" class="set-x">✕</button></div>
+    <div class="set-rows" id="purseRows"></div>
+    <div class="set-btns"><button id="purseChoose" class="menu-btn">Choose</button></div>
+  </div>
+</div>
+
+<div id="transferModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>💸 Transfer points</span><button id="trClose" class="set-x">✕</button></div>
+    <div style="padding:12px 14px">
+      <div class="rs-note" id="trBal"></div>
+      <div class="fld-label">To user</div>
+      <input id="trUser" maxlength="20" placeholder="Username" style="width:100%">
+      <div class="fld-label">Amount (points)</div>
+      <input id="trAmount" type="number" min="1" placeholder="e.g. 10" style="width:100%">
+      <div class="qp-btns"><button id="trCancel" class="set-btn">Cancel</button><button id="trSend" class="set-btn">Send</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="rouletteModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>🎰 Roulette</span><button id="rouletteClose" class="set-x">✕</button></div>
+    <div id="rouletteBody" style="padding:12px 14px"></div>
+  </div>
+</div>
+
+<div id="announceModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>📣 Post announcement</span><button id="annClose" class="set-x">✕</button></div>
+    <div style="padding:12px 14px">
+      <div class="rs-note">Your announcement pops up for every online user. Cost: 🪙 30 points.</div>
+      <textarea id="annText" rows="3" maxlength="200" placeholder="Write your announcement…" style="width:100%"></textarea>
+      <div class="qp-btns"><button id="annCancel" class="set-btn">Cancel</button><button id="annPost" class="set-btn">Post (🪙 30)</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="newsModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>📰 Add news</span><button id="nwClose" class="set-x">✕</button></div>
+    <div style="padding:12px 14px">
+      <div class="rs-note">This text shows on the NEWS banner for everyone. Design codes like the News app work: [b], [color=#hex], [speed=N].</div>
+      <textarea id="nwText" rows="3" maxlength="600" placeholder="Write the news…" style="width:100%"></textarea>
+      <div class="qp-btns"><button id="nwRemove" class="set-btn">Remove</button><button id="nwSave" class="set-btn">Save news</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="doormanModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>🛎️ Doorman</span><button id="doormanClose" class="set-x">✕</button></div>
+    <div id="doormanBody" style="padding:12px 14px"></div>
+  </div>
+</div>
+
+<div id="colorModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>🎨 Private messages color</span><button id="colorClose" class="set-x">✕</button></div>
+    <div id="pmColorBody" style="padding:12px 14px"></div>
   </div>
 </div>
 
