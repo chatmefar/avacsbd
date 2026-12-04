@@ -867,11 +867,11 @@ function profCardHTML(info, own){
 }
 let profileEditing = false, editColor = "";
 function shrinkPhoto(img){
-  let scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+  let scale = Math.min(1, 800 / Math.max(img.width, img.height));
   for (let attempt = 0; attempt < 4; attempt++){
     const cv = document.createElement("canvas"); cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
     cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    for (const q of [0.82, 0.68, 0.55]){ const data = cv.toDataURL("image/jpeg", q); if (data.length <= 950000) return data; }
+    for (const q of [0.8, 0.65, 0.5]){ const data = cv.toDataURL("image/jpeg", q); if (data.length <= 450000) return data; }
     scale *= 0.7;
   }
   return null;
@@ -1689,7 +1689,7 @@ async function send(){
     if (roomSettings.antiflood){
       const fn = Date.now();
       if (fn < floodBlockUntil){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood \u2014 you are sending messages too fast. Please wait " + Math.ceil((floodBlockUntil - fn) / 1000) + " seconds"); return; }
-      floodTimes = floodTimes.filter(t => fn - t < 8000);
+      floodTimes = floodTimes.filter(t => fn - t < 15000);
       if (floodTimes.length >= 5){ floodBlockUntil = fn + 20000; floodTimes = []; $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood \u2014 too many messages too fast! You are paused for 20 seconds"); return; }
       floodTimes.push(fn);
     }
