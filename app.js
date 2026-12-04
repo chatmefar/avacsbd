@@ -431,11 +431,21 @@ const CM_ITEMS = [
   ["distance", "Distance"],
   ["gift", "Make gift"]
 ];
-let cmSel = 0;
+let cmSel = 0, cmItems = CM_ITEMS;
 function openChatMenu(u){
   menuUser = u; cmSel = 0;
+  cmItems = CM_ITEMS.slice();
+  if (chatMode && chatMode.type === "room" && isRoomAdmin()){
+    if (u !== me.username){
+      const ro = roomSettings.readonly && roomSettings.readonly[keyOf(u)];
+      cmItems.splice(7, 0, ["readonly", ro ? "Set \"Read/write\"" : "Set \"Read only\""]);
+      cmItems.splice(12, 0, ["antiflood", "Turn on/off Antiflood"]);
+    } else {
+      cmItems.splice(11, 0, ["antiflood", "Turn on/off Antiflood"]);
+    }
+  }
   const list = $("cmList"); list.innerHTML = "";
-  CM_ITEMS.forEach(([act, label], i) => {
+  cmItems.forEach(([act, label], i) => {
     const d = document.createElement("div");
     d.className = "comm-item" + (i === cmSel ? " sel" : "");
     d.textContent = label;
@@ -470,7 +480,7 @@ $("urAbout").onclick = () => urAboutOpen();
 async function cmProfileOf(u){ const sn = await get(ref(db, "avacsbd/profiles/" + keyOf(u))).catch(() => null); return (sn && sn.val()) || {}; }
 async function cmActivate(){
   if (!menuUser) return;
-  const act = CM_ITEMS[cmSel][0]; const u = menuUser;
+  const act = cmItems[cmSel][0]; const u = menuUser;
   if (act === "pm"){ $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
   else if (act === "history"){ $("chatMenuModal").hidden = true; openPM(u); }
   else if (act === "info") showProfile({ u });
@@ -485,6 +495,10 @@ async function cmActivate(){
   else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
   else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
   else if (act === "gift") openShop(u);
+  else if (act === "readonly"){ const k = keyOf(u); const on = roomSettings.readonly && roomSettings.readonly[k];
+    if (on){ await remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k)); toast("\uD83D\uDD0A " + u + " can write in this room again"); }
+    else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); } }
+  else if (act === "antiflood"){ const on = !roomSettings.antiflood; await update(ref(db, "avacsbd/roomsettings/" + chatMode.id), { antiflood: on }); toast(on ? "\uD83D\uDEE1\uFE0F Antiflood is now ON in this room" : "\uD83D\uDEE1\uFE0F Antiflood is OFF in this room"); }
 }
 let riRoom = null, riMoreOpen = false;
 async function showRoomInfo(room){
@@ -1614,6 +1628,7 @@ document.querySelectorAll(".cicon").forEach(b => b.addEventListener("click", () 
 $("btnSend").onclick = send;
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
+let lastRoomSendAt = 0;
 async function send(){
   const text = $("msgInput").value.trim();
   if (!text || !chatMode) return;
@@ -1623,12 +1638,17 @@ async function send(){
     const recipIgnores = await get(ref(db, "avacsbd/ignores/" + keyOf(chatMode.other) + "/" + keyOf(me.username))).catch(() => null);
     if (recipIgnores && recipIgnores.exists()){ $("msgInput").value = text; toast("🚫 You cannot send private messages to " + chatMode.other); return; }
   }
+  if (chatMode.type === "room"){
+    if (roomSettings.readonly && roomSettings.readonly[keyOf(me.username)]){ $("msgInput").value = text; toast("\uD83D\uDD07 You are read-only in this room"); return; }
+    if (roomSettings.antiflood && Date.now() - lastRoomSendAt < 3000){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood is ON \u2014 wait a moment between messages"); return; }
+  }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
   if (me.pmcolor) m.tc = me.pmcolor;
   const statInc = { u: me.username }; statInc[chatMode.type === "room" ? "room" : "pm"] = increment(1);
   update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
   update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });
   if (chatMode.type === "room"){
+    lastRoomSendAt = Date.now();
     push(ref(db, "avacsbd/chat/" + chatMode.id), m);
     update(ref(db, "avacsbd/roomstats/" + chatMode.id), { total: increment(1) });
   } else {
