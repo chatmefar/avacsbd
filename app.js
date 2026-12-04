@@ -157,7 +157,7 @@ if (settings.fontface === "Serif" || settings.fontface === "Sans") settings.font
 let setSel = "sound";
 const I18N = {
   en: { welcome: "Get connected, acquainted and communicated in BD Live Chat free and secure from anywhere", mainmenu: "Main menu", connect: "Connect", settings: "Settings", about: "About", exit: "Exit", ok: "Ok", wtitle: "Welcome to BD Live Chat 👋", wsub: "Chat rooms, private messages and friends — just like the real AVACS. Your account and profile stay saved; room messages clear every night at 12, private messages stay 5 days.", login: "🔑 Login", register: "📝 Register", username: "Username", password: "Password", login2: "🚀 Login", forgot: "Forgot password?", chooseuser: "Choose a username", choosepass: "Choose a password (min 6 characters)", nickcolor: "Nickname colour", iam: "I am", male: "👨 Male", female: "👩 Female", secret: "🤫 Secret", country: "Country", gmailid: "Gmail ID (for password recovery)", aboutme: "About me (optional)", emoji: "Emoji beside your name", recpin: "Recovery PIN (optional — for password reset)", createacc: "✅ Create my account", profile: "⚙️ Profile", room: "➕ Room", logout: "Logout", pms: "✉️ Private messages", contacts: "📇 My contacts", chatrooms: "🏠 Chat Rooms", send: "Send ➤", typemsg: "Type a message…" },
-  bn: { welcome: "BD Live Chat-এ যুক্ত হোন, পরিচিত হোন এবং যোগাযোগ করুন — সম্পূর্ণ ফ্রি এবং নিরাপদ, যেকোনো জায়গা থেকে", mainmenu: "প্রধান মেনু", connect: "কানেক্ট", settings: "সেটিংস", about: "সম্পর্কে", exit: "বের হোন", ok: "ঠিক আছে", wtitle: "BD Live Chat-এ স্বাগতম 👋", wsub: "চ্যাট রুম, প্রাইভেট মেসেজ আর বন্ধু — ঠিক আসল AVACS-এর মতো। আপনার অ্যাকাউন্ট আর প্রোফাইল সেভ থাকে; রুমের মেসেজ প্রতি রাত ১২টায় মুছে যায়, প্রাইভেট মেসেজ ৭ দিন থাকে।", login: "🔑 লগইন", register: "📝 রেজিস্টার", username: "ইউজারনেম", password: "পাসওয়ার্ড", login2: "🚀 লগইন", forgot: "পাসওয়ার্ড ভুলে গেছেন?", chooseuser: "একটি ইউজারনেম বেছে নিন", choosepass: "একটি পাসওয়ার্ড বেছে নিন (কমপক্ষে ৬ অক্ষর)", nickcolor: "নিকনেমের রঙ", iam: "আমি", male: "👨 ছেলে", female: "👩 মেয়ে", secret: "🤫 গোপন", country: "দেশ", gmailid: "Gmail ID (পাসওয়ার্ড ফেরত পেতে)", aboutme: "আমার সম্পর্কে (ঐচ্ছিক)", emoji: "নামের পাশে ইমোজি", recpin: "রিকভারি PIN (ঐচ্ছিক — পাসওয়ার্ড রিসেটের জন্য)", createacc: "✅ আমার অ্যাকাউন্ট খুলুন", profile: "⚙️ প্রোফাইল", room: "➕ রুম", logout: "লগআউট", pms: "✉️ প্রাইভেট মেসেজ", contacts: "📇 আমার কন্টাক্টস", chatrooms: "🏠 চ্যাট রুম", send: "পাঠান ➤", typemsg: "মেসেজ লিখুন…" }
+  bn: { welcome: "BD Live Chat-এ যুক্ত হোন, পরিচিত হোন এবং যোগাযোগ করুন — সম্পূর্ণ ফ্রি এবং নিরাপদ, যেকোনো জায়গা থেকে", mainmenu: "প্রধান মেনু", connect: "কানেক্ট", settings: "সেটিংস", about: "সম্পর্কে", exit: "বের হোন", ok: "ঠিক আছে", wtitle: "BD Live Chat-এ স্বাগতম 👋", wsub: "চ্যাট রুম, প্রাইভেট মেসেজ আর বন্ধু — ঠিক আসল AVACS-এর মতো। আপনার অ্যাকাউন্ট আর প্রোফাইল সেভ থাকে; রুমের মেসেজ প্রতি রাত ১২টায় মুছে যায়, প্রাইভেট মেসেজ ৫ দিন থাকে।", login: "🔑 লগইন", register: "📝 রেজিস্টার", username: "ইউজারনেম", password: "পাসওয়ার্ড", login2: "🚀 লগইন", forgot: "পাসওয়ার্ড ভুলে গেছেন?", chooseuser: "একটি ইউজারনেম বেছে নিন", choosepass: "একটি পাসওয়ার্ড বেছে নিন (কমপক্ষে ৬ অক্ষর)", nickcolor: "নিকনেমের রঙ", iam: "আমি", male: "👨 ছেলে", female: "👩 মেয়ে", secret: "🤫 গোপন", country: "দেশ", gmailid: "Gmail ID (পাসওয়ার্ড ফেরত পেতে)", aboutme: "আমার সম্পর্কে (ঐচ্ছিক)", emoji: "নামের পাশে ইমোজি", recpin: "রিকভারি PIN (ঐচ্ছিক — পাসওয়ার্ড রিসেটের জন্য)", createacc: "✅ আমার অ্যাকাউন্ট খুলুন", profile: "⚙️ প্রোফাইল", room: "➕ রুম", logout: "লগআউট", pms: "✉️ প্রাইভেট মেসেজ", contacts: "📇 আমার কন্টাক্টস", chatrooms: "🏠 চ্যাট রুম", send: "পাঠান ➤", typemsg: "মেসেজ লিখুন…" }
 };
 function applyLang(){
   const L = I18N[settings.language === "Bangla" ? "bn" : "en"];
@@ -295,6 +295,9 @@ $("rg2Reg").onclick = async () => {
   if (!user || !pass) return errorDialog("Write a username and password");
   if (pass.length < 6) return errorDialog("Password must be at least 6 characters");
   if (pass !== pass2) return errorDialog("Passwords do not match");
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(user)) return errorDialog("Username: 3-20 letters, numbers or _ only");
+  if (/^\d+$/.test(user)) return errorDialog("Username cannot be only numbers");
+  if (user.indexOf("__") >= 0) return errorDialog("Username cannot contain two underscores in a row");
   const btn = $("rg2Reg"); setBusy(btn, true); btn.classList.add("busy");
   const r = await api({ action: "register", user, pass, color: COLORS[0], gender: "Secret", country: "", about: "", icon: "", pin: "", email: "" }).catch(() => null);
   setBusy(btn, false); btn.classList.remove("busy");
@@ -363,6 +366,7 @@ async function startGuestPreview(){
   $("messages").innerHTML = "";
   show("chat");
   await signInAnonymously(auth).catch(() => {});
+  if (me) return; // a manual login won the race - the session owns the listeners now
   listen(onValue(ref(db, "avacsbd/members/" + home.id), (s) => {
     const members = s.exists() ? Object.values(s.val()) : [];
     $("roomCount").textContent = members.length;
@@ -563,13 +567,14 @@ function openUsersInRoom(){
   const mem = (typeof lastMembers !== "undefined" && lastMembers) ? lastMembers : [];
   urSel = 0;
   const box = $("urList"); box.innerHTML = "";
-  if (!mem.length){ box.innerHTML = `<div class="list-empty">Nobody is in this room.</div>`; }
-  mem.forEach((mb, i) => {
+  const vis = mem.filter(mb => !(mb.inv && mb.u !== me.username && !isSuper()));
+  if (!vis.length){ box.innerHTML = `<div class="list-empty">Nobody is in this room.</div>`; }
+  vis.forEach((mb, i) => {
     const row = document.createElement("div");
     row.className = "set-row" + (i === urSel ? " sel" : "");
     const g = /^m/i.test(mb.gender || "") ? '<span style="color:#1663c7;font-weight:900">♂</span> ' : /^f/i.test(mb.gender || "") ? '<span style="color:#e75480;font-weight:900">♀</span> ' : '<span style="color:#888;font-weight:900">⚥</span> ';
     const right = (mb.country ? String(mb.country).toUpperCase() : "") || mb.about || "—";
-    row.innerHTML = `<span class="set-label">${g}${iconHtml(mb)} <b style="color:${mb.color || "#1663c7"}">${esc(mb.u)}</b></span><span class="set-value">${esc(right)}</span>`;
+    row.innerHTML = `<span class="set-label">${g}${iconHtml(mb)} <b style="color:${cssColor(mb.color)}">${esc(mb.u)}</b></span><span class="set-value">${esc(right)}</span>`;
     row.onclick = () => { if (urSel === i) urAboutOpen(); else { urSel = i; [...box.children].forEach((c, j) => c.classList.toggle("sel", j === urSel)); } };
     box.appendChild(row);
   });
@@ -589,7 +594,7 @@ async function cmActivate(){
   else if (act === "room"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
   else if (act === "photo"){ const p = await cmProfileOf(u); openList("🖼️ Photo of " + u, p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>` : `<div class="list-empty">No photo uploaded yet.</div>`); }
   else if (act === "albums"){ openAlbums(u, u === me.username); }
-  else if (act === "rating"){ const st = await primeStats(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
+  else if (act === "rating"){ const st = await primeStats(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${(rankOf(st.total) || {}).name || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "link"){ const room = (chatMode && chatMode.type === "room") ? ([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}) : {}; if (room.id && room.serial === undefined) assignSerials(); openList("🔗 Link to chat", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Room: <b>${esc(room.name || "—")}</b> (ID: ${room.serial != null ? room.serial : "—"})<br>Link: https://chatmefar.github.io/avacsbd/start.html</div>`); }
   else if (act === "tochat"){ $("chatMenuModal").hidden = true; const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
@@ -818,7 +823,7 @@ async function openCbMenu(u){
     ["photo", p.photo ? "📷 View photo" : "No photo"],
     ["albums", "📷 Photoalbums"],
     ["info", "ℹ️ Information"],
-    ["rating", "Rating - " + (rk ? rk + " " : "") + "[" + st.total + "]"],
+    ["rating", "Rating - " + (rk ? rk.name + " " : "") + "[" + st.total + "]"],
     ["status", "Status - " + (presenceSet.has(keyOf(u)) ? "online" : "offline")],
     ["delcontact", "Delete from Contacts book"]
   ];
@@ -850,7 +855,7 @@ async function cbmActivate(){
   else if (act === "info") showProfile({ u }, true);
   else if (act === "photo"){ const p = await cmProfileOf(u); if (p.photo) openList("🖼️ Photo of " + u, `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); else toast(u + " has no photo"); }
   else if (act === "albums"){ openAlbums(u, u === me.username); }
-  else if (act === "rating"){ const st = await primeStats(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
+  else if (act === "rating"){ const st = await primeStats(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${(rankOf(st.total) || {}).name || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${presenceSet.has(keyOf(u)) ? "🟢 Online now" : "⚪ Offline"}<br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "delcontact"){ $("cbMenuModal").hidden = true; $("contactsModal").hidden = false; await openContactsBook(); removeContact(u); }
   else if (act === "supermod") toast("👑 " + u + " is the Super-Moderator of BD Live Chat");
@@ -904,7 +909,7 @@ function watchNotify(){
     else if (v.kind === "readwrite"){ notifyPopup("\uD83D\uDD0A You can write again", "<b>" + esc(v.from || "An admin") + "</b> removed your read-only in room '<b>" + esc(v.room || "") + "</b>'<br>You can send messages in that room again."); notifyAlert(); }
   };
   listenGlobal(onChildAdded(ref(db, "avacsbd/notify/" + myK), (s) => { if (!ready){ pendingN.push(s); return; } handleN(s); }));
-  get(ref(db, "avacsbd/notify/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; pendingN.forEach(handleN); pendingN.length = 0; }).catch(() => { ready = true; pendingN.forEach(handleN); pendingN.length = 0; });
+  get(ref(db, "avacsbd/notify/" + myK)).then(s => { if (s && s.val()) Object.entries(s.val()).forEach(([k, v]) => handleN({ key: k, val: () => v })); ready = true; pendingN.forEach(handleN); pendingN.length = 0; }).catch(() => { ready = true; pendingN.forEach(handleN); pendingN.length = 0; });
 }
 async function openInvites(){
   const s = await get(ref(db, "avacsbd/invites/" + keyOf(me.username))).catch(() => null);
@@ -1109,14 +1114,14 @@ function profCardHTML(info, own){
   const row = (k, v) => `<tr><td class="cp-k">${k}</td><td class="cp-v">${v}</td></tr>`;
   const txt = (v) => esc(v || "—");
   let h = `<table class="cp-table"><tbody>`;
-  h += row("Nick", `<b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b>`);
+  h += row("Nick", `<b style="color:${cssColor(info.color)}">${esc(info.u)}</b>`);
   if (isOwn) h += row("Password", "********");
-  h += row("Photo", info.photo ? `<img class="cp-photo" src="${info.photo}" alt="photo">` : "Not available");
+  h += row("Photo", safePhoto(info.photo) ? `<img class="cp-photo" src="${safePhoto(info.photo)}" alt="photo">` : "Not available");
   h += row("📷 Photoalbums", String(info.albums != null ? info.albums : 0));
   h += row("Gender", txt(info.gender));
   h += row("Avatar", info.icon ? esc(info.icon) : "Not chosen");
   h += row("Nick color", info.color ? esc(String(info.color).toUpperCase()) : "\u2014");
-  if (isOwn) h += row("\uD83C\uDFA8 Chat room color", info.roombg ? `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #9db4cc;vertical-align:-2px;background:${info.roombg}"></span> ${esc(String(info.roombg).toUpperCase())}` : "Default");
+  if (isOwn) h += row("\uD83C\uDFA8 Chat room color", info.roombg ? `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #9db4cc;vertical-align:-2px;background:${cssColor(info.roombg, "transparent")}"></span> ${esc(String(info.roombg).toUpperCase())}` : "Default");
   h += row("Personal", txt(info.about));
   h += row("City", txt(info.city));
   h += row("Country/region", txt(info.country ? String(info.country).toUpperCase() : ""));
@@ -1440,10 +1445,18 @@ async function feSaveColor(){
   const owned = (typeof bonusCache !== "undefined" && bonusCache && bonusCache.ownedColors) || {};
   if (!COLORS.includes(v) && !owned[v] && v !== (me.color || "")){
     if (!isSuper() && ((bonusCache && bonusCache.points) || 0) < 10) return errorDialog("Not enough points \u2014 a custom nick color costs \uD83E\uDE99 $10 (you have \uD83E\uDE99 $" + ((bonusCache && bonusCache.points) || 0) + ")");
-    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + v]: true } : { points: increment(-10), ["ownedColors/" + v]: true }).catch(() => {});
-    if (!isSuper() && bonusCache) bonusCache.points = (bonusCache.points || 0) - 10;
+    let paidTx = false;
+    if (isSuper()){
+      await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { ["ownedColors/" + v]: true }).catch(() => {});
+    } else {
+      let shortTx = false, ownedTx = false;
+      const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if (cur.ownedColors && cur.ownedColors[v]){ ownedTx = true; return cur; } if ((cur.points || 0) < 10){ shortTx = true; return; } cur.points = (cur.points || 0) - 10; if (!cur.ownedColors) cur.ownedColors = {}; cur.ownedColors[v] = true; paidTx = true; return cur; });
+      if (shortTx) return errorDialog("Not enough points \u2014 a custom nick color costs \uD83E\uDE99 $10");
+      if (!tx.committed && !ownedTx) return toast("Could not save the color \u2014 please try again");
+    }
+    if (paidTx && bonusCache) bonusCache.points = (bonusCache.points || 0) - 10;
     if (bonusCache){ if (!bonusCache.ownedColors) bonusCache.ownedColors = {}; bonusCache.ownedColors[v] = true; }
-    purseLog("\uD83C\uDFA8 Custom nick color \u2014 \uD83E\uDE99 $10");
+    if (paidTx || isSuper()) purseLog("\uD83C\uDFA8 Custom nick color \u2014 \uD83E\uDE99 $10");
   }
   feSaveProfile({ color: v });
 }
@@ -1531,6 +1544,8 @@ $("btnRoomCreate").onclick = async () => {
 
 // ---------- Chat (room + PM share this view) ----------
 function esc(t){ const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; }
+function cssColor(v, fb){ v = String(v == null ? "" : v); return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(v) ? v : (fb || "#1663c7"); }
+function safePhoto(v){ v = String(v == null ? "" : v); return /^(data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+|https:\/\/[^\s"'<>]+)$/i.test(v) ? v : ""; }
 function todayStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
 const PM_KEEP_MS = 5 * 24 * 3600 * 1000; // private messages live 5 days, then auto-remove from the server
 function freshMsg(s, since){ const m = s.val(); if (!m) return null; const cut = since != null ? since : todayStart(); if (m.t && m.t < cut){ remove(s.ref); return null; } return m; }
@@ -1548,9 +1563,9 @@ let statsCache = {};
 function rankOf(total){ for (const r of RANKS) if (total >= r.min) return r; return null; }
 function statsOf(name){ const s = statsCache[keyOf(name)] || {}; return { room: s.room || 0, pm: s.pm || 0, total: (s.room || 0) + (s.pm || 0) }; }
 async function primeStats(u){ const k = keyOf(u); if (statsCache[k]) return statsOf(u); const s = await get(ref(db, "avacsbd/stats/" + k)).catch(() => null); statsCache[k] = (s && s.val()) || {}; return statsOf(u); }
-function iconHtml(m){
+function iconHtml(m, roomCtx){
   if (m.u && m.u.toLowerCase() === "faruk8") return '<span class="admin-crown">👑</span>';
-  if (m.u && roomAdminName() === m.u) return '<span class="room-crown">👑</span>';
+  if (roomCtx && m.u && roomAdminName() === m.u) return '<span class="room-crown">👑</span>';
   let ic = m.icon || nickIcon(m.u);
   if (ic === "👑") ic = "⭐";
   return esc(ic);
@@ -1580,11 +1595,11 @@ function addMsg(m, target){
   const nearBottom = chatLive && (box.scrollHeight - box.scrollTop - box.clientHeight < 180);
   const own = me && m.u === me.username;
   if (!own && isIgnored(m.u)) return;
-  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); (target || msgBatch || box).appendChild(sd); if (!target && !msgBatch) trimMsgs(box); if (!target && nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
+  if (m.sys){ if (m.goUser && isIgnored(m.goUser)) return; const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); (target || msgBatch || box).appendChild(sd); if (!target && !msgBatch) trimMsgs(box); if (!target && nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
   const d = document.createElement("div"); d.className = "msg";
-  const col = m.color || "#1663c7";
+  const col = cssColor(m.color);
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  d.innerHTML = `${iconHtml(m)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
+  d.innerHTML = `${iconHtml(m, true)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   const nickEl = d.querySelector(".nick");
   if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (me && m.u !== me.username) openChatMenu(m.u); };
@@ -1692,7 +1707,7 @@ function renderUsers(members){
   x.onclick = () => { p.hidden = true; };
   head.appendChild(x); p.appendChild(head);
   members.forEach(mb => {
-    if (!me){ const gr = document.createElement("div"); gr.className = "user-row"; const gi = document.createElement("span"); gi.innerHTML = iconHtml(mb) + " "; gr.appendChild(gi); const gn = document.createElement("span"); gn.style.cssText = "color:" + (mb.color || "#1663c7") + ";font-weight:700"; gn.textContent = mb.u; gr.appendChild(gn); p.appendChild(gr); return; }
+    if (!me){ const gr = document.createElement("div"); gr.className = "user-row"; const gi = document.createElement("span"); gi.innerHTML = iconHtml(mb) + " "; gr.appendChild(gi); const gn = document.createElement("span"); gn.style.cssText = "color:" + cssColor(mb.color) + ";font-weight:700"; gn.textContent = mb.u; gr.appendChild(gn); p.appendChild(gr); return; }
     if (mb.inv && mb.u !== me.username && !isSuper()) return;
     const row = document.createElement("div"); row.className = "user-row";
     const ic = document.createElement("span"); ic.innerHTML = iconHtml(mb) + " "; row.appendChild(ic);
@@ -1729,7 +1744,7 @@ async function showProfile(mb, fromContacts){
   profUser = info.u;
   $("profBody").innerHTML = profCardHTML(info, false);
   const vrows = $("profBody").querySelectorAll(".cp-table tr");
-  if (vrows[1] && info.photo){ vrows[1].style.cursor = "pointer"; vrows[1].onclick = () => openList("\uD83D\uDCF7 Photo of " + info.u, `<div style="padding:10px;text-align:center"><img src="${info.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); }
+  if (vrows[1] && info.photo){ vrows[1].style.cursor = "pointer"; vrows[1].onclick = () => openList("\uD83D\uDCF7 Photo of " + info.u, `<div style="padding:10px;text-align:center"><img src="${safePhoto(info.photo)}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); }
   if (vrows[2]){ vrows[2].style.cursor = "pointer"; vrows[2].onclick = () => openAlbums(info.u, false); }
   wireProfileSelection($("profBody"));
   $("profMsg").style.display = info.u === me.username ? "none" : "";
@@ -1783,7 +1798,7 @@ function renderPmList(toBottom){
   pmDlgMsgs.forEach((m, i) => {
     const row = document.createElement("div");
     row.className = "pml-row" + (i === pmSel ? " sel" : ""); row.dataset.i = i;
-    const col = m.color || "#1663c7";
+    const col = cssColor(m.color);
     const time = m.t ? new Date(m.t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
     row.innerHTML = "<div class=\"pml-head\">" + iconHtml(m) + " <b style=\"color:" + col + "\">" + esc(m.u) + "</b><span class=\"pml-time\">" + time + "</span></div><div class=\"pml-prev\">" + esc(m.text || "") + "</div>";
     row.onclick = () => { if (pmSel === i) openPmView(i); else { pmSel = i; b.querySelectorAll(".pml-row").forEach(r => r.classList.toggle("sel", +r.dataset.i === i)); } };
@@ -1801,8 +1816,8 @@ function renderPmView(i){
   const m = pmDlgMsgs[i]; if (!m) return;
   $("pmvTitle").textContent = "✉️ " + pmDlgUser;
   const time = m.t ? new Date(m.t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  const col = m.color || "#1663c7";
-  const tc = m.tc ? " style=\"color:" + m.tc + "\"" : "";
+  const col = cssColor(m.color);
+  const tc = m.tc ? " style=\"color:" + cssColor(m.tc, "inherit") + "\"" : "";
   $("pmvBody").innerHTML = "<div style=\"margin-bottom:6px\">" + iconHtml(m) + " <b style=\"color:" + col + "\">" + esc(m.u) + "</b> <span style=\"color:#7a8ea6;font-size:12.5px\">" + time + "</span></div><div" + tc + " style=\"font-size:16px;white-space:pre-wrap;word-break:break-word\">" + esc(m.text) + "</div>";
 }
 $("pmlClose").onclick = () => { $("pmListModal").hidden = true; if ($("pmViewModal").hidden) pmDlgUser = null; };
@@ -1930,7 +1945,7 @@ $("nsGo").onclick = async () => {
     (nsVals.photo === "Does not matter" || (nsVals.photo === "With photo" ? !!p.photo : !p.photo)) &&
     (nsVals.status === "Any" || (nsVals.status === "Online" ? presenceSet.has(keyOf(p.u)) : !presenceSet.has(keyOf(p.u))))
   ).slice(0, 40);
-  const html = hits.length ? hits.map(p => `<div class="cb-row" data-suser="${esc(p.u)}"><span class="cb-name">${iconHtml(p)} <span style="color:${p.color || "#1663c7"}">${esc(p.u)}</span></span><span class="cb-date">ID: ${p.id != null ? p.id : "—"}</span><span class="cb-st">${presenceSet.has(keyOf(p.u)) ? "Online" : "Offline"}</span></div>`).join("") : `<div class="list-empty">Nobody matches your search.</div>`;
+  const html = hits.length ? hits.map(p => `<div class="cb-row" data-suser="${esc(p.u)}"><span class="cb-name">${iconHtml(p)} <span style="color:${cssColor(p.color)}">${esc(p.u)}</span></span><span class="cb-date">ID: ${p.id != null ? p.id : "—"}</span><span class="cb-st">${presenceSet.has(keyOf(p.u)) ? "Online" : "Offline"}</span></div>`).join("") : `<div class="list-empty">Nobody matches your search.</div>`;
   openList("🔍 Search results", html);
   $("listBody").querySelectorAll("[data-suser]").forEach(el => el.onclick = () => { $("listModal").hidden = true; openChatMenu(el.dataset.suser); });
 };
@@ -1947,7 +1962,7 @@ async function runSearch(){
   const ps = await get(ref(db, "avacsbd/profiles")).catch(() => null);
   const userHit = searchMode === "id" ? (p => p.u && String(p.id) === q) : (p => p.u && p.u.toLowerCase().includes(q));
   const users = ps && ps.val() ? Object.values(ps.val()).filter(userHit).slice(0, 30) : [];
-  users.forEach(p => { html += `<div class="cb-row" data-user="${esc(p.u)}"><span class="cb-name">${iconHtml(p)} <span style="color:${p.color || "#1663c7"}">${esc(p.u)}</span></span><span class="cb-date">ID: ${p.id != null ? p.id : "—"}</span><span class="cb-st">${presenceSet.has(keyOf(p.u)) ? "Online" : "Offline"}</span></div>`; });
+  users.forEach(p => { html += `<div class="cb-row" data-user="${esc(p.u)}"><span class="cb-name">${iconHtml(p)} <span style="color:${cssColor(p.color)}">${esc(p.u)}</span></span><span class="cb-date">ID: ${p.id != null ? p.id : "—"}</span><span class="cb-st">${presenceSet.has(keyOf(p.u)) ? "Online" : "Offline"}</span></div>`; });
   box.innerHTML = html || `<div class="list-empty">Nothing found for "${esc(q)}".</div>`;
   box.querySelectorAll("[data-room]").forEach(el => el.onclick = () => { const r = [...DEFAULT_ROOMS, ...customRooms].find(x => x.id === el.dataset.room); $("searchModal").hidden = true; if (r) openRoom(r); });
   box.querySelectorAll("[data-user]").forEach(el => el.onclick = () => { $("searchModal").hidden = true; openChatMenu(el.dataset.user); });
@@ -2005,7 +2020,7 @@ $("purseChoose").onclick = () => purseActivate();
 async function purseActivate(){
   const act = PURSE_ITEMS[purseSel][0];
   if (act === "amount"){ await loadBonus(); openList("🪙 Amount in purse", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Amount in purse: <b>${isSuper() ? "∞ Unlimited" : "🪙 $" + (bonusCache.points || 0)}</b></div>`); }
-  else if (act === "stats"){ const st = statsOf(me.username); openList("📊 Statistics", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Room messages: ${st.room}<br>Private messages: ${st.pm}<br>Total messages: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}<br>🪙 $Purse: ${purseText()}</div>`); }
+  else if (act === "stats"){ const st = statsOf(me.username); openList("📊 Statistics", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Room messages: ${st.room}<br>Private messages: ${st.pm}<br>Total messages: ${st.total}<br>Rank: ${(rankOf(st.total) || {}).name || "—"}<br>🪙 $Purse: ${purseText()}</div>`); }
   else if (act === "merchants") openShop();
   else if (act === "gifts"){
     const gs = await get(ref(db, "avacsbd/gifts/" + keyOf(me.username))).catch(() => null);
@@ -2062,7 +2077,11 @@ $("trSend").onclick = async () => {
   if (target.key === keyOf(me.username)) return toast("You cannot transfer to yourself");
   await loadBonus();
   if (!isSuper() && (bonusCache.points || 0) < amt) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
-  if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
+  if (!isSuper()){
+    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if ((cur.points || 0) < amt) return; cur.points = (cur.points || 0) - amt; return cur; });
+    if (!tx.committed) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
+    bonusCache.points = (bonusCache.points || 0) - amt;
+  }
   await update(ref(db, "avacsbd/bonus/" + target.key), { points: increment(amt) });
   purseLog("💸 Sent 🪙 $" + amt + " to " + target.name);
   push(ref(db, "avacsbd/pursehistory/" + target.key), { text: "💸 " + me.username + " sent you 🪙 $" + amt, t: Date.now(), from: me.username, amt });
@@ -2090,7 +2109,8 @@ async function spinRoulette(bet){
   if (!isSuper() && (bonusCache.points || 0) < amt){ renderRoulette("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); return; }
   roulBusy = true;
   if (!isSuper()){
-    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
+    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if ((cur.points || 0) < amt) return; cur.points = (cur.points || 0) - amt; return cur; });
+    if (!tx.committed){ roulBusy = false; renderRoulette("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); return; }
     await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(amt) });
     push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette bet from " + me.username + " — 🪙 $" + amt, t: Date.now() });
   }
@@ -2109,6 +2129,7 @@ async function spinRoulette(bet){
     if (bet === col) win = amt * (bet === "green" ? 14 : 2);
     if (win && !isSuper()){
       await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(win) });
+      await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(-win) });
       {
         push(ref(db, "avacsbd/pursehistory/" + keyOf(me.username)), { text: "💸 Faruk8 sent you 🪙 $" + win, t: Date.now(), from: "Faruk8", amt: win });
         push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette prize to " + me.username + " — 🪙 $" + win, t: Date.now() });
@@ -2161,10 +2182,14 @@ $("albumMenuChoose").onclick = async () => {
   else if (act === "info") openList("ℹ️ Album information", `<table class="cp-table"><tbody><tr><td class="cp-k">Name</td><td class="cp-v">${esc(al.name)}</td></tr><tr><td class="cp-k">Type</td><td class="cp-v">${esc(al.type || "Public")}</td></tr><tr><td class="cp-k">Photos</td><td class="cp-v">${albumPhotoCount(al)}</td></tr><tr><td class="cp-k">Created</td><td class="cp-v">${albumDate(al.created)}</td></tr></tbody></table>`);
 };
 $("photoMenuOk").onclick = () => {
-  try { if (window.AvPhotoBridge) AvPhotoBridge.setCapture(photoMode === "make"); } catch (e) {}
-  if (photoMode === "make"){ $("photoMenuModal").hidden = true; const c = $("edPhotoCam"); if (c) c.click(); else toast("Open your profile's Change first"); }
-  else if (photoMode === "file"){ $("photoMenuModal").hidden = true; const f = $("edPhotoFile"); if (f) f.click(); else toast("Open your profile's Change first"); }
-  else { const url = $("photoUrlIn").value.trim(); if (!url) return toast("Paste the photo link first"); loadPhotoFromUrl(url); }
+  if (photoMode === "make" || photoMode === "file"){
+    $("photoMenuModal").hidden = true;
+    if (window.AvPhotoBridge){ try { AvPhotoBridge.setCapture(photoMode === "make"); } catch (e) {} return; }
+    const inp = $(photoMode === "make" ? "edPhotoCam" : "edPhotoFile");
+    if (inp) inp.click(); else toast("Open your profile's Change first");
+    return;
+  }
+  const url = $("photoUrlIn").value.trim(); if (!url) return toast("Paste the photo link first"); loadPhotoFromUrl(url);
 };
 async function openLottery(){
   await loadBonus();
@@ -2207,7 +2232,9 @@ async function openBonusolizator(){
     if (bonusCache.lastBonus === todayStr()) return toast("Already used today");
     const prizes = [5, 10, 10, 15, 15, 20, 20, 25, 30, 50];
     const prize = prizes[Math.floor(Math.random() * prizes.length)];
-    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(prize), lastBonus: todayStr() });
+    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if (cur.lastBonus === todayStr()) return; cur.lastBonus = todayStr(); cur.points = (cur.points || 0) + prize; return cur; });
+    if (!tx.committed) return toast("Already used today");
+    bonusCache.lastBonus = todayStr(); bonusCache.points = (bonusCache.points || 0) + prize;
     purseLog("🎁 Bonusolizator prize: 🪙 $" + prize);
     openList("🎁 Bonusolizator", `<div style="text-align:center;padding:14px"><div style="font-size:40px">🎉</div><b>You won 🪙 $${prize} points!</b></div>`);
     } finally { window.__bonBusy = false; }
@@ -2228,9 +2255,9 @@ $("annPost").onclick = async () => {
   toast("📣 Announcement posted");
 };
 function watchAnnounce(){
-  let lastT = 0;
-  get(ref(db, "avacsbd/announce")).then(s => { if (s && s.exists()) lastT = s.val().t || 0; }).catch(() => {});
-  listenGlobal(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; const lastShown = +(localStorage.getItem("avacsbd_ann_last") || 0); if (Date.now() - lastShown < 3600000) return; localStorage.setItem("avacsbd_ann_last", String(Date.now())); notifyPopup("📣 Announcement", "<b>" + esc(an.from) + "</b>: " + esc(an.text)); } }));
+  let lastT = 0, annReady = false;
+  get(ref(db, "avacsbd/announce")).then(s => { if (s && s.exists()) lastT = s.val().t || 0; annReady = true; }).catch(() => { annReady = true; });
+  listenGlobal(onValue(ref(db, "avacsbd/announce"), (s) => { if (!annReady || !s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; const lastShown = +(localStorage.getItem("avacsbd_ann_last") || 0); if (Date.now() - lastShown < 3600000) return; localStorage.setItem("avacsbd_ann_last", String(Date.now())); notifyPopup("📣 Announcement", "<b>" + esc(an.from) + "</b>: " + esc(an.text)); } }));
 }
 async function openAddNews(){
   if (!isSuper()) return toast("Only the admin (Faruk8) can add news");
@@ -2461,13 +2488,15 @@ async function send(){
   if (me.pmcolor) m.tc = me.pmcolor;
   const statInc = { u: me.username, room: increment(1) };
   if (chatMode.type === "room"){
-    lastRoomSendAt = Date.now(); lastRoomMsgText = text.toLowerCase();
-    try { await push(ref(db, "avacsbd/chat/" + chatMode.id), m); }
+    const roomId = chatMode.id;
+    lastRoomSendAt = Date.now();
+    try { await push(ref(db, "avacsbd/chat/" + roomId), m); }
     catch (e) { $("msgInput").value = text; toast("\u26A0\uFE0F Message failed to send \u2014 check your connection"); return; }
+    lastRoomMsgText = text.toLowerCase();
     update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
     update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });
-    update(ref(db, "avacsbd/roomstats/" + chatMode.id), { total: increment(1) });
-    trimRoomMsgs(chatMode.id);
+    update(ref(db, "avacsbd/roomstats/" + roomId), { total: increment(1) });
+    trimRoomMsgs(roomId);
   }
 }
 
@@ -2513,7 +2542,7 @@ function tryPmPopup(){
 function hidePmPopup(){ clearTimeout(popupTimer); if (!$("pmPopup").hidden) $("pmPopup").hidden = true; setTimeout(tryPmPopup, 350); }
 $("pmPopupClose").onclick = () => hidePmPopup();
 $("pmPopupReply").onclick = () => { hidePmPopup(); if (popupFrom){ menuUser = popupFrom; $("qpTo").textContent = popupFrom; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); } };
-$("pmPopupProfile").onclick = () => { $("pmPopup").hidden = true; if (popupFrom) showProfile({ u: popupFrom }); };
+$("pmPopupProfile").onclick = () => { const f = popupFrom; hidePmPopup(); if (f) showProfile({ u: f }); };
 
 function loadInbox(){
   listenGlobal(onValue(ref(db, "avacsbd/inbox/" + keyOf(me.username)), (s) => {
@@ -2525,7 +2554,7 @@ function loadInbox(){
     entries.sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).forEach(([k, v]) => {
       const prev = seenInbox[k];
       seenInbox[k] = v.t || 0;
-      if (inboxReady && prev !== undefined && (v.t || 0) > prev) maybePopup(v);
+      if (inboxReady && (v.t || 0) > (prev || 0)) maybePopup(v);
       const row = document.createElement("div"); row.className = "pm-row";
       row.innerHTML = `<span><b>${esc(v.u)}</b> — ${esc(v.last || "")}</span>` + (v.unread ? `<span class="pm-badge">${v.unread}</span>` : "");
       row.onclick = () => openPmDialog(v.u);
@@ -2724,3 +2753,13 @@ $("btnResetPass").onclick = async () => {
   $("loginUser").value = user; $("loginPass").value = "";
   toast("Password changed ✅ — now login with your new password");
 };
+
+// Keyboard access: selectable rows are focusable and Enter/Space activates them.
+(function(){
+  const SEL = ".rrow, .comm-item, .set-row, .cb-row, .pml-row, .list-row, .room-row, .pm-row";
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target && e.target.matches && e.target.matches(SEL)){ e.preventDefault(); e.target.click(); }
+  });
+  const mark = (root) => { if (!root || root.nodeType !== 1) return; if (root.matches && root.matches(SEL)) root.tabIndex = 0; if (root.querySelectorAll) root.querySelectorAll(SEL).forEach(el => { el.tabIndex = 0; }); };
+  new MutationObserver((muts) => { muts.forEach(mt => mt.addedNodes.forEach(mark)); }).observe(document.body, { childList: true, subtree: true });
+})();
