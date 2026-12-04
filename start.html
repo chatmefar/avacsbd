@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=85">
+<link rel="stylesheet" href="style.css?v=86">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -192,6 +192,17 @@
     <div class="set-btns"><button id="feCancel" class="set-btn">Cancel</button><button id="feOk" class="set-btn">OK</button></div>
   </div>
 </div>
+<div id="gmailModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>📧 Add your Gmail</span><button id="gmX" class="set-x">✕</button></div>
+    <div style="padding:12px 14px">
+      <div style="margin-bottom:10px">Give your Gmail ID here — if you ever forget your password, you can reset it with a code sent to this Gmail.</div>
+      <div class="fld-label">Gmail ID</div>
+      <input id="gmInput" type="email" maxlength="80" placeholder="yourname@gmail.com" autocomplete="email" style="width:100%">
+      <div class="qp-btns" style="margin-top:14px"><button id="gmSave" class="set-btn" type="button">Save</button><button id="gmClose" class="set-btn" type="button">Close</button></div>
+    </div>
+  </div>
+</div>
 <div id="registerModal" class="smodal" hidden>
   <div class="smodal-card set-card">
     <div class="set-title"><span>Registration</span><button id="rg2X" class="set-x">✕</button></div>
@@ -341,7 +352,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=147"></script>
+<script type="module" src="app.js?v=148"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

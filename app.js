@@ -142,7 +142,7 @@ async function startSession(profile, tok){
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
-  if (justRegistered){ justRegistered = false; openRoom(homeRoom); }
+  if (justRegistered){ justRegistered = false; openRoom(homeRoom); if (!me.email) setTimeout(askGmailPopup, 5000); }
   else if (place && place.type === "room" && place.id && place.name) openRoom({ id: place.id, name: place.name, topic: place.topic || "" });
   else openRoom(homeRoom);
 }
@@ -295,6 +295,20 @@ $("regChange").onclick = () => {
   $("rg2User").value = $("regNick").value.trim();
   $("rg2Pass").value = ""; $("rg2Pass2").value = "";
   $("registerModal").hidden = false;
+};
+function askGmailPopup(){ if (!me || me.email) return; $("gmInput").value = ""; $("gmailModal").hidden = false; }
+$("gmX").onclick = () => { $("gmailModal").hidden = true; };
+$("gmClose").onclick = () => { $("gmailModal").hidden = true; };
+$("gmSave").onclick = async () => {
+  const v = $("gmInput").value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return errorDialog("Write a correct Gmail address");
+  const btn = $("gmSave"); setBusy(btn, true); btn.classList.add("busy");
+  const r = await api({ action: "updateprofile", user: me.username, token, email: v }).catch(() => null);
+  setBusy(btn, false); btn.classList.remove("busy");
+  if (!r || !r.ok) return errorDialog(r ? r.error : "Server problem \u2014 try again");
+  me.email = v; publishProfile();
+  $("gmailModal").hidden = true;
+  toast("\u2714 Gmail saved \u2014 password reset is now possible");
 };
 $("rg2Close").onclick = () => { $("registerModal").hidden = true; if (!me) $("connectModal").hidden = false; };
 $("rg2X").onclick = () => { $("registerModal").hidden = true; if (!me) $("connectModal").hidden = false; };
@@ -922,7 +936,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
