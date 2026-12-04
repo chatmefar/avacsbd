@@ -1211,16 +1211,7 @@ function addMsg(m){
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
   const own = me && m.u === me.username;
   if (!own && isIgnored(m.u)) return;
-  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys";
-    if (m.goRoom && m.goName && (m.text || "").indexOf(m.goName) >= 0){
-      const parts = m.text.split(m.goName);
-      sd.appendChild(document.createTextNode(parts[0]));
-      const gl = document.createElement("span"); gl.className = "sys-go"; gl.textContent = m.goName;
-      gl.onclick = () => { const r = [...DEFAULT_ROOMS, ...customRooms].find(x => x.id === m.goRoom); if (!r){ toast("That room is no longer available"); return; } if (chatMode && chatMode.type === "room" && chatMode.id === r.id){ toast("You are already in this room"); return; } openRoom(r); };
-      sd.appendChild(gl);
-      sd.appendChild(document.createTextNode(parts.slice(1).join(m.goName)));
-    } else sd.textContent = m.text;
-    box.appendChild(sd); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
+  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); box.appendChild(sd); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1233,6 +1224,39 @@ function addMsg(m){
   box.appendChild(d);
   if (chatMode && chatMode.type === "room" && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
   if (own || nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
+}
+function followRoomLink(m){
+  const r = [...DEFAULT_ROOMS, ...customRooms].find(x => x.id === m.goRoom);
+  if (!r){ toast("That room is no longer available"); return; }
+  if (chatMode && chatMode.type === "room" && chatMode.id === r.id){ toast("You are already in this room"); return; }
+  openRoom(r);
+}
+async function openMoveUser(m){
+  const u = m.goUser; if (!u) return;
+  const p = await cmProfileOf(u);
+  const rows = [];
+  if (p.gender) rows.push("Gender: <b>" + esc(p.gender) + "</b>");
+  if (p.country) rows.push("Country/region: <b>" + esc(p.country) + "</b>");
+  if (p.city) rows.push("City: <b>" + esc(p.city) + "</b>");
+  if (p.about) rows.push("Personal: <b>" + esc(p.about) + "</b>");
+  rows.push("Now in room: <b>" + esc(m.goName || p.room || "—") + "</b>");
+  openList("\uD83D\uDC64 " + u, `<div style="padding:12px 14px"><button id="mvGo" class="set-btn" style="width:100%;margin-bottom:10px">\uD83D\uDEAA Go to the room \u2014 ${esc(m.goName || "")}</button>${p.photo ? `<div style="text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div><br>` : ""}<div style="line-height:1.8">${rows.join("<br>")}</div></div>`);
+  const b = $("mvGo"); if (b) b.onclick = () => { $("listModal").hidden = true; followRoomLink(m); };
+}
+function sysFragment(m){
+  const frag = document.createDocumentFragment();
+  const addText = (txt, parent) => {
+    if (m.goRoom && m.goName && txt.indexOf(m.goName) >= 0){
+      const parts = txt.split(m.goName);
+      parts.forEach((p, i) => { if (p) parent.appendChild(document.createTextNode(p)); if (i < parts.length - 1){ const gl = document.createElement("span"); gl.className = "sys-go"; gl.textContent = m.goName; gl.onclick = () => followRoomLink(m); parent.appendChild(gl); } });
+    } else if (txt) parent.appendChild(document.createTextNode(txt));
+  };
+  const t = m.text || "";
+  if (m.goUser && t.indexOf(m.goUser) >= 0){
+    const parts = t.split(m.goUser);
+    parts.forEach((p, i) => { addText(p, frag); if (i < parts.length - 1){ const us = document.createElement("span"); us.className = "sys-user"; us.textContent = m.goUser; us.onclick = () => openMoveUser(m); frag.appendChild(us); } });
+  } else addText(t, frag);
+  return frag;
 }
 let chatPushed = false;
 function pushChatState(){ if (!chatPushed){ history.pushState({ av: "chat" }, ""); chatPushed = true; } }
@@ -1260,8 +1284,8 @@ function openRoom(room){
   me.lastRoom = room.name;
   update(ref(db, "avacsbd/profiles/" + myKey), { room: room.name });
   if (prevRoom){
-    push(ref(db, "avacsbd/chat/" + prevRoom.id), { u: "System", sys: 1, text: "\uD83D\uDEB6 " + me.username + " went to " + room.name, goRoom: room.id, goName: room.name, t: Date.now() }).catch(() => {});
-    push(ref(db, "avacsbd/chat/" + room.id), { u: "System", sys: 1, text: "\uD83D\uDEB6 " + me.username + " came from " + prevRoom.name, goRoom: prevRoom.id, goName: prevRoom.name, t: Date.now() }).catch(() => {});
+    push(ref(db, "avacsbd/chat/" + prevRoom.id), { u: "System", sys: 1, text: "\uD83D\uDEB6 " + me.username + " went to " + room.name, goRoom: room.id, goName: room.name, goUser: me.username, t: Date.now() }).catch(() => {});
+    push(ref(db, "avacsbd/chat/" + room.id), { u: "System", sys: 1, text: "\uD83D\uDEB6 " + me.username + " came from " + prevRoom.name, goRoom: prevRoom.id, goName: prevRoom.name, goUser: me.username, t: Date.now() }).catch(() => {});
   }
   const seat = ref(db, "avacsbd/members/" + room.id + "/" + myKey);
   set(seat, { u: me.username, color: me.color, icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", inv: !!me.inv, t: Date.now() });
