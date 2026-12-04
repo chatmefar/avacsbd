@@ -1604,20 +1604,24 @@ $("trSend").onclick = async () => {
   $("sentBody").innerHTML = `🪙 <b>${amt}</b> points sent to " <b>${esc(target.name)}</b> "<br>successfully`;
   $("sentModal").hidden = false;
 };
-let roulBusy = false;
-async function openRoulette(){ await loadBonus(); renderRoulette("Place your bet — 🪙 10 per spin"); $("rouletteModal").hidden = false; }
+let roulBusy = false, roulAmt = 10;
+async function openRoulette(){ await loadBonus(); renderRoulette("Place your bet"); $("rouletteModal").hidden = false; }
 function renderRoulette(msg, ball){
   const bal = isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0);
   const b = ball || { n: "?", col: "none" };
-  $("rouletteBody").innerHTML = `<div class="roul-wrap"><div class="roul-bal">Balance: <b>${bal}</b> · Bet: <b>🪙 10</b></div><div class="roul-ball ${b.col}">${b.n}</div><div class="roul-msg">${esc(msg)}</div><div class="roul-btns"><button data-bet="red" class="roul-btn red">🔴 Red ×2</button><button data-bet="black" class="roul-btn black">⚫ Black ×2</button><button data-bet="green" class="roul-btn green">🟢 Green ×14</button></div><div class="rs-note" style="margin-top:10px">Numbers 0–14 · 0 is green, even is red, odd is black</div></div>`;
+  $("rouletteBody").innerHTML = `<div class="roul-wrap"><div class="roul-bal">Balance: <b>${bal}</b></div><div class="roul-betrow"><span>Bet amount</span><input id="roulBetAmt" type="number" min="1" step="1" value="${roulAmt}"> <span>🪙</span></div><div class="roul-ball ${b.col}">${b.n}</div><div class="roul-msg">${esc(msg)}</div><div class="roul-btns"><button data-bet="red" class="roul-btn red">🔴 Red ×2</button><button data-bet="black" class="roul-btn black">⚫ Black ×2</button><button data-bet="green" class="roul-btn green">🟢 Green ×14</button></div><div class="rs-note" style="margin-top:10px">Numbers 0–14 · 0 is green, even is red, odd is black</div></div>`;
+  const amtIn = $("roulBetAmt"); if (amtIn) amtIn.addEventListener("input", () => { const v = parseInt(amtIn.value, 10); if (v > 0) roulAmt = v; });
   $("rouletteBody").querySelectorAll("[data-bet]").forEach(b2 => b2.onclick = () => spinRoulette(b2.dataset.bet));
 }
 async function spinRoulette(bet){
   if (roulBusy) return;
+  const amtIn2 = $("roulBetAmt"); const amt = Math.floor(Number(amtIn2 && amtIn2.value)) || 0;
+  if (amt < 1){ renderRoulette("Write your bet amount first (at least 🪙 1)"); return; }
+  roulAmt = amt;
   await loadBonus();
-  if (!isSuper() && (bonusCache.points || 0) < 10){ renderRoulette("Not enough points — you need 🪙 10"); return; }
+  if (!isSuper() && (bonusCache.points || 0) < amt){ renderRoulette("Not enough points — you have 🪙 " + (bonusCache.points || 0)); return; }
   roulBusy = true;
-  if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-10) });
+  if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
   const n = Math.floor(Math.random() * 15);
   const col = n === 0 ? "green" : (n % 2 === 0 ? "red" : "black");
   let i = 0;
@@ -1630,11 +1634,18 @@ async function spinRoulette(bet){
   }, 90);
   async function finishSpin(){
     let win = 0;
-    if (bet === col) win = bet === "green" ? 140 : 20;
-    if (win) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(win) });
+    if (bet === col) win = amt * (bet === "green" ? 14 : 2);
+    if (win){
+      await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(win) });
+      if (!isSuper()){
+        await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(-win) });
+        push(ref(db, "avacsbd/pursehistory/" + keyOf(me.username)), { text: "💸 Faruk8 sent you 🪙 " + win, t: Date.now(), from: "Faruk8", amt: win });
+        push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette prize to " + me.username + " — 🪙 " + win, t: Date.now() });
+      }
+    }
     await loadBonus();
-    purseLog("🎰 Roulette: bet " + bet + ", ball " + n + " (" + col + ")" + (win ? " — won 🪙 " + win : " — lost 🪙 10"));
-    renderRoulette("Ball: " + n + " " + (col === "green" ? "🟢" : col === "red" ? "🔴" : "⚫") + (win ? " — YOU WON 🪙 " + win + "!" : " — you lost 🪙 10"), { n, col });
+    purseLog("🎰 Roulette: bet 🪙 " + amt + " on " + bet + ", ball " + n + " (" + col + ")" + (win ? " — won 🪙 " + win : " — lost 🪙 " + amt));
+    renderRoulette("Ball: " + n + " " + (col === "green" ? "🟢" : col === "red" ? "🔴" : "⚫") + (win ? " — YOU WON 🪙 " + win + "!" : " — you lost 🪙 " + amt), { n, col });
     roulBusy = false;
   }
 }
