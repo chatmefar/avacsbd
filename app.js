@@ -444,7 +444,27 @@ function openChatMenu(u){
 }
 $("cmClose").onclick = () => { $("chatMenuModal").hidden = true; };
 $("cmApply").onclick = () => cmActivate();
-$("cmWho").onclick = () => { $("chatMenuModal").hidden = true; $("usersPanel").hidden = false; };
+$("cmWho").onclick = () => { $("chatMenuModal").hidden = true; openUsersInRoom(); };
+let urSel = 0;
+function openUsersInRoom(){
+  const mem = (typeof lastMembers !== "undefined" && lastMembers) ? lastMembers : [];
+  urSel = 0;
+  const box = $("urList"); box.innerHTML = "";
+  if (!mem.length){ box.innerHTML = `<div class="list-empty">Nobody is in this room.</div>`; }
+  mem.forEach((mb, i) => {
+    const row = document.createElement("div");
+    row.className = "set-row" + (i === urSel ? " sel" : "");
+    const g = /^m/i.test(mb.gender || "") ? '<span style="color:#1663c7;font-weight:900">♂</span> ' : /^f/i.test(mb.gender || "") ? '<span style="color:#e75480;font-weight:900">♀</span> ' : '<span style="color:#888;font-weight:900">⚥</span> ';
+    const right = (mb.country ? String(mb.country).toUpperCase() : "") || mb.about || "—";
+    row.innerHTML = `<span class="set-label">${g}${iconHtml(mb)} <b style="color:${mb.color || "#1663c7"}">${esc(mb.u)}</b></span><span class="set-value">${esc(right)}</span>`;
+    row.onclick = () => { if (urSel === i) urAboutOpen(); else { urSel = i; [...box.children].forEach((c, j) => c.classList.toggle("sel", j === urSel)); } };
+    box.appendChild(row);
+  });
+  $("usersRoomModal").hidden = false;
+}
+function urAboutOpen(){ const mem = (typeof lastMembers !== "undefined" && lastMembers) ? lastMembers : []; const mb = mem[urSel]; if (!mb) return; $("usersRoomModal").hidden = true; showProfile({ u: mb.u }); }
+$("urClose").onclick = () => { $("usersRoomModal").hidden = true; };
+$("urAbout").onclick = () => urAboutOpen();
 async function cmProfileOf(u){ const sn = await get(ref(db, "avacsbd/profiles/" + keyOf(u))).catch(() => null); return (sn && sn.val()) || {}; }
 async function cmActivate(){
   if (!menuUser) return;
@@ -719,7 +739,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;

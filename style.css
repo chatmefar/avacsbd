@@ -325,3 +325,13 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 #cbMenuModal .set-btns { padding: 6px 10px; }
 #cbMenuModal .set-btn { font-size: 15px; padding: 5px 14px; }
 .cbm-head { background: linear-gradient(180deg, #b9c4f5, #8b9ae8); color: #fff; font-size: 15.5px; font-weight: 700; padding: 4px 10px; text-shadow: 0 1px 2px rgba(40,40,120,.5); border-bottom: 1px solid #8f97e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Users in room — compact like the original AVACS */
+#usersRoomModal .settings-dialog { width: min(430px, 96vw); }
+#usersRoomModal .settings-title { font-size: 16.5px; padding: 4px 10px; }
+#urList { max-height: 58vh; overflow-y: auto; }
+#urList .set-row { font-family: Arial, Helvetica, sans-serif; font-size: 15px; }
+#urList .set-label { width: 56%; padding: 3.5px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#urList .set-value { padding: 3.5px 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#usersRoomModal .set-btns { padding: 6px 10px; }
+#usersRoomModal .set-btn { font-size: 15px; padding: 5px 18px; }
