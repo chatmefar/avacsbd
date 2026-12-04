@@ -1732,6 +1732,7 @@ $("albumMenuChoose").onclick = async () => {
   else if (act === "info") openList("ℹ️ Album information", `<table class="cp-table"><tbody><tr><td class="cp-k">Name</td><td class="cp-v">${esc(al.name)}</td></tr><tr><td class="cp-k">Type</td><td class="cp-v">${esc(al.type || "Public")}</td></tr><tr><td class="cp-k">Photos</td><td class="cp-v">${albumPhotoCount(al)}</td></tr><tr><td class="cp-k">Created</td><td class="cp-v">${albumDate(al.created)}</td></tr></tbody></table>`);
 };
 $("photoMenuOk").onclick = () => {
+  try { if (window.AvPhotoBridge) AvPhotoBridge.setCapture(photoMode === "make"); } catch (e) {}
   if (photoMode === "make"){ $("photoMenuModal").hidden = true; const c = $("edPhotoCam"); if (c) c.click(); else toast("Open your profile's Change first"); }
   else if (photoMode === "file"){ $("photoMenuModal").hidden = true; const f = $("edPhotoFile"); if (f) f.click(); else toast("Open your profile's Change first"); }
   else { const url = $("photoUrlIn").value.trim(); if (!url) return toast("Paste the photo link first"); loadPhotoFromUrl(url); }
