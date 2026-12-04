@@ -317,3 +317,11 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 #chatMenuModal .comm-item { font-family: Arial, Helvetica, sans-serif; font-size: 15px; padding: 3.5px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #chatMenuModal .set-btns { padding: 6px 10px; }
 #chatMenuModal .set-btn { font-size: 15px; padding: 5px 16px; }
+
+/* Contacts book user menu — compact like the original AVACS */
+#cbMenuModal .settings-dialog { width: min(400px, 94vw); }
+#cbMenuModal .settings-title { font-size: 16.5px; padding: 4px 10px; }
+#cbMenuModal .comm-item { font-family: Arial, Helvetica, sans-serif; font-size: 15px; padding: 3.5px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cbMenuModal .set-btns { padding: 6px 10px; }
+#cbMenuModal .set-btn { font-size: 15px; padding: 5px 14px; }
+.cbm-head { background: linear-gradient(180deg, #b9c4f5, #8b9ae8); color: #fff; font-size: 15.5px; font-weight: 700; padding: 4px 10px; text-shadow: 0 1px 2px rgba(40,40,120,.5); border-bottom: 1px solid #8f97e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

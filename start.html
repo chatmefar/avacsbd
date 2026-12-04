@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=52">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -276,7 +276,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=66"></script>
+<script type="module" src="app.js?v=67"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -308,6 +308,16 @@
     <div class="set-btns"><button id="cmApply" class="set-btn">Apply</button><button id="cmWho" class="set-btn">Who in room</button></div>
   </div>
 </div>
+<div id="cbMenuModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>Contacts book</span><button id="cbmClose" class="set-x">✕</button></div>
+    <div class="cbm-head" id="cbmHead"></div>
+    <div class="comm-list" id="cbmList"></div>
+    <div class="set-btns"><button id="cbmChoose" class="set-btn">Choose</button><button id="cbmIgnore" class="set-btn">Add/remove ignore</button></div>
+    <div class="set-btns" style="justify-content:center"><button id="cbmInfo" class="set-btn">Info</button></div>
+  </div>
+</div>
+
 <div id="quickPmModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
     <div class="settings-title"><span>✉️ Private message</span><button id="qpClose" class="set-x">✕</button></div>

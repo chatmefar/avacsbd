@@ -116,6 +116,7 @@ async function startSession(profile, tok){
   loadContacts();
   watchGifts();
   watchAnnounce();
+  watchInvites();
   show("rooms");
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
@@ -565,7 +566,85 @@ function renderContactsBook(){
   }).join("");
   $("cbList").querySelectorAll(".cb-row").forEach(el => { el.onclick = () => { const i = +el.dataset.i; if (cbSel === i) cbInfo(); else { cbSel = i; renderContactsBook(); } }; });
 }
-function cbInfo(){ const r = cbRows[cbSel]; if (!r) return; $("contactsModal").hidden = true; showProfile({ u: r.u }); }
+function cbInfo(){ const r = cbRows[cbSel]; if (!r) return; $("contactsModal").hidden = true; openCbMenu(r.u); }
+let cbmUser = null, cbmItems = [], cbmSel = 0;
+async function openCbMenu(u){
+  cbmUser = u; cbmSel = 0;
+  const p = await cmProfileOf(u);
+  const g = /^m/i.test(p.gender || "") ? "♂" : /^f/i.test(p.gender || "") ? "♀" : "⚥";
+  $("cbmHead").textContent = g + " " + u + (p.country ? ": " + String(p.country).toUpperCase() : "");
+  const st = statsOf(u);
+  const rk = rankOf(st.total);
+  const inRoom = chatMode && chatMode.type === "room";
+  const roomName = inRoom ? (([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}).name || chatMode.name || "") : "";
+  cbmItems = [
+    ["pm", "Private message"],
+    ["history", "Private messages history"],
+    ["photo", p.photo ? "View photo" : "No photo"],
+    ["albums", "Photoalbums"],
+    ["info", "Information"],
+    ["rating", "Rating - " + (rk ? rk + " " : "") + "[" + st.total + "]"],
+    ["status", "Status - " + (presenceSet.has(keyOf(u)) ? "online" : "offline")],
+    ["delcontact", "Delete from Contacts book"]
+  ];
+  if (String(u).toLowerCase() === "faruk8") cbmItems.push(["supermod", u + " - SuperModerator!"]);
+  cbmItems.push(["send", "Send ..."]);
+  cbmItems.push(["transfer", "Transfer from purse"]);
+  cbmItems.push(["gift", "Make gift"]);
+  cbmItems.push(["invite", inRoom ? "Invite to '" + roomName + "'" : "Invite to room"]);
+  cbmItems.push(["distance", "Distance is unknown"]);
+  const list = $("cbmList"); list.innerHTML = "";
+  cbmItems.forEach(([act, label], i) => {
+    const d = document.createElement("div");
+    d.className = "comm-item" + (i === cbmSel ? " sel" : "");
+    d.textContent = label;
+    d.onclick = () => { if (cbmSel === i) cbmActivate(); else { cbmSel = i; [...list.children].forEach((c, j) => c.classList.toggle("sel", j === cbmSel)); } };
+    list.appendChild(d);
+  });
+  $("cbMenuModal").hidden = false;
+}
+$("cbmClose").onclick = () => { $("cbMenuModal").hidden = true; };
+$("cbmChoose").onclick = () => cbmActivate();
+$("cbmInfo").onclick = () => { if (!cbmUser) return; $("cbMenuModal").hidden = true; showProfile({ u: cbmUser }); };
+$("cbmIgnore").onclick = () => { if (!cbmUser) return; const on = !isIgnored(cbmUser); setIgnore(cbmUser, on); toast(on ? ("🚫 " + cbmUser + " is now ignored") : ("✅ " + cbmUser + " is no longer ignored")); };
+async function cbmActivate(){
+  if (!cbmUser) return;
+  const act = cbmItems[cbmSel][0]; const u = cbmUser;
+  $("cbMenuModal").hidden = true;
+  if (act === "pm"){ menuUser = u; $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
+  else if (act === "history") openPM(u);
+  else if (act === "info") showProfile({ u });
+  else if (act === "photo"){ const p = await cmProfileOf(u); if (p.photo) openList("🖼️ Photo of " + u, `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); else toast(u + " has no photo"); }
+  else if (act === "albums"){ const p = await cmProfileOf(u); openList("📷 Photoalbums", p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="width:120px;height:120px;object-fit:cover;border-radius:8px" alt="photo"><div class="rs-note">1 photo</div></div>` : `<div class="list-empty">The photo album is empty.</div>`); }
+  else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
+  else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${presenceSet.has(keyOf(u)) ? "🟢 Online now" : "⚪ Offline"}<br>${esc(p.about || "No status written.")}</div>`); }
+  else if (act === "delcontact"){ await remove(ref(db, "avacsbd/contacts/" + keyOf(me.username) + "/" + keyOf(u))); toast("🗑️ " + u + " removed from your Contacts book"); }
+  else if (act === "supermod") toast("👑 " + u + " is the Super-Moderator of BD Live Chat");
+  else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
+  else if (act === "transfer") openTransfer(u);
+  else if (act === "gift") openShop(u);
+  else if (act === "invite"){
+    if (!(chatMode && chatMode.type === "room")) return toast("Open a room first, then invite");
+    const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name };
+    await set(ref(db, "avacsbd/invites/" + keyOf(u) + "/" + keyOf(me.username)), { from: me.username, roomId: chatMode.id, roomName: room.name, t: Date.now() });
+    toast("✉️ Invitation sent to " + u);
+  }
+  else if (act === "distance") toast("📍 Distance is unknown — locations are not collected");
+}
+function watchInvites(){
+  const myK = keyOf(me.username);
+  let ready = false; const seen = new Set();
+  get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; }).catch(() => { ready = true; });
+  listen(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; toast("✉️ " + (v.from || "Someone") + " invited you to '" + (v.roomName || "a room") + "' — Community → Invitations to rooms"); }));
+}
+async function openInvites(){
+  const s = await get(ref(db, "avacsbd/invites/" + keyOf(me.username))).catch(() => null);
+  const inv = s && s.val() ? Object.entries(s.val()) : [];
+  if (!inv.length){ openList("✉️ Invitations to rooms", "<div class='list-empty'>No invitations right now.</div>"); return; }
+  openList("✉️ Invitations to rooms", inv.map(([k, v]) => `<div class="cb-row"><span class="cb-name">✉️ <b>${esc(v.from || "")}</b> invited you to '${esc(v.roomName || "")}'</span><span><button class="mini-btn blue" data-join="${k}">Join</button> <button class="mini-btn" data-dis="${k}">✕</button></span></div>`).join(""));
+  $("listBody").querySelectorAll("[data-join]").forEach(b => b.onclick = async () => { const v = inv.find(x => x[0] === b.dataset.join)[1]; await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.join)); $("listModal").hidden = true; const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === v.roomId); if (room) openRoom(room); else toast("That room no longer exists"); });
+  $("listBody").querySelectorAll("[data-dis]").forEach(b => b.onclick = async () => { await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.dis)); openInvites(); });
+}
 $("cbInfo").onclick = cbInfo;
 $("cbClose").onclick = () => { $("contactsModal").hidden = true; };
 
@@ -616,7 +695,7 @@ function commAction(act){
     }).catch(() => openList("📤 Outgoing messages", "<div class='rs-note'>Could not load.</div>"));
   }
   else if (act === "files") openList("📄 Incoming files", "<div class='rs-note'>No incoming files.<br>File sharing is not available yet.</div>");
-  else if (act === "invites") openList("✉️ Invitations to rooms", "<div class='rs-note'>No invitations right now.</div>");
+  else if (act === "invites") openInvites();
   else if (act === "ignore"){
     if (!ignoreList.length) openList("🚫 Ignore-list", "<div class='rs-note'>Your ignore list is empty.<br>Open a user's profile and tap 🚫 Ignore to add someone — their messages will no longer show for you.</div>");
     else {
@@ -640,7 +719,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
