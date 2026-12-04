@@ -1514,6 +1514,18 @@ let msgBatch = null;
 const PAGE = 50;
 let chatKeys = new Set(), msgCap = PAGE;
 function resetChatPaging(){ chatKeys = new Set(); msgCap = PAGE; }
+async function trimRoomMsgs(roomId){
+  try {
+    const u = auth.currentUser; if (!u) return;
+    const tok = await u.getIdToken();
+    const r = await fetch("https://random-chat-world-default-rtdb.firebaseio.com/avacsbd/chat/" + roomId + ".json?auth=" + tok + "&shallow=true");
+    const keys = Object.keys((await r.json()) || {}).sort();
+    if (keys.length <= PAGE) return;
+    const del = {};
+    keys.slice(0, keys.length - PAGE).forEach(k => { del[k] = null; });
+    await update(ref(db, "avacsbd/chat/" + roomId), del);
+  } catch (e) {}
+}
 function noteMsgKey(k){ if (!k || chatKeys.has(k)) return false; chatKeys.add(k); return true; }
 function finishInitialLoad(){ flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }
 function trimMsgs(box){ while (box.children.length > msgCap) box.removeChild(box.firstElementChild); }
@@ -1631,6 +1643,7 @@ function openRoom(room){
   msgBatch = document.createDocumentFragment();
   listen(onChildAdded(query(ref(db, "avacsbd/chat/" + room.id), limitToLast(PAGE)), (s) => { if (!noteMsgKey(s.key)) return; const m = freshMsg(s); if (m) addMsg(m); }));
   get(query(ref(db, "avacsbd/chat/" + room.id), limitToLast(PAGE))).then(() => finishInitialLoad()).catch(() => finishInitialLoad());
+  trimRoomMsgs(room.id);
   pushChatState();
   sysMsg("You joined " + room.name + " 👋");
 }
@@ -2396,6 +2409,7 @@ async function send(){
     lastRoomSendAt = Date.now(); lastRoomMsgText = text.toLowerCase();
     push(ref(db, "avacsbd/chat/" + chatMode.id), m);
     update(ref(db, "avacsbd/roomstats/" + chatMode.id), { total: increment(1) });
+    trimRoomMsgs(chatMode.id);
   } else {
     push(ref(db, "avacsbd/pm/" + chatMode.id), m);
     const otherKey = keyOf(chatMode.other);
