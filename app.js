@@ -307,7 +307,8 @@ $("menuExit").onclick = () => menuGo("exit");
 $("aboutClose").onclick = () => $("aboutModal").hidden = true;
 $("aboutOk").onclick = () => $("aboutModal").hidden = true;
 $("exitBack").onclick = () => { location.reload(); };
-show("menu");
+show("login");
+if (!localStorage.getItem("avacsbd_session")) $("connectModal").hidden = false;
 
 // restore session: returning (already logged-in) users go straight in — no menu.
 // Only new / logged-out users see the Main menu first.
@@ -863,13 +864,15 @@ async function autoLogin(){
       // retrying a dead session.
       localStorage.removeItem("avacsbd_session");
       localStorage.removeItem("avacsbd_place");
+      $("connectModal").hidden = false;
       return;
     }
     if (attempt < 3) await new Promise(res => setTimeout(res, 1500));
   }
   // Server never answered, but the login is still saved — say so plainly
   // instead of silently dropping the user on the login screen.
-  errorDialog("Couldn't reach the server — your login is still saved. Tap Connect and try again, or reopen the app.");
+  $("connectModal").hidden = false;
+  errorDialog("Couldn't reach the server — your login is still saved. Check your connection and reopen the site.");
 }
 autoLogin();
 

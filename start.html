@@ -246,15 +246,15 @@
 <!-- ===== Connect / Registration dialog (classic AVACS) ===== -->
 <div id="connectModal" class="smodal" hidden>
   <div class="reg-dialog">
-    <div class="settings-title"><span>Registration</span><button id="regClose" class="set-x">✕</button></div>
+    <div class="settings-title"><span>Login</span><button id="regClose" class="set-x">✕</button></div>
     <label class="reg-label sel" id="lblNick" for="regNick">Your nick</label>
     <input id="regNick" class="reg-input" maxlength="20" autocomplete="username">
     <label class="reg-label" id="lblPass" for="regPass2">Password</label>
     <input id="regPass2" class="reg-input" type="password" maxlength="64" autocomplete="current-password">
     <div class="reg-btns">
-      <button id="regChange" class="menu-btn">Change</button>
+      <button id="regEnter" class="menu-btn">Login</button>
       <button id="regForgot" class="menu-btn">Forgot</button>
-      <button id="regEnter" class="menu-btn">Enter</button>
+      <button id="regChange" class="menu-btn">Registration</button>
     </div>
   </div>
 </div>
@@ -311,7 +311,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=138"></script>
+<script type="module" src="app.js?v=139"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
