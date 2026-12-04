@@ -1567,7 +1567,7 @@ function showPursePopup(from, amt, text){
   $("ppText").innerHTML = (from && amt) ? ("<b>" + esc(from) + "</b> sent you <b>🪙 " + amt + "</b> points") : esc(text || "");
   $("pursePopup").hidden = false;
   notifyAlert();
-  clearTimeout(ppTimer); ppTimer = setTimeout(() => { $("pursePopup").hidden = true; }, 9000);
+  clearTimeout(ppTimer); ppTimer = setTimeout(() => { $("pursePopup").hidden = true; }, 10000);
 }
 $("ppClose").onclick = () => { $("pursePopup").hidden = true; };
 $("ppOk").onclick = () => { $("pursePopup").hidden = true; };
