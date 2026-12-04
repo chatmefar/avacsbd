@@ -1128,7 +1128,7 @@ function openRowEditor(i){
     return;
   }
   if (i === 5){
-    const AVATARS = ["\uD83D\uDE00", "\uD83D\uDE0E", "\uD83D\uDE09", "\uD83D\uDE0D", "\uD83D\uDE1C", "\uD83C\uDF1F"];
+    const AVATARS = ["\uD83D\uDC31", "\uD83D\uDC3C", "\uD83E\uDD8A", "\uD83D\uDC0A", "\uD83D\uDC25", "\uD83E\uDD89", "\uD83E\uDD8B", "\uD83C\uDF52"];
     feState = { kind: "choice", field: "icon", value: me.icon || "" };
     feOpen("Avatar", `<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:6px 2px">` + AVATARS.map(e => `<button type="button" class="avatar-pick${e === feState.value ? " sel" : ""}" data-v="${e}">${e}</button>`).join("") + `</div><div class="comm-item${feState.value === "" ? " sel" : ""}" data-v="" style="text-align:center">Not chosen</div>`);
     $("feBody").querySelectorAll("[data-v]").forEach(el => el.onclick = () => {
