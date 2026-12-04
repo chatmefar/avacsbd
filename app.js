@@ -1211,7 +1211,16 @@ function addMsg(m){
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
   const own = me && m.u === me.username;
   if (!own && isIgnored(m.u)) return;
-  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.textContent = m.text; box.appendChild(sd); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
+  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys";
+    if (m.goRoom && m.goName && (m.text || "").indexOf(m.goName) >= 0){
+      const parts = m.text.split(m.goName);
+      sd.appendChild(document.createTextNode(parts[0]));
+      const gl = document.createElement("span"); gl.className = "sys-go"; gl.textContent = m.goName;
+      gl.onclick = () => { const r = [...DEFAULT_ROOMS, ...customRooms].find(x => x.id === m.goRoom); if (!r){ toast("That room is no longer available"); return; } if (chatMode && chatMode.type === "room" && chatMode.id === r.id){ toast("You are already in this room"); return; } openRoom(r); };
+      sd.appendChild(gl);
+      sd.appendChild(document.createTextNode(parts.slice(1).join(m.goName)));
+    } else sd.textContent = m.text;
+    box.appendChild(sd); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1239,6 +1248,7 @@ window.addEventListener("popstate", () => {
 });
 function openRoom(room){
   if (deletedRooms[room.id]){ room = DEFAULT_ROOMS[0] || customRooms[0]; if (!room){ toast("No rooms available"); return; } }
+  const prevRoom = (chatMode && chatMode.type === "room" && chatMode.id !== room.id) ? { id: chatMode.id, name: chatMode.name } : null;
   leaveChat();
   localStorage.setItem("avacsbd_place", JSON.stringify({ type: "room", id: room.id, name: room.name, topic: room.topic || "" }));
   chatMode = { type: "room", id: room.id, name: room.name };
@@ -1249,6 +1259,10 @@ function openRoom(room){
   const myKey = keyOf(me.username);
   me.lastRoom = room.name;
   update(ref(db, "avacsbd/profiles/" + myKey), { room: room.name });
+  if (prevRoom){
+    push(ref(db, "avacsbd/chat/" + prevRoom.id), { u: "System", sys: 1, text: "\uD83D\uDEB6 " + me.username + " went to " + room.name, goRoom: room.id, goName: room.name, t: Date.now() }).catch(() => {});
+    push(ref(db, "avacsbd/chat/" + room.id), { u: "System", sys: 1, text: "\uD83D\uDEB6 " + me.username + " came from " + prevRoom.name, goRoom: prevRoom.id, goName: prevRoom.name, t: Date.now() }).catch(() => {});
+  }
   const seat = ref(db, "avacsbd/members/" + room.id + "/" + myKey);
   set(seat, { u: me.username, color: me.color, icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", inv: !!me.inv, t: Date.now() });
   onDisconnect(seat).remove();
