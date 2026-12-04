@@ -115,6 +115,7 @@ async function startSession(profile, tok){
   loadInbox();
   loadContacts();
   watchGifts();
+  watchPurse();
   watchAnnounce();
   watchInvites();
   show("rooms");
@@ -740,7 +741,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -1369,7 +1370,7 @@ $("trSend").onclick = async () => {
   if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
   await update(ref(db, "avacsbd/bonus/" + target.key), { points: increment(amt) });
   purseLog("💸 Sent 🪙 " + amt + " to " + target.name);
-  push(ref(db, "avacsbd/pursehistory/" + target.key), { text: "💸 " + me.username + " sent you 🪙 " + amt, t: Date.now() });
+  push(ref(db, "avacsbd/pursehistory/" + target.key), { text: "💸 " + me.username + " sent you 🪙 " + amt, t: Date.now(), from: me.username, amt });
   $("transferModal").hidden = true;
   $("sentTitle").textContent = "Purse sent";
   $("sentBody").innerHTML = `🪙 <b>${amt}</b> points sent to " <b>${esc(target.name)}</b> "<br>successfully`;
@@ -1559,6 +1560,28 @@ async function renderShop(){
     toast("🎁 " + b.dataset.gift + " " + b.dataset.gname + " sent to " + target.name);
     renderShop();
   });
+}
+let ppTimer = null;
+function showPursePopup(from, amt, text){
+  if (!$("pmPopup").hidden){ setTimeout(() => showPursePopup(from, amt, text), 3500); return; }
+  $("ppText").innerHTML = (from && amt) ? ("<b>" + esc(from) + "</b> sent you <b>🪙 " + amt + "</b> points") : esc(text || "");
+  $("pursePopup").hidden = false;
+  notifyAlert();
+  clearTimeout(ppTimer); ppTimer = setTimeout(() => { $("pursePopup").hidden = true; }, 9000);
+}
+$("ppClose").onclick = () => { $("pursePopup").hidden = true; };
+$("ppOk").onclick = () => { $("pursePopup").hidden = true; };
+function watchPurse(){
+  const myKey = keyOf(me.username);
+  let ready = false;
+  get(ref(db, "avacsbd/pursehistory/" + myKey)).then(() => { ready = true; }).catch(() => { ready = true; });
+  listen(onChildAdded(ref(db, "avacsbd/pursehistory/" + myKey), (s) => {
+    if (!ready) return;
+    const g = s.val();
+    if (!g || !g.text || g.text.indexOf(" sent you ") < 0) return;
+    if (Date.now() - (g.t || 0) > 60000) return;
+    showPursePopup(g.from, g.amt, g.text);
+  }));
 }
 function watchGifts(){
   const myKey = keyOf(me.username);

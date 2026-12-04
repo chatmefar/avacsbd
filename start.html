@@ -200,6 +200,13 @@
 <input type="file" id="rsFile" accept="image/*" hidden>
 
 <!-- ===== New private message popup ===== -->
+<div id="pursePopup" class="pm-popup" hidden>
+  <div class="pm-popup-head"><span>💸 Purse received</span><button id="ppClose" class="users-close">✕</button></div>
+  <div id="ppText" class="pm-popup-text"></div>
+  <div class="pm-popup-btns">
+    <button id="ppOk" class="mini-btn blue" style="flex:1">OK</button>
+  </div>
+</div>
 <div id="pmPopup" class="pm-popup" hidden>
   <div class="pm-popup-head"><span id="pmPopupFrom"></span><button id="pmPopupClose" class="users-close">✕</button></div>
   <div id="pmPopupText" class="pm-popup-text"></div>
@@ -276,7 +283,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=74"></script>
+<script type="module" src="app.js?v=75"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
