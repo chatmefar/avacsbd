@@ -836,7 +836,7 @@ onValue(ref(db, "avacsbd/presence"), (s) => { presenceSet = new Set(s.exists() ?
 
 function publishProfile(){
   if (!me) return;
-  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, created: me.created || "", seen: Date.now() });
+  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, email: me.email || "", city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, created: me.created || "", seen: Date.now() });
 }
 
 // ---------- Profile ----------
@@ -847,12 +847,12 @@ function profCardHTML(info){
   const txt = (v) => esc(v || "—");
   let h = `<table class="cp-table"><tbody>`;
   h += row("Nick", `<b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b>`);
-  h += row(info.online ? "Now in room" : "Was in room", info.room ? esc(info.room) : (info.online ? "Not in a room" : "—"));
+  h += row("Password", "********");
   h += row("Photo", info.photo ? `<img class="cp-photo" src="${info.photo}" alt="photo">` : "Not available");
-  h += row("Photoalbums", "0");
+  h += row("Photoalbums", info.photo ? "1" : "0");
   h += row("Gender", txt(info.gender));
   h += row("Avatar", info.icon ? esc(info.icon) : "Not chosen");
-  h += row("Nick color", txt(info.color));
+  h += row("Nick color", info.color ? esc(String(info.color).toUpperCase()) : "—");
   h += row("Personal", txt(info.about));
   h += row("City", txt(info.city));
   h += row("Country/region", txt(info.country ? String(info.country).toUpperCase() : ""));
@@ -860,9 +860,8 @@ function profCardHTML(info){
   h += row("Friends count", String(info.friends != null ? info.friends : 0));
   h += row("Family status", txt(info.fam));
   h += row("Brothers/Sisters", (info.sib === "" || info.sib == null) ? "—" : String(info.sib));
+  h += row("E-mail", txt(info.email));
   h += row("User ID", info.id ? String(info.id) : "—");
-  h += row("ID opened", info.created ? fmtSeen(new Date(info.created).getTime()) : "—");
-  h += row("Last online", info.online ? "🟢 Online now" : (info.seen ? fmtSeen(info.seen) : "—"));
   h += `</tbody></table>`;
   return h;
 }
@@ -874,8 +873,8 @@ function renderProfile(){
   editColor = me.color || COLORS[0];
   const dots = COLORS.map(c => `<button type="button" class="cdot${c === editColor ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("");
   const sel = (v, cur) => v === cur ? " selected" : "";
-  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, created: me.created, room: (chatMode && chatMode.type === "room") ? chatMode.name : (me.lastRoom || ""), online: true, seen: Date.now() }) +
-    `<div class="ed-title">✏️ Edit profile</div>
+  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email }) +
+    `<button id="ownChange" class="set-btn" type="button" style="width:100%;margin-top:8px">Change</button><div id="ownEdit" hidden><div class="ed-title">✏️ Edit profile</div>
     <div class="ed-row"><span>Nick color</span><span class="ed-dots">${dots}</span></div>
     <div class="ed-row"><span>Gender</span><select id="edGender"><option value="Male"${sel("Male", me.gender)}>👨 Male</option><option value="Female"${sel("Female", me.gender)}>👩 Female</option><option value="Secret"${sel("Secret", me.gender)}>🤫 Secret</option></select></div>
     <div class="ed-row"><span>Country</span><input id="edCountry" maxlength="40" value="${esc(me.country || "")}"></div>
@@ -889,7 +888,8 @@ function renderProfile(){
     <button id="btnSaveProfile" class="wide-btn" type="button">💾 Save profile</button>` +
     `<div class="pin-row"><input id="myEmail" type="email" maxlength="60" placeholder="Your Gmail ID" value="${esc(me.email || "")}"><button id="btnSetEmail" class="mini-btn blue">Save Gmail</button></div>` +
     `<div class="pin-row"><input id="myPin" inputmode="numeric" maxlength="6" placeholder="Recovery PIN (4-6 digits)"><button id="btnSetPin" class="mini-btn blue">Save PIN</button></div>` +
-    `<p style="margin-top:8px;font-size:12.5px;color:#7a8ea6">Set a recovery PIN so you can reset your password from the login page if you forget it. Your info is saved in your BD Live Chat account.</p>`;
+    `<p style="margin-top:8px;font-size:12.5px;color:#7a8ea6">Set a recovery PIN so you can reset your password from the login page if you forget it. Your info is saved in your BD Live Chat account.</p></div>`;
+  const oc = $("ownChange"); if (oc) oc.onclick = () => { $("ownEdit").hidden = false; oc.hidden = true; };
   profileEditing = false;
   box.querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { profileEditing = true; }));
   box.querySelectorAll(".cdot").forEach(d => d.onclick = () => { profileEditing = true; editColor = d.dataset.c; box.querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === d)); });
@@ -1125,7 +1125,9 @@ async function showProfile(mb){
   profUser = info.u;
   $("profBody").innerHTML = profCardHTML(info);
   const ch = $("cpChange");
-  if (ch) ch.onclick = () => { $("profileModal").hidden = true; openProfileDlg(); };
+  if (ch){ ch.onclick = () => { $("profileModal").hidden = true; openProfileDlg(); }; }
+  const chRow = $("cpChangeRow");
+  if (chRow) chRow.hidden = info.u !== me.username;
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
   $("profIgnore").style.display = info.u === me.username ? "none" : "";
