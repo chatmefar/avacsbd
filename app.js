@@ -601,10 +601,9 @@ function renderContactsBook(){
   $("cbList").innerHTML = cbRows.map((r, i) => {
     const on = presenceSet.has(keyOf(r.u));
     const g = /^m/i.test(r.gender) ? '<span class="cb-g g-m">♂</span>' : /^f/i.test(r.gender) ? '<span class="cb-g g-f">♀</span>' : '<span class="cb-g" style="color:#888">⚥</span>';
-    return `<div class="cb-row${i === cbSel ? " sel" : ""}" data-i="${i}"><span class="cb-name">${g} ${esc(r.u)}</span><span class="cb-date">${fmtSeen(r.seen)}</span><span class="cb-st${on ? " on" : ""}">${on ? "Online" : "Offline"}</span><button class="mini-btn cb-del" data-u="${esc(r.u)}">\uD83D\uDDD1\uFE0F Remove</button></div>`;
+    return `<div class="cb-row${i === cbSel ? " sel" : ""}" data-i="${i}"><span class="cb-name">${g} ${esc(r.u)}</span><span class="cb-date">${fmtSeen(r.seen)}</span><span class="cb-st${on ? " on" : ""}">${on ? "Online" : "Offline"}</span></div>`;
   }).join("");
   $("cbList").querySelectorAll(".cb-row").forEach(el => { el.onclick = () => { const i = +el.dataset.i; if (cbSel === i) cbInfo(); else { cbSel = i; renderContactsBook(); } }; });
-  $("cbList").querySelectorAll(".cb-del").forEach(b => { b.onclick = (e) => { e.stopPropagation(); removeContact(b.dataset.u); }; });
 }
 function cbInfo(){ const r = cbRows[cbSel]; if (!r) return; openCbMenu(r.u); }
 let cbmUser = null, cbmItems = [], cbmSel = 0;
@@ -1272,13 +1271,19 @@ async function showProfile(mb){
   if (vrows[2]){ vrows[2].style.cursor = "pointer"; vrows[2].onclick = () => openAlbums(info.u, false); }
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
+  if (info.u !== me.username){
+    const myC = await get(ref(db, "avacsbd/contacts/" + keyOf(me.username) + "/" + keyOf(info.u))).catch(() => null);
+    const isC = !!(myC && myC.exists());
+    $("profAdd").textContent = isC ? "\uD83D\uDDD1\uFE0F Remove" : "➕ Contact";
+    $("profAdd").dataset.contact = isC ? "1" : "";
+  }
   $("profIgnore").style.display = info.u === me.username ? "none" : "";
   $("profIgnore").textContent = isIgnored(info.u) ? "✅ Unignore" : "🚫 Ignore";
   $("profileModal").hidden = false;
 }
 $("profClose").onclick = () => { $("profileModal").hidden = true; };
 $("profMsg").onclick = () => { $("profileModal").hidden = true; $("usersPanel").hidden = true; if (profUser) openPM(profUser); };
-$("profAdd").onclick = () => { if (profUser) addContact(profUser); };
+$("profAdd").onclick = async () => { if (!profUser) return; if ($("profAdd").dataset.contact){ await removeContact(profUser); $("profAdd").textContent = "➕ Contact"; $("profAdd").dataset.contact = ""; } else { addContact(profUser); $("profAdd").textContent = "\uD83D\uDDD1\uFE0F Remove"; $("profAdd").dataset.contact = "1"; } };
 $("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
 
 $("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room") $("usersPanel").hidden = !$("usersPanel").hidden; };

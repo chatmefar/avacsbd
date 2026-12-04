@@ -234,13 +234,14 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .imp-msg { background: #ffffe1; border: 1px solid #cbb27f; padding: 9px 11px; margin-top: 6px; font-size: 16px; }
 
 /* Contacts book rows (classic AVACS) */
-.cb-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #e3e3e3; font-size: 17.5px; cursor: pointer; color: #111; }
+.cb-row { display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-bottom: 1px solid #e3e3e3; font-size: 16.5px; cursor: pointer; color: #111; line-height: 1.45; }
+#cbList { max-height: 58vh; }
 .cb-del { margin-left: auto; padding: 3px 10px; font-size: 12.5px; flex: none; }
 #profileDlg .modal-card { max-height: 92vh; overflow-y: auto; }
 #profileDlg .profile-box { border: none; margin: 0; padding: 4px 2px; }
 .cb-row.sel { background: linear-gradient(180deg, #7d9bdb, #4a68b8); color: #fff; }
 .cb-name { flex: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cb-date { flex: 1; font-size: 15.5px; }
+.cb-date { flex: 1; font-size: 14.5px; white-space: nowrap; }
 .cb-st { width: 62px; font-size: 15.5px; }
 .cb-st.on { color: #1a9e4b; font-weight: 700; }
 .cb-row.sel .cb-st.on { color: #b6ffc9; }
