@@ -745,6 +745,7 @@ const layerObs = new MutationObserver((muts) => {
 let lastLayerClose = 0;
 function layerTap(e){
   if (e.target !== document && !document.contains(e.target)) return; // target was re-rendered mid-tap — not an outside tap
+  if (e.target.closest && e.target.closest(".smodal > *, .modal > *, #usersPanel, #pmPopup")) return; // taps inside any dialog card never close the dialog below, even when this tap just closed that dialog itself
   const top = layerStack[layerStack.length - 1];
   if (!top) return;
   if (Date.now() - (top.t || 0) < 400) return; // just opened by this same tap — do not close it
