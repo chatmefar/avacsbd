@@ -487,7 +487,7 @@ async function cmProfileOf(u){ const sn = await get(ref(db, "avacsbd/profiles/" 
 async function cmActivate(){
   if (!menuUser) return;
   const act = cmItems[cmSel][0]; const u = menuUser;
-  if (act === "pm"){ $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
+  if (act === "pm"){ openQuickPm(u); }
   else if (act === "history"){ $("chatMenuModal").hidden = true; openPM(u); }
   else if (act === "info") showProfile({ u });
   else if (act === "contact") addContact(u);
@@ -679,14 +679,14 @@ async function openCbMenu(u){
 }
 $("cbmClose").onclick = () => { $("cbMenuModal").hidden = true; };
 $("cbmChoose").onclick = () => cbmActivate();
-$("cbmInfo").onclick = () => { if (!cbmUser) return; showProfile({ u: cbmUser }); };
+$("cbmInfo").onclick = () => { if (!cbmUser) return; showProfile({ u: cbmUser }, true); };
 $("cbmIgnore").onclick = () => { if (!cbmUser) return; if (cbmUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(cbmUser); setIgnore(cbmUser, on); toast(on ? ("🚫 " + cbmUser + " is now ignored") : ("✅ " + cbmUser + " is no longer ignored")); };
 async function cbmActivate(){
   if (!cbmUser) return;
   const act = cbmItems[cbmSel][0]; const u = cbmUser;
-  if (act === "pm"){ menuUser = u; $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
+  if (act === "pm"){ $("cbMenuModal").hidden = true; openPM(u); }
   else if (act === "history"){ $("cbMenuModal").hidden = true; openPM(u); }
-  else if (act === "info") showProfile({ u });
+  else if (act === "info") showProfile({ u }, true);
   else if (act === "photo"){ const p = await cmProfileOf(u); if (p.photo) openList("🖼️ Photo of " + u, `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); else toast(u + " has no photo"); }
   else if (act === "albums"){ openAlbums(u, u === me.username); }
   else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
@@ -1346,7 +1346,10 @@ function renderUsers(members){
   });
 }
 let profUser = null;
-async function showProfile(mb){
+let profFromContacts = false;
+function openQuickPm(u){ $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
+async function showProfile(mb, fromContacts){
+  profFromContacts = !!fromContacts;
   let info = { ...mb };
   const s = await get(ref(db, "avacsbd/profiles/" + keyOf(mb.u))).catch(() => null);
   if (s && s.exists()) info = { ...s.val(), ...Object.fromEntries(Object.entries(info).filter(([, v]) => v)) };
@@ -1373,7 +1376,7 @@ async function showProfile(mb){
   $("profileModal").hidden = false;
 }
 $("profClose").onclick = () => { $("profileModal").hidden = true; };
-$("profMsg").onclick = () => { $("profileModal").hidden = true; $("usersPanel").hidden = true; if (profUser) openPM(profUser); };
+$("profMsg").onclick = () => { if (!profUser) return; $("profileModal").hidden = true; if (profFromContacts){ $("usersPanel").hidden = true; openPM(profUser); } else openQuickPm(profUser); };
 $("profAdd").onclick = async () => { if (!profUser) return; if ($("profAdd").dataset.contact){ await removeContact(profUser); $("profAdd").textContent = "➕ Contact"; $("profAdd").dataset.contact = ""; } else { addContact(profUser); $("profAdd").textContent = "\uD83D\uDDD1\uFE0F Remove"; $("profAdd").dataset.contact = "1"; } };
 $("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
 
