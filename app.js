@@ -667,7 +667,7 @@ async function cbmActivate(){
     await set(ref(db, "avacsbd/invites/" + keyOf(u) + "/" + keyOf(me.username)), { from: me.username, roomId: chatMode.id, roomName: room.name, t: Date.now() });
     toast("✉️ Invitation sent to " + u);
   }
-  else if (act === "distance") toast("📍 Distance is unknown — locations are not collected");
+  else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
 }
 function watchInvites(){
   const myK = keyOf(me.username);
@@ -1344,7 +1344,7 @@ $("purseClose").onclick = () => { $("purseModal").hidden = true; };
 $("purseChoose").onclick = () => purseActivate();
 async function purseActivate(){
   const act = PURSE_ITEMS[purseSel][0];
-  if (act === "amount"){ await loadBonus(); toast("🪙 Amount in purse: " + purseText()); }
+  if (act === "amount"){ await loadBonus(); openList("🪙 Amount in purse", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Amount in purse: <b>${isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0)}</b></div>`); }
   else if (act === "stats"){ const st = statsOf(me.username); openList("📊 Statistics", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Room messages: ${st.room}<br>Private messages: ${st.pm}<br>Total messages: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}<br>🪙 Purse: ${purseText()}</div>`); }
   else if (act === "merchants") openShop();
   else if (act === "gifts"){
@@ -1363,7 +1363,7 @@ async function purseActivate(){
   else if (act === "bonusolizator") openBonusolizator();
   else if (act === "announce"){ $("annText").value = ""; $("announceModal").hidden = false; setTimeout(() => $("annText").focus(), 60); }
   else if (act === "addnews") openAddNews();
-  else if (act === "invisible") toggleInvisible();
+  else if (act === "invisible") openInvisible();
   else if (act === "vote"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
   else if (act === "roombg"){ if (chatMode && chatMode.type === "room") openRoomSettings(); else toast("Open a room first"); }
   else if (act === "pmcolor") openPmColor();
@@ -1448,7 +1448,7 @@ async function openLottery(){
   const ls = await get(ref(db, "avacsbd/lottery/tickets")).catch(() => null);
   const tickets = ls && ls.val() ? Object.values(ls.val()) : [];
   const mine = tickets.filter(t => t.u === me.username).length;
-  openList("🎟️ Lottery", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">Ticket price: <b>🪙 5</b><br>Tickets sold: <b>${tickets.length} / 10</b><br>Prize pool: <b>🪙 ${tickets.length * 5}</b> — the winner gets 🪙 45 when the 10th ticket is sold<br>Your tickets: <b>${mine}</b><br>Your balance: 🪙 ${bonusCache.points || 0}<br><br><button id="btnTicket" class="set-btn">🎟️ Buy a ticket (🪙 5)</button></div>`);
+  openList("🎟️ Lottery", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">Ticket price: <b>🪙 5</b><br>Tickets sold: <b>${tickets.length} / 10</b><br>Prize pool: <b>🪙 ${tickets.length * 5}</b> — the winner gets 🪙 45 when the 10th ticket is sold<br>Your tickets: <b>${mine}</b><br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0)}</b><br><br><button id="btnTicket" class="set-btn">🎟️ Buy a ticket (🪙 5)</button></div>`);
   $("btnTicket").onclick = async () => {
     await loadBonus();
     if (!isSuper() && (bonusCache.points || 0) < 5) return toast("Not enough points");
@@ -1469,7 +1469,7 @@ async function openLottery(){
 async function openBonusolizator(){
   await loadBonus();
   const used = bonusCache.lastBonus === todayStr();
-  openList("🎁 Bonusolizator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The bonus machine gives a random prize once a day.<br>Your balance: 🪙 ${bonusCache.points || 0}<br><br>${used ? "✔ You already used it today — come back tomorrow." : `<button id="btnBonusSpin" class="set-btn">🎁 Get my bonus</button>`}</div>`);
+  openList("🎁 Bonusolizator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The bonus machine gives a random prize once a day.<br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0)}</b><br><br>${used ? "✔ You already used it today — come back tomorrow." : `<button id="btnBonusSpin" class="set-btn">🎁 Get my bonus</button>`}</div>`);
   const b = $("btnBonusSpin");
   if (b) b.onclick = async () => {
     await loadBonus();
@@ -1508,6 +1508,10 @@ async function openAddNews(){
 $("nwClose").onclick = () => { $("newsModal").hidden = true; };
 $("nwSave").onclick = async () => { const t = $("nwText").value.trim(); if (!t) return toast("Write the news first"); await set(ref(db, "avacsbd/sitenews"), { text: t.slice(0, 600), by: me.username, t: Date.now() }); $("newsModal").hidden = true; toast("📰 News updated"); loadNews(); };
 $("nwRemove").onclick = async () => { await set(ref(db, "avacsbd/sitenews"), null); $("newsModal").hidden = true; toast("📰 Site news removed — the News app text will show"); loadNews(); };
+function openInvisible(){
+  openList("🫥 Invisibility mode", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">Invisibility is <b>${me.inv ? "ON" : "OFF"}</b>.<br>${me.inv ? "You are hidden from the room online lists — nobody can see that you are in the room." : "You are visible in the room online lists."}<br><br><button id="btnInvToggle" class="set-btn">${me.inv ? "👁️ Turn OFF" : "🫥 Turn ON"}</button></div>`);
+  $("btnInvToggle").onclick = async () => { await toggleInvisible(); openInvisible(); };
+}
 async function toggleInvisible(){
   me.inv = !me.inv;
   await update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { inv: me.inv });
