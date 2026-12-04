@@ -444,7 +444,7 @@ function openChatMenu(u){
 }
 $("cmClose").onclick = () => { $("chatMenuModal").hidden = true; };
 $("cmApply").onclick = () => cmActivate();
-$("cmWho").onclick = () => { $("chatMenuModal").hidden = true; openUsersInRoom(); };
+$("cmWho").onclick = () => { openUsersInRoom(); };
 let urSel = 0;
 function openUsersInRoom(){
   const mem = (typeof lastMembers !== "undefined" && lastMembers) ? lastMembers : [];
@@ -469,9 +469,8 @@ async function cmProfileOf(u){ const sn = await get(ref(db, "avacsbd/profiles/" 
 async function cmActivate(){
   if (!menuUser) return;
   const act = CM_ITEMS[cmSel][0]; const u = menuUser;
-  $("chatMenuModal").hidden = true;
   if (act === "pm"){ $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
-  else if (act === "history") openPM(u);
+  else if (act === "history"){ $("chatMenuModal").hidden = true; openPM(u); }
   else if (act === "info") showProfile({ u });
   else if (act === "contact") addContact(u);
   else if (act === "room"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
@@ -480,7 +479,7 @@ async function cmActivate(){
   else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "link"){ const room = (chatMode && chatMode.type === "room") ? ([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}) : {}; if (room.id && room.serial === undefined) assignSerials(); openList("🔗 Link to chat", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Room: <b>${esc(room.name || "—")}</b> (ID: ${room.serial != null ? room.serial : "—"})<br>Link: https://chatmefar.github.io/avacsbd/start.html</div>`); }
-  else if (act === "tochat"){ const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
+  else if (act === "tochat"){ $("chatMenuModal").hidden = true; const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
   else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
   else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
   else if (act === "gift") openShop(u);
@@ -625,20 +624,19 @@ async function openCbMenu(u){
 }
 $("cbmClose").onclick = () => { $("cbMenuModal").hidden = true; };
 $("cbmChoose").onclick = () => cbmActivate();
-$("cbmInfo").onclick = () => { if (!cbmUser) return; $("cbMenuModal").hidden = true; showProfile({ u: cbmUser }); };
+$("cbmInfo").onclick = () => { if (!cbmUser) return; showProfile({ u: cbmUser }); };
 $("cbmIgnore").onclick = () => { if (!cbmUser) return; const on = !isIgnored(cbmUser); setIgnore(cbmUser, on); toast(on ? ("🚫 " + cbmUser + " is now ignored") : ("✅ " + cbmUser + " is no longer ignored")); };
 async function cbmActivate(){
   if (!cbmUser) return;
   const act = cbmItems[cbmSel][0]; const u = cbmUser;
-  $("cbMenuModal").hidden = true;
   if (act === "pm"){ menuUser = u; $("qpTo").textContent = u; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); }
-  else if (act === "history") openPM(u);
+  else if (act === "history"){ $("cbMenuModal").hidden = true; openPM(u); }
   else if (act === "info") showProfile({ u });
   else if (act === "photo"){ const p = await cmProfileOf(u); if (p.photo) openList("🖼️ Photo of " + u, `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); else toast(u + " has no photo"); }
   else if (act === "albums"){ const p = await cmProfileOf(u); openList("📷 Photoalbums", p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="width:120px;height:120px;object-fit:cover;border-radius:8px" alt="photo"><div class="rs-note">1 photo</div></div>` : `<div class="list-empty">The photo album is empty.</div>`); }
   else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${presenceSet.has(keyOf(u)) ? "🟢 Online now" : "⚪ Offline"}<br>${esc(p.about || "No status written.")}</div>`); }
-  else if (act === "delcontact"){ await remove(ref(db, "avacsbd/contacts/" + keyOf(me.username) + "/" + keyOf(u))); toast("🗑️ " + u + " removed from your Contacts book"); }
+  else if (act === "delcontact"){ $("cbMenuModal").hidden = true; await remove(ref(db, "avacsbd/contacts/" + keyOf(me.username) + "/" + keyOf(u))); toast("🗑️ " + u + " removed from your Contacts book"); }
   else if (act === "supermod") toast("👑 " + u + " is the Super-Moderator of BD Live Chat");
   else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
   else if (act === "transfer") openTransfer(u);
@@ -738,6 +736,8 @@ const layerObs = new MutationObserver((muts) => {
     if (el.hidden){ if (i >= 0) layerStack.splice(i, 1); }
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
+  const topNow = layerStack[layerStack.length - 1];
+  if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
 ["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
@@ -1309,7 +1309,6 @@ $("purseClose").onclick = () => { $("purseModal").hidden = true; };
 $("purseChoose").onclick = () => purseActivate();
 async function purseActivate(){
   const act = PURSE_ITEMS[purseSel][0];
-  $("purseModal").hidden = true;
   if (act === "amount"){ await loadBonus(); toast("🪙 Amount in purse: " + (bonusCache.points || 0) + " points"); }
   else if (act === "stats"){ const st = statsOf(me.username); openList("📊 Statistics", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Room messages: ${st.room}<br>Private messages: ${st.pm}<br>Total messages: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}<br>🪙 Purse: ${bonusCache.points || 0} points</div>`); }
   else if (act === "merchants") openShop();
