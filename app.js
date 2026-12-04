@@ -65,33 +65,34 @@ document.querySelectorAll(".gbtn").forEach(b => b.onclick = () => { selGender = 
 $("tabLogin").onclick = () => { $("tabLogin").classList.add("sel"); $("tabRegister").classList.remove("sel"); $("formLogin").hidden = false; $("formRegister").hidden = true; };
 $("tabRegister").onclick = () => { $("tabRegister").classList.add("sel"); $("tabLogin").classList.remove("sel"); $("formRegister").hidden = false; $("formLogin").hidden = true; };
 
+function errorDialog(msg){ infoPopup("\u26A0\uFE0F Problem", esc(msg)); }
 function setBusy(btn, busy){
   if (busy){ btn.dataset.label = btn.textContent; btn.disabled = true; btn.textContent = "⏳ Processing…"; }
   else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; }
 }
 $("btnRegister").onclick = async () => {
   const user = $("regUser").value.trim(), pass = $("regPass").value;
-  if (!user || !pass) return toast("Username and password needed");
+  if (!user || !pass) return errorDialog("Username and password needed");
   const btn = $("btnRegister"); setBusy(btn, true);
   const icon = [...$("regIcon").value.trim()].slice(0, 2).join("");
   const pin = $("regPin").value.trim();
-  if (pin && !/^\d{4,6}$/.test(pin)){ setBusy(btn, false); return toast("Recovery PIN must be 4-6 digits"); }
+  if (pin && !/^\d{4,6}$/.test(pin)){ setBusy(btn, false); return errorDialog("Recovery PIN must be 4-6 digits"); }
   const email = $("regEmail").value.trim();
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ setBusy(btn, false); return toast("Gmail address looks wrong"); }
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ setBusy(btn, false); return errorDialog("Gmail address looks wrong"); }
   const r = await api({ action: "register", user, pass, color: selColor, gender: selGender, country: $("regCountry").value.trim(), about: $("regAbout").value.trim(), icon, pin, email }).catch(() => null);
-  if (!r){ setBusy(btn, false); return toast("Server problem — try again"); }
-  if (!r.ok){ setBusy(btn, false); return toast(r.error); }
+  if (!r){ setBusy(btn, false); return errorDialog("Server problem — try again"); }
+  if (!r.ok){ setBusy(btn, false); return errorDialog(r.error); }
   justRegistered = true;
   startSession(r.profile, r.token);
   toast("Account created — welcome, " + r.profile.username + "! 🎉");
 };
 $("btnLogin").onclick = async () => {
   const user = $("loginUser").value.trim(), pass = $("loginPass").value;
-  if (!user || !pass) return toast("Username and password needed");
+  if (!user || !pass) return errorDialog("Username and password needed");
   const btn = $("btnLogin"); setBusy(btn, true);
   const r = await api({ action: "login", user, pass }).catch(() => null);
-  if (!r){ setBusy(btn, false); return toast("Server problem — try again"); }
-  if (!r.ok){ setBusy(btn, false); return toast(r.error); }
+  if (!r){ setBusy(btn, false); return errorDialog("Server problem — try again"); }
+  if (!r.ok){ setBusy(btn, false); return errorDialog(r.error); }
   startSession(r.profile, r.token);
   toast("Welcome back, " + r.profile.username + "! 👋");
 };
@@ -233,7 +234,7 @@ $("regPass2").addEventListener("focus", regFieldSel);
 $("regClose").onclick = () => $("connectModal").hidden = true;
 $("regEnter").onclick = async () => {
   const user = $("regNick").value.trim(), pass = $("regPass2").value;
-  if (!user || !pass) return toast("Nick and password needed");
+  if (!user || !pass) return errorDialog("Nick and password needed");
   const btn = $("regEnter"); setBusy(btn, true);
   const r = await api({ action: "login", user, pass }).catch(() => null);
   if (r && r.ok){
@@ -250,7 +251,7 @@ $("regEnter").onclick = async () => {
     return;
   }
   setBusy(btn, false);
-  toast(r ? r.error : "Server problem — try again");
+  errorDialog(r ? r.error : "Server problem — try again");
 };
 let pendingReg = null;
 $("nuNo").onclick = () => { $("newUserModal").hidden = true; pendingReg = null; };
@@ -268,7 +269,7 @@ $("nuYes").onclick = async () => {
     justRegistered = true;
     startSession(rr.profile, rr.token);
     toast("Account created — welcome, " + rr.profile.username + "! 🎉");
-  } else toast(rr ? rr.error : "Server problem — try again");
+  } else errorDialog(rr ? rr.error : "Server problem — try again");
 };
 $("regPass2").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
 $("regChange").onclick = () => {
@@ -2079,22 +2080,22 @@ document.querySelectorAll(".echip").forEach(b => b.addEventListener("click", () 
 $("btnForgot").onclick = () => { $("forgotBox").hidden = !$("forgotBox").hidden; if (!$("forgotBox").hidden) $("fgUser").value = $("loginUser").value.trim(); };
 $("btnSendCode").onclick = async () => {
   const user = $("fgUser").value.trim();
-  if (!user) return toast("Write your username first");
+  if (!user) return errorDialog("Write your username first");
   const btn = $("btnSendCode"); btn.disabled = true; btn.textContent = "⏳ Sending…";
   const r = await api({ action: "sendreset", user }).catch(() => null);
   btn.disabled = false; btn.textContent = "📧 Send code";
-  if (!r) return toast("Server problem — try again");
-  if (!r.ok) return toast(r.error);
+  if (!r) return errorDialog("Server problem — try again");
+  if (!r.ok) return errorDialog(r.error);
   toast("Code sent to " + (r.hint || "your Gmail") + " 📧 — check your inbox");
 };
 $("btnResetPass").onclick = async () => {
   const user = $("fgUser").value.trim(), pin = $("fgPin").value.trim(), code = $("fgCode").value.trim(), newpass = $("fgPass").value;
-  if (!user || (!pin && !code) || !newpass) return toast("Fill username, PIN or Gmail code, and new password");
+  if (!user || (!pin && !code) || !newpass) return errorDialog("Fill username, PIN or Gmail code, and new password");
   const btn = $("btnResetPass"); setBusy(btn, true);
   const r = await api({ action: "resetpass", user, pin, code, newpass }).catch(() => null);
   setBusy(btn, false);
-  if (!r) return toast("Server problem — try again");
-  if (!r.ok) return toast(r.error);
+  if (!r) return errorDialog("Server problem — try again");
+  if (!r.ok) return errorDialog(r.error);
   $("forgotBox").hidden = true;
   $("loginUser").value = user; $("loginPass").value = "";
   toast("Password changed ✅ — now login with your new password");
