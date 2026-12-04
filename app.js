@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
   setTimeout(hideSplash, 1500); document.addEventListener("DOMContentLoaded", () => { const sp = $("splash"); if (sp) sp.addEventListener("click", hideSplash); }); })();
 const BACKEND = window.AVACS_BACKEND_URL;
 const COLORS = ["#1663c7", "#e0342b", "#177245", "#a259d9", "#f08c00", "#e0218a", "#00838f", "#5d4037"];
-const DEFAULT_ROOMS = [
+let DEFAULT_ROOMS = [
   { id: "bangladesh", name: "🇧🇩 Bangladesh", topic: "Bangladeshi adda — sobai welcome" },
   { id: "general", name: "🌍 General Chat", topic: "Talk about anything" },
   { id: "friendship", name: "❤️ Friendship", topic: "Make new friends" },
@@ -114,6 +114,10 @@ async function startSession(profile, tok){
   $("meNick").style.color = me.color;
   listen(onValue(ref(db, "avacsbd/stats"), (s) => { statsCache = s.exists() ? s.val() : {}; renderProfile(); }));
   renderProfile();
+  const drS = await get(ref(db, "avacsbd/deletedrooms")).catch(() => null);
+  deletedRooms = drS && drS.exists() ? drS.val() : {};
+  applyDeletedRooms();
+  listenGlobal(onValue(ref(db, "avacsbd/deletedrooms"), (s) => { deletedRooms = s.exists() ? s.val() : {}; applyDeletedRooms(); renderRooms(); }));
   loadRooms();
   loadMyAlbums();
   loadInbox();
@@ -380,7 +384,7 @@ function renderRoomsDlg(){
   }
   box.appendChild(f);
 }
-function enterDlgRoom(room){ $("roomsModal").hidden = true; if (!(chatMode && chatMode.type === "room" && chatMode.id === room.id)) openRoom(room); }
+function enterDlgRoom(room){ $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true; if (!(chatMode && chatMode.type === "room" && chatMode.id === room.id)) openRoom(room); }
 $("dlgSearchIn").addEventListener("input", () => { dlgSearch = $("dlgSearchIn").value; dlgPage = 1; renderRoomsDlg(); });
 $("rmEnter").onclick = () => { const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === dlgSelRoom); if (room) enterDlgRoom(room); else toast("Select a room first"); };
 $("rmClose").onclick = () => { $("roomsModal").hidden = true; };
@@ -398,7 +402,7 @@ $("rmmOk").onclick = () => { if (rmmSel) rmmActivate(rmmSel); };
 function rmmActivate(act){
   const all = [...DEFAULT_ROOMS, ...customRooms];
   const sel = all.find(r => r.id === dlgSelRoom);
-  if (act === "create"){ $("roomsModal").hidden = true; $("roomModal").hidden = false; }
+  if (act === "create"){ $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true; $("roomModal").hidden = false; }
   else if (act === "next"){ dlgPage++; renderRoomsDlg(); }
   else if (act === "fav"){
     if (!sel) return toast("Select a room first");
@@ -410,7 +414,7 @@ function rmmActivate(act){
   else if (act === "filter"){ $("dlgSearchRow").hidden = false; setTimeout(() => $("dlgSearchIn").focus(), 60); }
   else if (act === "info"){
     if (!sel) return toast("Select a room first");
-    $("roomsModal").hidden = true;
+    $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true;
     showRoomInfo(sel);
   }
 }
@@ -545,13 +549,43 @@ async function showRoomInfo(room){
     + row("Topic", esc(room.topic || "—"))
     + row("Online now", "👥 " + online)
     + row("Messages today", todayMsgs)
-    + `</tbody></table></div>`;
+    + `</tbody></table>`
+    + (isSuper() ? `<div style="padding:10px 0"><button id="riDelete" class="set-btn" style="width:100%;background:linear-gradient(180deg,#e5534b,#c62f27);color:#fff;border-color:#8f1d17">\uD83D\uDDD1\uFE0F Delete this room</button></div>` : ``)
+    + `</div>`;
   $("riBody").innerHTML = html;
+  const rdBtn = $("riDelete"); if (rdBtn) rdBtn.onclick = () => confirmDeleteRoom(room);
   $("riVote").textContent = myVote ? "Voted ✔" : "Vote!";
   $("riMore").textContent = "More";
   $("roomInfoModal").hidden = false;
 }
 $("riClose").onclick = () => { $("roomInfoModal").hidden = true; };
+function confirmDeleteRoom(room){
+  openList("\uD83D\uDDD1\uFE0F Delete room", `<div style="padding:12px 14px">Delete the room <b>${esc(room.name)}</b> forever?<br>All its messages, settings and votes will be removed. This cannot be undone.<br><br><button id="rdYes" class="set-btn" style="background:linear-gradient(180deg,#e5534b,#c62f27);color:#fff;border-color:#8f1d17">\uD83D\uDDD1\uFE0F Delete</button> <button id="rdNo" class="set-btn">Cancel</button></div>`);
+  $("rdNo").onclick = () => { $("listModal").hidden = true; };
+  $("rdYes").onclick = async () => { $("rdYes").disabled = true; $("rdYes").textContent = "Deleting…"; await deleteRoom(room); };
+}
+async function deleteRoom(room){
+  const isCustom = !DEFAULT_ROOMS.some(r => r.id === room.id);
+  if (isCustom){
+    const r = await api({ action: "deleteroom", user: me.username, token, roomid: room.id }).catch(() => null);
+    if (!r || !r.ok){ $("listModal").hidden = true; return errorDialog(r ? r.error : "Server problem — try again"); }
+  }
+  await Promise.all([
+    set(ref(db, "avacsbd/deletedrooms/" + room.id), { name: room.name, by: me.username, t: Date.now() }),
+    remove(ref(db, "avacsbd/chat/" + room.id)),
+    remove(ref(db, "avacsbd/members/" + room.id)),
+    remove(ref(db, "avacsbd/roommeta/" + room.id)),
+    remove(ref(db, "avacsbd/roomsettings/" + room.id)),
+    remove(ref(db, "avacsbd/roomstats/" + room.id)),
+    remove(ref(db, "avacsbd/roomvotes/" + room.id))
+  ]).catch(() => {});
+  deletedRooms[room.id] = { name: room.name };
+  const wasInRoom = chatMode && chatMode.type === "room" && chatMode.id === room.id;
+  applyDeletedRooms(); assignSerials(); renderRooms();
+  $("listModal").hidden = true; $("roomInfoModal").hidden = true; $("chatMenuModal").hidden = true;
+  if (wasInRoom){ const home = DEFAULT_ROOMS[0] || customRooms[0]; if (home) openRoom(home); }
+  infoPopup("Room deleted", "\uD83D\uDDD1\uFE0F The room \u201C" + esc(room.name) + "\u201D was deleted.");
+}
 $("riMore").onclick = () => { riMoreOpen = !riMoreOpen; $("riExtra").hidden = !riMoreOpen; $("riMore").textContent = riMoreOpen ? "Less" : "More"; };
 $("riVote").onclick = async () => {
   if (!riRoom) return;
@@ -1097,9 +1131,15 @@ function assignSerials(){
   DEFAULT_ROOMS.forEach((r, i) => { r.serial = i + 1; });
   customRooms.forEach((r, i) => { r.serial = /^\d+$/.test(r.id) ? parseInt(r.id, 10) : DEFAULT_ROOMS.length + i + 1; });
 }
+let deletedRooms = {};
+function applyDeletedRooms(){
+  DEFAULT_ROOMS = DEFAULT_ROOMS.filter(r => !deletedRooms[r.id]);
+  customRooms = customRooms.filter(r => !deletedRooms[r.id]);
+}
 async function loadRooms(){
   const r = await api({ action: "rooms" }).catch(() => null);
   customRooms = r && r.ok ? r.rooms : [];
+  applyDeletedRooms();
   assignSerials();
   renderRooms();
 }
@@ -1130,7 +1170,7 @@ $("btnRoomCreate").onclick = async () => {
   const name = $("newRoomName").value.trim(); if (!name) return toast("Room name needed");
   const r = await api({ action: "createroom", user: me.username, token, name, topic: $("newRoomTopic").value.trim() }).catch(() => null);
   if (!r || !r.ok) return toast(r ? r.error : "Server problem");
-  $("roomModal").hidden = true;
+  $("roomModal").hidden = true; $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true;
   set(ref(db, "avacsbd/roommeta/" + r.room.id), { lang: $("newRoomLang").value, created: Date.now() });
   customRooms.push(r.room); assignSerials(); renderRooms();
   openRoom(r.room);
@@ -1194,6 +1234,7 @@ window.addEventListener("popstate", () => {
   history.pushState({ av: "chat" }, ""); chatPushed = true;
 });
 function openRoom(room){
+  if (deletedRooms[room.id]){ room = DEFAULT_ROOMS[0] || customRooms[0]; if (!room){ toast("No rooms available"); return; } }
   leaveChat();
   localStorage.setItem("avacsbd_place", JSON.stringify({ type: "room", id: room.id, name: room.name, topic: room.topic || "" }));
   chatMode = { type: "room", id: room.id, name: room.name };
