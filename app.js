@@ -1487,7 +1487,7 @@ $("btnRoomCreate").onclick = async () => {
 // ---------- Chat (room + PM share this view) ----------
 function esc(t){ const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; }
 function todayStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
-const PM_KEEP_MS = 7 * 24 * 3600 * 1000; // private messages live 7 days, then auto-remove
+const PM_KEEP_MS = 5 * 24 * 3600 * 1000; // private messages live 5 days, then auto-remove from the server
 function freshMsg(s, since){ const m = s.val(); if (!m) return null; const cut = since != null ? since : todayStart(); if (m.t && m.t < cut){ remove(s.ref); return null; } return m; }
 function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; (typeof msgBatch !== "undefined" && msgBatch ? msgBatch : $("messages")).appendChild(d); if (!(typeof msgBatch !== "undefined" && msgBatch)) $("messages").scrollTop = $("messages").scrollHeight; }
 const NICK_ICONS = ["⭐", "😊", "🌹", "💎", "🔥", "🎵", "⚡", "🦋", "🍀", "😎"];
@@ -1717,7 +1717,9 @@ async function loadPmDlg(first){
   const snap = await get(query(ref(db, "avacsbd/pm/" + pk), orderByKey(), limitToLast(1000))).catch(() => null);
   const val = (snap && snap.val()) || {};
   const cut = Date.now() - PM_KEEP_MS;
-  pmDlgKeys = Object.keys(val).sort().filter(k => { const m = val[k]; return m && (!m.t || m.t >= cut); });
+  const allKeys = Object.keys(val).sort();
+  allKeys.forEach(k => { const m = val[k]; if (m && m.t && m.t < cut) remove(ref(db, "avacsbd/pm/" + pk + "/" + k)).catch(() => {}); });
+  pmDlgKeys = allKeys.filter(k => { const m = val[k]; return m && (!m.t || m.t >= cut); });
   pmDlgMsgs = pmDlgKeys.map(k => val[k]);
   if (pmSel >= pmDlgMsgs.length) pmSel = pmDlgMsgs.length - 1;
   renderPmList(!!first);
