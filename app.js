@@ -91,13 +91,18 @@ $("btnRegister").onclick = async () => {
   startSession(r.profile, r.token);
   toast("Account created — welcome, " + r.profile.username + "! 🎉");
 };
+function noAccountDialog(user){
+  openList("\u26A0\uFE0F Problem", `<div style="padding:12px 14px">There is no account with the username <b>${esc(user)}</b>.<br>Please register first.<br><br><button id="nfReg" class="set-btn">Registration</button> <button id="nfClose" class="set-btn">Close</button></div>`);
+  $("nfClose").onclick = () => { $("listModal").hidden = true; };
+  $("nfReg").onclick = () => { $("listModal").hidden = true; $("connectModal").hidden = true; $("rg2User").value = user; $("rg2Pass").value = ""; $("rg2Pass2").value = ""; $("registerModal").hidden = false; };
+}
 $("btnLogin").onclick = async () => {
   const user = $("loginUser").value.trim(), pass = $("loginPass").value;
   if (!user || !pass) return errorDialog("Username and password needed");
   const btn = $("btnLogin"); setBusy(btn, true);
   const r = await api({ action: "login", user, pass }).catch(() => null);
   if (!r){ setBusy(btn, false); return errorDialog("Server problem — try again"); }
-  if (!r.ok){ setBusy(btn, false); return errorDialog(r.error); }
+  if (!r.ok){ setBusy(btn, false); if (r.error === "User not found") return noAccountDialog(user); return errorDialog(r.error); }
   startSession(r.profile, r.token);
   toast("Welcome back, " + r.profile.username + "! 👋");
 };
@@ -260,9 +265,7 @@ $("regEnter").onclick = async () => {
   }
   if (r && !r.ok && r.error === "User not found"){
     setBusy(btn, false);
-    pendingReg = { user, pass };
-    $("nuText").textContent = "Nick '" + user + "' is unknown. Are you new here?";
-    $("newUserModal").hidden = false;
+    noAccountDialog(user);
     return;
   }
   setBusy(btn, false);
