@@ -240,7 +240,6 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .msg.sys .sys-user { color: #1663c7; font-weight: 800; text-decoration: underline; cursor: pointer; }
 .shop-item.sel { background: linear-gradient(180deg, #6d79f7, #3f4fe0); color: #fff; border-color: #3f4fe0; }
 .shop-item.sel small { color: #fff; }
-#editSection { border-top: 2px solid #a3abf0; margin-top: 10px; padding-top: 4px; }
 .list-body { padding: 10px 14px; overflow-y: auto; font-size: 15.5px; }
 .list-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 2px; border-bottom: 1px solid #e3e3e3; cursor: pointer; }
 .list-row span { color: #555; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

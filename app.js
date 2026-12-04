@@ -753,7 +753,7 @@ function commGo(){ const act = COMM[commSel].act; commAction(act); }
 $("commChoose").onclick = commGo;
 $("commClose").onclick = () => { $("communityModal").hidden = true; };
 function goHomeTo(fn){ setTimeout(fn, 60); }
-function openProfileDlg(){ profileEditing = false; const esx = $("editSection"); if (esx) esx.hidden = true; renderProfile(); const b = $("profileBox"); if (b) b.hidden = false; $("profileDlg").hidden = false; }
+function openProfileDlg(){ profileEditing = false; renderProfile(); const b = $("profileBox"); if (b) b.hidden = false; $("profileDlg").hidden = false; }
 $("profileDlgClose").onclick = () => { $("profileDlg").hidden = true; };
 $("btnLogout2").onclick = () => { localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); location.reload(); };
 function openList(title, html){ $("listTitle").textContent = title; $("listBody").innerHTML = html; $("listModal").hidden = false; }
@@ -807,7 +807,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -1062,70 +1062,108 @@ function renderProfile(){
   const box = $("profileBox");
   box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email, albums: Object.keys(myAlbums).length }, true) +
     `<button id="ownChange" class="change-bar" type="button">Change</button>`;
-  const oc = $("ownChange"); if (oc) oc.onclick = () => openEditProfile();
-  const photoRow = box.querySelectorAll(".cp-table tr")[2];
-  if (photoRow){ photoRow.style.cursor = "pointer"; photoRow.title = "Change photo"; photoRow.onclick = () => openPhotoMenu(); }
-  const albRow = box.querySelectorAll(".cp-table tr")[3];
-  if (albRow){ albRow.style.cursor = "pointer"; albRow.onclick = () => openAlbums(me.username, true); }
-  wireProfileSelection(box);
+  const oc = $("ownChange"); if (oc) oc.onclick = () => changeSelectedRow();
+  wireOwnRows(box);
 }
-function openEditProfile(){
+function wireOwnRows(box){
+  box.querySelectorAll(".cp-table tr").forEach((tr, i) => {
+    tr.style.cursor = "pointer";
+    tr.addEventListener("click", () => {
+      const wasSel = tr.classList.contains("sel");
+      box.querySelectorAll(".cp-table tr").forEach(x => x.classList.toggle("sel", x === tr));
+      if (i === 2){ openPhotoMenu(); return; }
+      if (i === 3){ openAlbums(me.username, true); return; }
+      if (wasSel) openRowEditor(i);
+    });
+  });
+}
+function changeSelectedRow(){
+  const box = $("profileBox");
+  const rows = [...box.querySelectorAll(".cp-table tr")];
+  const i = rows.findIndex(x => x.classList.contains("sel"));
+  if (i < 0){ infoPopup("\u2139\uFE0F Notice", "Select a row first, then tap Change"); return; }
+  if (i === 2){ openPhotoMenu(); return; }
+  if (i === 3){ openAlbums(me.username, true); return; }
+  openRowEditor(i);
+}
+let feState = null;
+function feOpen(title, bodyHTML){
+  $("feTitle").textContent = title;
+  $("feBody").innerHTML = bodyHTML;
+  $("fieldModal").hidden = false;
+  const inp = $("feInput");
+  if (inp) setTimeout(() => inp.focus(), 60);
+}
+function feClose(){ $("fieldModal").hidden = true; feState = null; }
+async function feSaveProfile(patch, okMsg){
+  const r = await api({ action: "updateprofile", user: me.username, token, ...patch }).catch(() => null);
+  if (r && r.ok){
+    const photo = me.photo, by = me.byear;
+    me = { ...me, ...r.profile };
+    me.photo = photo; me.byear = by;
+    publishProfile(); renderProfile(); feClose();
+    toast(okMsg || "Saved \u2705");
+  } else errorDialog(r ? r.error : "Server problem \u2014 try again");
+}
+function openRowEditor(i){
   if (!me) return;
-  profileEditing = false;
-  editColor = me.color || COLORS[0];
-  const dots = COLORS.map(c => `<button type="button" class="cdot${c === editColor ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("");
-  const sel = (v, cur) => v === cur ? " selected" : "";
-  const box = $("editBox");
-  box.innerHTML =
-    `<div class="ed-row"><span>Nick color</span><span class="ed-dots">${dots}</span></div>
-    <div class="ed-row"><span>Gender</span><select id="edGender"><option value="Male"${sel("Male", me.gender)}>👨 Male</option><option value="Female"${sel("Female", me.gender)}>👩 Female</option><option value="Secret"${sel("Secret", me.gender)}>🤫 Secret</option></select></div>
-    <div class="ed-row"><span>Country</span><input id="edCountry" maxlength="40" value="${esc(me.country || "")}"></div>
-    <div class="ed-row"><span>City</span><input id="edCity" maxlength="40" value="${esc(me.city || "")}"></div>
-    <div class="ed-row"><span>Birth year</span><input id="edByear" type="number" min="1930" max="2020" placeholder="e.g. 2002" value="${me.byear || ""}"></div>
-    <div class="ed-row"><span>Personal</span><input id="edAbout" maxlength="120" value="${esc(me.about || "")}"></div>
-    <div class="ed-row"><span>Avatar (emoji)</span><input id="edIcon" maxlength="10" value="${esc(me.icon || "")}" placeholder="e.g. 😎"></div>
-    <div class="ed-row"><span>Family status</span><select id="edFam"><option value=""${sel("", me.fam || "")}>—</option><option value="Single"${sel("Single", me.fam)}>Single</option><option value="Married"${sel("Married", me.fam)}>Married</option><option value="In a relationship"${sel("In a relationship", me.fam)}>In a relationship</option><option value="Secret"${sel("Secret", me.fam)}>Secret</option></select></div>
-    <div class="ed-row"><span>Brothers/Sisters</span><input id="edSib" type="number" min="0" max="30" value="${esc(me.sib == null ? "" : String(me.sib))}"></div>
-    <div class="ed-row"><span>Photo</span><span>${me.photo ? `<img class="cp-photo" src="${me.photo}" alt="photo">` : ``} <button id="btnPhotoMenu" class="mini-btn blue" type="button">📷 ${me.photo ? "Change photo" : "Add photo"}</button>${me.photo ? ` <button id="btnDelPhoto" class="mini-btn" type="button">Remove</button>` : ``}<input id="edPhotoFile" type="file" accept="image/*" hidden><input id="edPhotoCam" type="file" accept="image/*" capture="environment" hidden></span></div>` +
-    `<div class="pin-row"><input id="myEmail" type="email" maxlength="60" placeholder="Your Gmail ID" value="${esc(me.email || "")}"><button id="btnSetEmail" class="mini-btn blue">Save Gmail</button></div>` +
-    `<div class="pin-row"><input id="myPin" inputmode="numeric" maxlength="6" placeholder="Recovery PIN (4-6 digits)"><button id="btnSetPin" class="mini-btn blue">Save PIN</button></div>` +
-    `<div class="pin-row"><input id="myNewPass" type="password" maxlength="40" placeholder="New password (min 6 characters)"><button id="btnSetPass" class="mini-btn blue">Change password</button></div>` +
-    `<p style="margin:8px 0 4px;font-size:12.5px;color:#7a8ea6">Set a recovery PIN so you can reset your password from the login page if you forget it. Your info is saved in your BD Live Chat account.</p>`;
-  $("editSection").hidden = false;
-  setTimeout(() => { const es = $("editSection"); if (es) es.scrollIntoView({ block: "start" }); }, 60);
-  const bpm = $("btnPhotoMenu"); if (bpm) bpm.onclick = () => openPhotoMenu();
-  box.querySelectorAll(".cdot").forEach(d => d.onclick = () => { editColor = d.dataset.c; box.querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === d)); });
-  const handlePhotoInput = (inp) => { if (!inp) return; inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 4 * 1024 * 1024){ inp.value = ""; return toast("Photo is bigger than 4 MB \u2014 choose a smaller one"); } const img = new Image(); img.onload = () => { const data = shrinkPhoto(img); URL.revokeObjectURL(img.src); savePhotoData(data); }; img.onerror = () => toast("Could not read that photo"); img.src = URL.createObjectURL(f); inp.value = ""; }; };
-  handlePhotoInput($("edPhotoFile")); handlePhotoInput($("edPhotoCam"));
-  const dp = $("btnDelPhoto");
-  if (dp) dp.onclick = () => { update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: null }).then(() => { me.photo = ""; renderProfile(); if (!$("editSection").hidden) openEditProfile(); toast("Photo removed"); }).catch(() => toast("Failed")); };
-  $("btnSaveProfile").onclick = async () => {
-    const btn = $("btnSaveProfile"); btn.disabled = true; btn.textContent = "⏳ Saving…";
-    const data = { action: "updateprofile", user: me.username, token, color: editColor, gender: $("edGender").value, country: $("edCountry").value.trim(), city: $("edCity").value.trim(), about: $("edAbout").value.trim(), icon: $("edIcon").value.trim(), fam: $("edFam").value, sib: $("edSib").value };
-    const r = await api(data).catch(() => null);
-    btn.disabled = false; btn.textContent = "💾 Save profile";
-    if (r && r.ok){ const photo = me.photo; const byEl = $("edByear"); const by = byEl && byEl.value ? +byEl.value : null; me = { ...me, ...r.profile }; me.photo = photo; me.byear = by; update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { byear: by }); publishProfile(); $("editSection").hidden = true; renderProfile(); toast("Profile saved ✅"); }
-    else errorDialog(r ? r.error : "Server problem — try again");
-  };
-  $("btnSetEmail").onclick = async () => {
-    const email = $("myEmail").value.trim();
-    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return errorDialog("Gmail address looks wrong");
-    const r = await api({ action: "updateprofile", user: me.username, token, email }).catch(() => null);
-    if (r && r.ok){ me.email = email; publishProfile(); toast("Gmail saved 📧"); } else errorDialog(r ? r.error : "Server problem — try again");
-  };
-  $("btnSetPin").onclick = async () => {
-    const pin = $("myPin").value.trim();
-    if (!/^\d{4,6}$/.test(pin)) return errorDialog("PIN must be 4-6 digits");
-    const r = await api({ action: "setpin", user: me.username, token, pin }).catch(() => null);
-    if (r && r.ok){ $("myPin").value = ""; toast("Recovery PIN saved 🔑"); } else errorDialog(r ? r.error : "Server problem — try again");
-  };
-  $("btnSetPass").onclick = async () => {
-    const np = $("myNewPass").value;
+  const fixed = { 0: "Nick", 10: "Record type", 11: "Friends count", 15: "User ID" };
+  if (fixed[i]){ infoPopup("\u2139\uFE0F Notice", "<b>" + fixed[i] + "</b> cannot be changed"); return; }
+  if (i === 1){
+    feState = { kind: "pass" };
+    feOpen("\uD83D\uDD10 Password", `<input id="feInput" type="password" maxlength="40" placeholder="New password (min 6 characters)" style="width:100%">`);
+    return;
+  }
+  if (i === 4 || i === 12){
+    const isGender = i === 4;
+    const opts = isGender ? ["Male", "Female", "Secret"] : ["", "Single", "Married", "In a relationship", "Secret"];
+    const cur = isGender ? (me.gender || "Secret") : (me.fam || "");
+    feState = { kind: "choice", field: isGender ? "gender" : "fam", value: cur };
+    feOpen(isGender ? "Gender" : "Family status", opts.map(o => `<div class="comm-item${o === cur ? " sel" : ""}" data-v="${esc(o)}">${o === "" ? "\u2014" : esc(o)}</div>`).join(""));
+    $("feBody").querySelectorAll(".comm-item").forEach(it => it.onclick = () => {
+      if (it.classList.contains("sel")){ $("feOk").click(); return; }
+      feState.value = it.dataset.v;
+      $("feBody").querySelectorAll(".comm-item").forEach(x => x.classList.toggle("sel", x === it));
+    });
+    return;
+  }
+  if (i === 6){
+    const owned = (typeof bonusCache !== "undefined" && bonusCache && bonusCache.ownedColors) ? Object.keys(bonusCache.ownedColors) : [];
+    const all = [...COLORS, ...owned.filter(c => !COLORS.includes(c))];
+    feState = { kind: "choice", field: "color", value: me.color || COLORS[0] };
+    feOpen("Nick color", `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px">` + all.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div>`);
+    $("feBody").querySelectorAll(".cdot").forEach(d => d.onclick = () => {
+      if (d.classList.contains("sel")){ $("feOk").click(); return; }
+      feState.value = d.dataset.c;
+      $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === d));
+    });
+    return;
+  }
+  const textFields = { 5: ["Avatar (emoji)", "icon", me.icon || "", "text", 10], 7: ["Personal", "about", me.about || "", "text", 120], 8: ["City", "city", me.city || "", "text", 40], 9: ["Country/region", "country", me.country || "", "text", 40], 13: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 14: ["E-mail", "email", me.email || "", "email", 60] };
+  const tf = textFields[i];
+  if (tf){
+    feState = { kind: "text", field: tf[1] };
+    feOpen(tf[0], `<input id="feInput" type="${tf[3]}" maxlength="${tf[4]}" value="${esc(tf[2])}" style="width:100%">`);
+  }
+}
+$("feClose").onclick = feClose;
+$("feCancel").onclick = feClose;
+$("feOk").onclick = async () => {
+  if (!feState) return;
+  if (feState.kind === "pass"){
+    const np = $("feInput").value;
     if (!np || np.length < 6) return errorDialog("New password must be at least 6 characters");
     const r = await api({ action: "changepass", user: me.username, token, newpass: np }).catch(() => null);
-    if (r && r.ok){ $("myNewPass").value = ""; toast("Password changed ✅"); } else errorDialog(r ? r.error : "Server problem — try again");
-  };
-}
+    if (r && r.ok){ feClose(); toast("Password changed \u2705"); } else errorDialog(r ? r.error : "Server problem \u2014 try again");
+    return;
+  }
+  if (feState.kind === "choice"){ feSaveProfile({ [feState.field]: feState.value }); return; }
+  if (feState.kind === "text"){
+    const v = $("feInput").value.trim();
+    if (feState.field === "email" && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return errorDialog("Gmail address looks wrong");
+    feSaveProfile({ [feState.field]: v });
+  }
+};
 $("btnProfile").onclick = () => openProfileDlg();
 
 // ---------- Rooms ----------
