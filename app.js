@@ -302,9 +302,9 @@ $("fg2Close").onclick = () => { $("forgotModal").hidden = true; if (!me) $("conn
 $("fg2Send").onclick = async () => {
   const user = $("fg2User").value.trim();
   if (!user) return errorDialog("Write your username first");
-  const btn = $("fg2Send"); btn.disabled = true; btn.textContent = "\u23f3 Sending\u2026";
+  const btn = $("fg2Send"); setBusy(btn, true); btn.classList.add("busy");
   const r = await api({ action: "sendreset", user }).catch(() => null);
-  btn.disabled = false; btn.textContent = "Send reset code";
+  setBusy(btn, false); btn.classList.remove("busy");
   if (!r) return errorDialog("Server problem \u2014 try again");
   if (!r.ok) return errorDialog(r.error);
   toast("Reset code sent to " + (r.hint || "your Gmail") + " \ud83d\udce7 \u2014 check your inbox");
@@ -312,9 +312,9 @@ $("fg2Send").onclick = async () => {
 $("fg2Reset").onclick = async () => {
   const user = $("fg2User").value.trim(), code = $("fg2Code").value.trim(), newpass = $("fg2Pass").value;
   if (!user || !code || !newpass) return errorDialog("Fill username, the code from Gmail, and the new password");
-  const btn = $("fg2Reset"); setBusy(btn, true);
+  const btn = $("fg2Reset"); setBusy(btn, true); btn.classList.add("busy");
   const r = await api({ action: "resetpass", user, pin: "", code, newpass }).catch(() => null);
-  setBusy(btn, false);
+  setBusy(btn, false); btn.classList.remove("busy");
   if (!r) return errorDialog("Server problem \u2014 try again");
   if (!r.ok) return errorDialog(r.error);
   $("forgotModal").hidden = true;
