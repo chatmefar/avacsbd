@@ -394,7 +394,6 @@ document.querySelectorAll("#roomsMenuList .comm-item").forEach(it => {
 $("rmmClose").onclick = () => { $("roomsMenuModal").hidden = true; };
 $("rmmOk").onclick = () => { if (rmmSel) rmmActivate(rmmSel); };
 function rmmActivate(act){
-  $("roomsMenuModal").hidden = true;
   const all = [...DEFAULT_ROOMS, ...customRooms];
   const sel = all.find(r => r.id === dlgSelRoom);
   if (act === "create"){ $("roomsModal").hidden = true; $("roomModal").hidden = false; }
@@ -606,7 +605,7 @@ function renderContactsBook(){
   $("cbList").querySelectorAll(".cb-row").forEach(el => { el.onclick = () => { const i = +el.dataset.i; if (cbSel === i) cbInfo(); else { cbSel = i; renderContactsBook(); } }; });
   $("cbList").querySelectorAll(".cb-del").forEach(b => { b.onclick = (e) => { e.stopPropagation(); removeContact(b.dataset.u); }; });
 }
-function cbInfo(){ const r = cbRows[cbSel]; if (!r) return; $("contactsModal").hidden = true; openCbMenu(r.u); }
+function cbInfo(){ const r = cbRows[cbSel]; if (!r) return; openCbMenu(r.u); }
 let cbmUser = null, cbmItems = [], cbmSel = 0;
 async function openCbMenu(u){
   cbmUser = u; cbmSel = 0;
@@ -715,7 +714,7 @@ function renderComm(){
   }
   list.querySelectorAll(".comm-item").forEach((el, i) => el.classList.toggle("sel", i === commSel));
 }
-function commGo(){ const act = COMM[commSel].act; $("communityModal").hidden = true; commAction(act); }
+function commGo(){ const act = COMM[commSel].act; commAction(act); }
 $("commChoose").onclick = commGo;
 $("commClose").onclick = () => { $("communityModal").hidden = true; };
 function goHomeTo(fn){ setTimeout(fn, 60); }
@@ -788,8 +787,7 @@ function layerTap(e){
   if (e.target.closest && e.target.closest("#btnUsers, #tbPeople")) return;
   el.hidden = true; lastLayerClose = Date.now();
 }
-document.addEventListener("pointerdown", layerTap);
-document.addEventListener("click", (e) => { if (Date.now() - lastLayerClose > 600) layerTap(e); });
+// Dialogs stay open until the user closes them by hand (no outside-tap closing).
 
 (async () => {
   const saved = JSON.parse(localStorage.getItem("avacsbd_session") || "null");
@@ -841,8 +839,8 @@ function publishProfile(){
 }
 
 // ---------- Profile ----------
-function profCardHTML(info){
-  const isOwn = !!me && info.u === me.username;
+function profCardHTML(info, own){
+  const isOwn = own === true;
   const confirmed = isOwn ? !!me.email : !!info.hasEmail;
   const row = (k, v) => `<tr><td class="cp-k">${k}</td><td class="cp-v">${v}</td></tr>`;
   const txt = (v) => esc(v || "—");
@@ -874,7 +872,7 @@ function renderProfile(){
   editColor = me.color || COLORS[0];
   const dots = COLORS.map(c => `<button type="button" class="cdot${c === editColor ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("");
   const sel = (v, cur) => v === cur ? " selected" : "";
-  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email }) +
+  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email }, true) +
     `<button id="ownChange" class="set-btn" type="button" style="width:100%;margin-top:8px">Change</button><div id="ownEdit" hidden><div class="ed-title">✏️ Edit profile</div>
     <div class="ed-row"><span>Nick color</span><span class="ed-dots">${dots}</span></div>
     <div class="ed-row"><span>Gender</span><select id="edGender"><option value="Male"${sel("Male", me.gender)}>👨 Male</option><option value="Female"${sel("Female", me.gender)}>👩 Female</option><option value="Secret"${sel("Secret", me.gender)}>🤫 Secret</option></select></div>
@@ -1132,7 +1130,7 @@ async function showProfile(mb){
   info.friends = cs && cs.exists() ? Object.keys(cs.val()).length : 0;
   if (info.u === me.username){ info.id = me.id; }
   profUser = info.u;
-  $("profBody").innerHTML = profCardHTML(info);
+  $("profBody").innerHTML = profCardHTML(info, false);
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
   $("profIgnore").style.display = info.u === me.username ? "none" : "";
@@ -1192,7 +1190,6 @@ $("sbClose").onclick = () => { $("searchByModal").hidden = true; };
 $("sbChoose").onclick = () => sbActivate();
 function sbActivate(){
   searchMode = sbSel === 0 ? "nick" : "id";
-  $("searchByModal").hidden = true;
   if (searchMode === "nick") openNickSearch();
   else { $("idIn").value = ""; $("idSearchModal").hidden = false; setTimeout(() => $("idIn").focus(), 60); }
 }
