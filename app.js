@@ -888,6 +888,7 @@ function renderProfile(){
     <button id="btnSaveProfile" class="wide-btn" type="button">💾 Save profile</button>` +
     `<div class="pin-row"><input id="myEmail" type="email" maxlength="60" placeholder="Your Gmail ID" value="${esc(me.email || "")}"><button id="btnSetEmail" class="mini-btn blue">Save Gmail</button></div>` +
     `<div class="pin-row"><input id="myPin" inputmode="numeric" maxlength="6" placeholder="Recovery PIN (4-6 digits)"><button id="btnSetPin" class="mini-btn blue">Save PIN</button></div>` +
+    `<div class="pin-row"><input id="myNewPass" type="password" maxlength="40" placeholder="New password (min 6 characters)"><button id="btnSetPass" class="mini-btn blue">Change password</button></div>` +
     `<p style="margin-top:8px;font-size:12.5px;color:#7a8ea6">Set a recovery PIN so you can reset your password from the login page if you forget it. Your info is saved in your BD Live Chat account.</p></div>`;
   const oc = $("ownChange"); if (oc) oc.onclick = () => { $("ownEdit").hidden = false; oc.hidden = true; };
   profileEditing = false;
@@ -931,6 +932,12 @@ function renderProfile(){
     if (!/^\d{4,6}$/.test(pin)) return toast("PIN must be 4-6 digits");
     const r = await api({ action: "setpin", user: me.username, token, pin }).catch(() => null);
     if (r && r.ok){ $("myPin").value = ""; toast("Recovery PIN saved 🔑"); } else toast(r ? r.error : "Server problem — try again");
+  };
+  $("btnSetPass").onclick = async () => {
+    const np = $("myNewPass").value;
+    if (!np || np.length < 6) return toast("New password must be at least 6 characters");
+    const r = await api({ action: "changepass", user: me.username, token, newpass: np }).catch(() => null);
+    if (r && r.ok){ $("myNewPass").value = ""; toast("Password changed ✅"); } else toast(r ? r.error : "Server problem — try again");
   };
 }
 $("btnProfile").onclick = () => openProfileDlg();
