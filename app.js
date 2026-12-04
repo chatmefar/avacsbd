@@ -391,7 +391,7 @@ async function openRoomsDlg(){
   ]);
   favRooms = (favS && favS.val()) || {};
   modRooms = {};
-  if (rsS && rsS.val()) Object.entries(rsS.val()).forEach(([rid, rs]) => { if (rs && rs.admins && rs.admins[myKey]) modRooms[rid] = true; });
+  if (rsS && rsS.val()) Object.entries(rsS.val()).forEach(([rid, rs]) => { if (rs && ((rs.admins && rs.admins[myKey]) || (rs.admin && rs.admin.u && keyOf(rs.admin.u) === myKey))) modRooms[rid] = true; });
   if (isSuper()) [...DEFAULT_ROOMS, ...customRooms].forEach(r => { modRooms[r.id] = true; });
   await fetchRoomMsgCounts();
   dlgSelRoom = (chatMode && chatMode.type === "room") ? chatMode.id : null;
@@ -507,11 +507,15 @@ let cmSel = 0, cmItems = CM_ITEMS;
 function openChatMenu(u){
   menuUser = u; cmSel = 0;
   cmItems = CM_ITEMS.slice();
-  if (chatMode && chatMode.type === "room" && isRoomAdmin()){
+  if (chatMode && chatMode.type === "room" && canModerate()){
     if (u !== me.username){
       const ro = roomSettings.readonly && roomSettings.readonly[keyOf(u)];
-      cmItems.splice(7, 0, ["readonly", ro ? "👑 Set \"Read/write\"" : "👑 Set \"Read only\""]);
+      cmItems.splice(7, 0, ["readonly", ro ? "\uD83D\uDC51 Set \"Read/write\"" : "\uD83D\uDC51 Set \"Read only\""]);
       cmItems.splice(12, 0, ["antiflood", "Turn on/off Antiflood"]);
+      if (isSuper() || isRoomAdmin()){
+        const isMod = !!(roomSettings.moderators && roomSettings.moderators[keyOf(u)]);
+        cmItems.splice(13, 0, [isMod ? "modremove" : "modmake", isMod ? "\uD83D\uDEE1\uFE0F Remove moderator" : "\uD83D\uDEE1\uFE0F Make moderator"]);
+      }
     } else {
       cmItems.splice(11, 0, ["antiflood", "Turn on/off Antiflood"]);
     }
@@ -572,17 +576,20 @@ async function cmActivate(){
     else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); }
     await push(ref(db, "avacsbd/notify/" + k), { kind: on ? "readwrite" : "readonly", room: chatMode.name, from: me.username, t: Date.now() }).catch(() => {});
     push(ref(db, "avacsbd/chat/" + chatMode.id), { u: "System", sys: 1, text: on ? ("\uD83D\uDD0A " + u + " can write in this room again (by " + me.username + ")") : ("\uD83D\uDD07 " + u + " is now read-only in this room (by " + me.username + ")"), t: Date.now() }).catch(() => {}); }
+  else if (act === "modmake"){ await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/moderators/" + keyOf(u)), { u }); toast("\uD83D\uDEE1\uFE0F " + u + " is now a moderator in this room"); }
+  else if (act === "modremove"){ await remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/moderators/" + keyOf(u))); toast("\uD83D\uDEE1\uFE0F " + u + " is no longer a moderator"); }
   else if (act === "antiflood"){ const on = !roomSettings.antiflood; await update(ref(db, "avacsbd/roomsettings/" + chatMode.id), { antiflood: on }); push(ref(db, "avacsbd/chat/" + chatMode.id), { u: "System", sys: 1, text: on ? ("\uD83D\uDEE1\uFE0F Antiflood is now ON in this room (by " + me.username + ")") : ("\uD83D\uDEE1\uFE0F Antiflood is now OFF in this room (by " + me.username + ")"), t: Date.now() }).catch(() => {}); toast(on ? "\uD83D\uDEE1\uFE0F Antiflood is now ON in this room" : "\uD83D\uDEE1\uFE0F Antiflood is OFF in this room"); }
 }
 let riRoom = null, riMoreOpen = false;
 async function showRoomInfo(room){
   if (room.serial === undefined) assignSerials();
   riRoom = room; riMoreOpen = false;
-  const [memS, metaS, votesS, statsS, chatS] = await Promise.all([
+  const [memS, metaS, votesS, statsS, chatS, rsS2] = await Promise.all([
     get(ref(db, "avacsbd/members/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roommeta/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roomvotes/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roomstats/" + room.id)).catch(() => null),
+    get(ref(db, "avacsbd/roomsettings/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/chat/" + room.id)).catch(() => null)
   ]);
   const members = (memS && memS.val()) || {};
@@ -608,23 +615,45 @@ async function showRoomInfo(room){
     + row("Language", esc(lang))
     + row("Creator", esc(owner))
     + row("Owner", esc(owner))
+    + row("Room admin", esc(roomAdminName((rsS2 && rsS2.val()) || {}) || "\u2014"))
     + row("Date of creation", created)
     + row("Messages", totalMsgs)
     + `</tbody></table>`;
+  const rsVal = (rsS2 && rsS2.val()) || {};
+  window.__riRs = rsVal; window.__riRoom = room;
   html += `<div id="riExtra" hidden><table class="cp-table"><tbody>`
     + row("Topic", esc(room.topic || "—"))
     + row("Online now", "👥 " + online)
     + row("Messages today", todayMsgs)
     + `</tbody></table>`
+    + `<div style="padding:4px 0 8px"><button id="riMods" class="set-btn" style="width:100%">\uD83D\uDEE1\uFE0F Moderator list</button></div>`
     + (isSuper() ? `<div style="padding:10px 0"><button id="riDelete" class="set-btn" style="width:100%;background:linear-gradient(180deg,#e5534b,#c62f27);color:#fff;border-color:#8f1d17">\uD83D\uDDD1\uFE0F Delete this room</button></div>` : ``)
     + `</div>`;
   $("riBody").innerHTML = html;
   const rdBtn = $("riDelete"); if (rdBtn) rdBtn.onclick = () => confirmDeleteRoom(room);
+  const rmBtn = $("riMods"); if (rmBtn) rmBtn.onclick = () => openModList(window.__riRoom, window.__riRs);
   $("riVote").textContent = myVote ? "Voted ✔" : "Vote!";
   $("riMore").textContent = "More";
   $("roomInfoModal").hidden = false;
 }
 $("riClose").onclick = () => { $("roomInfoModal").hidden = true; };
+function openModList(room, rs){
+  rs = rs || {};
+  const mods = rs.moderators ? Object.values(rs.moderators) : [];
+  const canRemove = isSuper() || roomAdminName(rs) === me.username;
+  let h = `<div style="padding:6px 14px 12px">`;
+  if (mods.length) mods.forEach(m2 => { h += `<div class="rs-admin-row"><span>\uD83D\uDEE1\uFE0F ${esc(m2.u)}</span>${canRemove ? `<button class="mini-btn" data-modrm="${esc(m2.u)}">Remove</button>` : ""}</div>`; });
+  else h += `<div class="rs-note">No moderators in this room yet.</div>`;
+  h += `</div>`;
+  openList("\uD83D\uDEE1\uFE0F Moderators \u2014 " + room.name, h);
+  $("listModal").querySelectorAll("[data-modrm]").forEach(b => b.onclick = async () => {
+    const u = b.getAttribute("data-modrm");
+    await remove(ref(db, "avacsbd/roomsettings/" + room.id + "/moderators/" + keyOf(u)));
+    toast("\uD83D\uDEE1\uFE0F " + u + " is no longer a moderator");
+    const s2 = await get(ref(db, "avacsbd/roomsettings/" + room.id)).catch(() => null);
+    openModList(room, (s2 && s2.val()) || {});
+  });
+}
 function confirmDeleteRoom(room){
   openList("\uD83D\uDDD1\uFE0F Delete room", `<div style="padding:12px 14px">Delete the room <b>${esc(room.name)}</b> forever?<br>All its messages, settings and votes will be removed. This cannot be undone.<br><br><button id="rdYes" class="set-btn" style="background:linear-gradient(180deg,#e5534b,#c62f27);color:#fff;border-color:#8f1d17">\uD83D\uDDD1\uFE0F Delete</button> <button id="rdNo" class="set-btn">Cancel</button></div>`);
   $("rdNo").onclick = () => { $("listModal").hidden = true; };
@@ -1423,7 +1452,7 @@ function rankOf(total){ for (const r of RANKS) if (total >= r.min) return r; ret
 function statsOf(name){ const s = statsCache[keyOf(name)] || {}; return { room: s.room || 0, pm: s.pm || 0, total: (s.room || 0) + (s.pm || 0) }; }
 function iconHtml(m){
   if (m.u && m.u.toLowerCase() === "faruk8") return '<span class="admin-crown">👑</span>';
-  if (m.u && roomSettings.admins && roomSettings.admins[keyOf(m.u)]) return '<span class="room-crown">👑</span>';
+  if (m.u && roomAdminName() === m.u) return '<span class="room-crown">👑</span>';
   let ic = m.icon || nickIcon(m.u);
   if (ic === "👑") ic = "⭐";
   return esc(ic);
@@ -2076,7 +2105,7 @@ const welcomedSet = new Set();
 function doormanGreet(room, name){
   const cfg = doormanCfg();
   if (!cfg.on) return;
-  if (!(isSuper() || (roomSettings.admins && roomSettings.admins[keyOf(me.username)]))) return;
+  if (!isRoomAdmin()) return;
   const k = room.id + ":" + name;
   if (welcomedSet.has(k)) return;
   welcomedSet.add(k);
@@ -2376,7 +2405,10 @@ let lastMembers = [];
 let roomSettings = {};
 const SUPER_ADMIN = "faruk8";
 const isSuper = () => !!me && me.username.toLowerCase() === SUPER_ADMIN;
-const isRoomAdmin = () => isSuper() || !!(roomSettings.admins && roomSettings.admins[keyOf(me.username)]);
+const roomAdminName = (rs) => { rs = rs || roomSettings; if (rs.admin && rs.admin.u) return rs.admin.u; if (rs.admins){ const v = Object.values(rs.admins); if (v.length) return v[0].u; } return ""; };
+const isRoomAdmin = () => isSuper() || (!!me && roomAdminName() === me.username);
+const isModerator = () => !!(roomSettings.moderators && me && roomSettings.moderators[keyOf(me.username)]);
+const canModerate = () => isSuper() || isRoomAdmin() || isModerator();
 function rsRef(){ return ref(db, "avacsbd/roomsettings/" + chatMode.id); }
 function applyRoomBg(){
   const box = $("messages");
@@ -2412,13 +2444,24 @@ function renderRoomSettings(){
     h += `<div class="rs-note" style="margin-top:10px">Only room admins can change the background colour and picture of this room.</div>`;
   }
   if (isSuper()){
-    const admins = roomSettings.admins ? Object.values(roomSettings.admins) : [];
-    h += `<div class="rs-sec"><h4>👑 Room admins</h4>`;
-    if (admins.length) admins.forEach(a => { h += `<div class="rs-admin-row"><span>👑 ${esc(a.u)}</span><button class="mini-btn" data-unadmin="${esc(a.u)}">Remove</button></div>`; });
+    const curAdmin = roomAdminName();
+    h += `<div class="rs-sec"><h4>👑 Room admin (only one)</h4>`;
+    if (curAdmin) h += `<div class="rs-admin-row"><span>👑 ${esc(curAdmin)}</span><button class="mini-btn" data-unadmin="${esc(curAdmin)}">Remove</button></div>`;
     else h += `<div class="rs-note">No room admin yet.</div>`;
-    h += `<h4 style="margin-top:10px">➕ Make admin (people in this room)</h4>`;
-    const candidates = lastMembers.filter(m => m.u !== me.username && !(roomSettings.admins && roomSettings.admins[keyOf(m.u)]));
+    h += `<h4 style="margin-top:10px">➕ Make admin (people in this room)</h4><div class="rs-note">Making a new admin replaces the old one.</div>`;
+    const candidates = lastMembers.filter(m => m.u !== me.username && m.u !== curAdmin);
     if (candidates.length) candidates.forEach(c => { h += `<div class="rs-admin-row"><span>${esc(c.icon || "")} ${esc(c.u)}</span><button class="mini-btn blue" data-mkadmin="${esc(c.u)}">Make admin</button></div>`; });
+    else h += `<div class="rs-note">Nobody else is in this room right now.</div>`;
+    h += `</div>`;
+  }
+  if (isSuper() || admin){
+    const mods = roomSettings.moderators ? Object.values(roomSettings.moderators) : [];
+    h += `<div class="rs-sec"><h4>\uD83D\uDEE1\uFE0F Moderators</h4>`;
+    if (mods.length) mods.forEach(m2 => { h += `<div class="rs-admin-row"><span>\uD83D\uDEE1\uFE0F ${esc(m2.u)}</span><button class="mini-btn" data-unmod="${esc(m2.u)}">Remove</button></div>`; });
+    else h += `<div class="rs-note">No moderators yet.</div>`;
+    h += `<h4 style="margin-top:10px">➕ Make moderator (people in this room)</h4><div class="rs-note">Moderators can only use Read only / Read-write and Antiflood.</div>`;
+    const mcand = lastMembers.filter(m => m.u !== me.username && m.u !== roomAdminName() && !(roomSettings.moderators && roomSettings.moderators[keyOf(m.u)]));
+    if (mcand.length) mcand.forEach(c => { h += `<div class="rs-admin-row"><span>${esc(c.icon || "")} ${esc(c.u)}</span><button class="mini-btn blue" data-mkmod="${esc(c.u)}">Make moderator</button></div>`; });
     else h += `<div class="rs-note">Nobody else is in this room right now.</div>`;
     h += `</div>`;
   }
@@ -2434,13 +2477,25 @@ function renderRoomSettings(){
   if (isSuper()){
     body.querySelectorAll("[data-mkadmin]").forEach(b => b.onclick = () => {
       const u = b.getAttribute("data-mkadmin");
-      set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/admins/" + keyOf(u)), { u });
-      toast(u + " is now a room admin 👑");
+      update(rsRef(), { admin: { u }, admins: null });
+      toast(u + " is now the room admin 👑");
     });
     body.querySelectorAll("[data-unadmin]").forEach(b => b.onclick = () => {
       const u = b.getAttribute("data-unadmin");
-      remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/admins/" + keyOf(u)));
-      toast(u + " removed from admins");
+      update(rsRef(), { admin: null, admins: null });
+      toast(u + " removed as room admin");
+    });
+  }
+  if (isSuper() || isRoomAdmin()){
+    body.querySelectorAll("[data-mkmod]").forEach(b => b.onclick = () => {
+      const u = b.getAttribute("data-mkmod");
+      set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/moderators/" + keyOf(u)), { u });
+      toast("\uD83D\uDEE1\uFE0F " + u + " is now a moderator in this room");
+    });
+    body.querySelectorAll("[data-unmod]").forEach(b => b.onclick = () => {
+      const u = b.getAttribute("data-unmod");
+      remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/moderators/" + keyOf(u)));
+      toast("\uD83D\uDEE1\uFE0F " + u + " is no longer a moderator");
     });
   }
 }
