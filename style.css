@@ -108,6 +108,9 @@ body.at-entry #regClose { display: none; }
 body.at-entry .smodal { align-items: center; padding-top: 10px; }
 body.guest .input-bar { display: none; }
 body.guest #barWrap { display: none !important; }
+.mf-count { display: inline-flex; margin-left: 6px; border-radius: 4px; overflow: hidden; font-weight: 800; font-size: 13px; line-height: 1.5; vertical-align: middle; }
+.mf-m { background: #4a90d9; color: #fff; padding: 1px 7px; }
+.mf-f { background: #ef6ea6; color: #fff; padding: 1px 7px; }
 body.in-chat .news-banner { margin-top: -8px; }
 .news-tag { background: #e0342b; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 6px; white-space: nowrap; }
 .news-scroll { flex: 1; overflow: hidden; white-space: nowrap; }

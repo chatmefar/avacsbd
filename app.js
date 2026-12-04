@@ -371,6 +371,11 @@ function enterEntry(){
   startGuestPreview();
 }
 function exitEntry(){ document.body.classList.remove("at-entry", "guest"); $("entryBg").hidden = true; }
+function updateMf(members){
+  let males = 0, females = 0;
+  (members || []).forEach(m => { const g = (m.gender || "").toLowerCase(); if (g === "male") males++; else if (g === "female") females++; });
+  $("mfMale").textContent = males; $("mfFemale").textContent = females;
+}
 async function startGuestPreview(){
   if (document.body.classList.contains("guest")) return;
   document.body.classList.add("guest");
@@ -384,6 +389,7 @@ async function startGuestPreview(){
     const members = s.exists() ? Object.values(s.val()) : [];
     $("roomCount").textContent = members.length;
     lastMembers = members;
+    updateMf(members);
     if (!$("usersPanel").hidden) renderUsers(members);
   }));
   roomSettings = {};
@@ -1585,6 +1591,7 @@ function openRoom(room){
     const members = s.exists() ? Object.values(s.val()) : [];
     $("roomCount").textContent = members.length;
     lastMembers = members;
+    updateMf(members);
     if (!$("usersPanel").hidden) renderUsers(members);
     const nowNames = new Set(members.map(x => x.u));
     if (prevMembers){
