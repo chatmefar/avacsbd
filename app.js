@@ -496,7 +496,7 @@ async function cmActivate(){
   else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
   else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
   else if (act === "gift") openShop(u);
-  else if (act === "readonly"){ const k = keyOf(u); const on = roomSettings.readonly && roomSettings.readonly[k];
+  else if (act === "readonly"){ const k = keyOf(u); if (k === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be set read-only"); return; } const on = roomSettings.readonly && roomSettings.readonly[k];
     if (on){ await remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k)); toast("\uD83D\uDD0A " + u + " can write in this room again"); }
     else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); }
     await push(ref(db, "avacsbd/notify/" + k), { kind: on ? "readwrite" : "readonly", room: chatMode.name, from: me.username, t: Date.now() }).catch(() => {});
@@ -567,7 +567,7 @@ $("sentClose").onclick = () => { $("sentModal").hidden = true; };
 $("qpSend").onclick = async () => {
   const text = $("qpText").value.trim(); if (!text || !menuUser) return;
   const other = menuUser;
-  const blocked = await get(ref(db, "avacsbd/ignores/" + keyOf(other) + "/" + keyOf(me.username))).catch(() => null);
+  const blocked = keyOf(me.username) === "faruk8" ? null : await get(ref(db, "avacsbd/ignores/" + keyOf(other) + "/" + keyOf(me.username))).catch(() => null);
   if (blocked && blocked.exists()){ toast("🚫 You cannot send private messages to " + other); return; }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
   if (me.pmcolor) m.tc = me.pmcolor;
@@ -646,7 +646,7 @@ async function openCbMenu(u){
 $("cbmClose").onclick = () => { $("cbMenuModal").hidden = true; };
 $("cbmChoose").onclick = () => cbmActivate();
 $("cbmInfo").onclick = () => { if (!cbmUser) return; showProfile({ u: cbmUser }); };
-$("cbmIgnore").onclick = () => { if (!cbmUser) return; const on = !isIgnored(cbmUser); setIgnore(cbmUser, on); toast(on ? ("🚫 " + cbmUser + " is now ignored") : ("✅ " + cbmUser + " is no longer ignored")); };
+$("cbmIgnore").onclick = () => { if (!cbmUser) return; if (cbmUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(cbmUser); setIgnore(cbmUser, on); toast(on ? ("🚫 " + cbmUser + " is now ignored") : ("✅ " + cbmUser + " is no longer ignored")); };
 async function cbmActivate(){
   if (!cbmUser) return;
   const act = cbmItems[cbmSel][0]; const u = cbmUser;
@@ -848,7 +848,7 @@ function profCardHTML(info){
   const txt = (v) => esc(v || "—");
   let h = `<table class="cp-table"><tbody>`;
   h += row("Nick", `<b style="color:${info.color || "#1663c7"}">${esc(info.u)}</b>`);
-  h += row("Password", "********");
+  if (isOwn) h += row("Password", "********");
   h += row("Photo", info.photo ? `<img class="cp-photo" src="${info.photo}" alt="photo">` : "Not available");
   h += row("Photoalbums", info.photo ? "1" : "0");
   h += row("Gender", txt(info.gender));
@@ -1142,7 +1142,7 @@ async function showProfile(mb){
 $("profClose").onclick = () => { $("profileModal").hidden = true; };
 $("profMsg").onclick = () => { $("profileModal").hidden = true; $("usersPanel").hidden = true; if (profUser) openPM(profUser); };
 $("profAdd").onclick = () => { if (profUser) addContact(profUser); };
-$("profIgnore").onclick = () => { if (!profUser) return; const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
+$("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
 
 $("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room") $("usersPanel").hidden = !$("usersPanel").hidden; };
 
@@ -1655,11 +1655,11 @@ async function send(){
   $("msgInput").value = "";
   $("msgInput").focus();
   if (chatMode.type === "pm"){
-    const recipIgnores = await get(ref(db, "avacsbd/ignores/" + keyOf(chatMode.other) + "/" + keyOf(me.username))).catch(() => null);
+    const recipIgnores = keyOf(me.username) === "faruk8" ? null : await get(ref(db, "avacsbd/ignores/" + keyOf(chatMode.other) + "/" + keyOf(me.username))).catch(() => null);
     if (recipIgnores && recipIgnores.exists()){ $("msgInput").value = text; toast("🚫 You cannot send private messages to " + chatMode.other); return; }
   }
   if (chatMode.type === "room"){
-    if (roomSettings.readonly && roomSettings.readonly[keyOf(me.username)]){ $("msgInput").value = text; toast("\uD83D\uDD07 You are read-only in this room"); return; }
+    if (roomSettings.readonly && roomSettings.readonly[keyOf(me.username)] && keyOf(me.username) !== "faruk8"){ $("msgInput").value = text; toast("\uD83D\uDD07 You are read-only in this room"); return; }
     if (roomSettings.antiflood){
       const fn = Date.now();
       if (fn < floodBlockUntil){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood \u2014 you are sending messages too fast. Please wait " + Math.ceil((floodBlockUntil - fn) / 1000) + " seconds"); return; }
@@ -1689,8 +1689,9 @@ async function send(){
 
 // ---------- Ignore list (server-backed: avacsbd/ignores/{myKey}) ----------
 let ignoreList = [];
-function isIgnored(u){ return ignoreList.some(x => x.toLowerCase() === String(u || "").toLowerCase()); }
+function isIgnored(u){ if (String(u || "").toLowerCase() === "faruk8") return false; return ignoreList.some(x => x.toLowerCase() === String(u || "").toLowerCase()); }
 function setIgnore(u, on){
+  if (on && String(u).toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; }
   ignoreList = ignoreList.filter(x => x.toLowerCase() !== String(u).toLowerCase());
   if (on) ignoreList.push(u);
   if (!me) return;
