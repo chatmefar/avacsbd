@@ -823,7 +823,14 @@ function layerTap(e){
   if (e.target.closest && e.target.closest("#btnUsers, #tbPeople")) return;
   el.hidden = true; lastLayerClose = Date.now();
 }
-// Dialogs stay open until the user closes them by hand (no outside-tap closing).
+// Double-tap on any empty space closes the top dialog (Faruk's rule).
+let lastEmptyTap = 0;
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest(".smodal > *, .modal > *, #usersPanel, #pmPopup")){ lastEmptyTap = 0; return; }
+  const now = Date.now();
+  if (now - lastEmptyTap < 400){ lastEmptyTap = 0; layerTap(e); }
+  else lastEmptyTap = now;
+});
 
 (async () => {
   const saved = JSON.parse(localStorage.getItem("avacsbd_session") || "null");
