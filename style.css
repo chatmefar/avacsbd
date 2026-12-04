@@ -221,6 +221,8 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 /* Contacts book rows (classic AVACS) */
 .cb-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #e3e3e3; font-size: 17.5px; cursor: pointer; color: #111; }
 .cb-del { margin-left: auto; padding: 3px 10px; font-size: 12.5px; flex: none; }
+#profileDlg .modal-card { max-height: 92vh; overflow-y: auto; }
+#profileDlg .profile-box { border: none; margin: 0; padding: 4px 2px; }
 .cb-row.sel { background: linear-gradient(180deg, #7d9bdb, #4a68b8); color: #fff; }
 .cb-name { flex: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cb-date { flex: 1; font-size: 15.5px; }

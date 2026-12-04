@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=58">
+<link rel="stylesheet" href="style.css?v=59">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -117,7 +117,6 @@
       <button id="btnLogout" class="mini-btn" data-i18n="logout">Logout</button>
     </div>
   </div>
-  <div id="profileBox" class="profile-box" hidden></div>
   <div id="pmInboxBox" class="pm-inbox" hidden>
     <div class="pm-inbox-title" data-i18n="pms">✉️ Private messages</div>
     <div id="pmInboxList"></div>
@@ -147,7 +146,6 @@
   <div id="iconTip" class="icon-tip" hidden>Profile</div>
   </div>
   <div class="icon-bar">
-    <button id="btnBack" class="icobtn" title="Back">⬅</button>
     <div class="icon-bar-title" id="chatTitle">Room</div>
     <button id="btnUsers" class="icobtn" title="Online in this room">👥 <span id="roomCount">0</span></button>
   </div>
@@ -178,6 +176,13 @@
 </div>
 
 <!-- ===== User profile modal ===== -->
+<div id="profileDlg" class="modal" hidden>
+  <div class="modal-card cp-card">
+    <div class="cp-title"><span>📝 Profile</span><button id="profileDlgClose" class="users-close">✕</button></div>
+    <div id="profileBox" class="profile-box"></div>
+    <button id="btnLogout2" class="mini-btn" style="width:100%;margin-top:10px">Logout</button>
+  </div>
+</div>
 <div id="profileModal" class="modal" hidden>
   <div class="modal-card cp-card">
     <div class="cp-title"><span>✏️ Profile</span><button id="profClose" class="users-close">✕</button></div>
@@ -283,7 +288,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=80"></script>
+<script type="module" src="app.js?v=81"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

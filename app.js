@@ -120,7 +120,7 @@ async function startSession(profile, tok){
   watchPurse();
   watchAnnounce();
   watchInvites();
-  show("rooms");
+  show("chat");
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
@@ -692,7 +692,10 @@ function renderComm(){
 function commGo(){ const act = COMM[commSel].act; $("communityModal").hidden = true; commAction(act); }
 $("commChoose").onclick = commGo;
 $("commClose").onclick = () => { $("communityModal").hidden = true; };
-function goHomeTo(fn){ if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } setTimeout(fn, 350); }
+function goHomeTo(fn){ setTimeout(fn, 60); }
+function openProfileDlg(){ profileEditing = false; renderProfile(); const b = $("profileBox"); if (b) b.hidden = false; $("profileDlg").hidden = false; }
+$("profileDlgClose").onclick = () => { $("profileDlg").hidden = true; };
+$("btnLogout2").onclick = () => { localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); location.reload(); };
 function openList(title, html){ $("listTitle").textContent = title; $("listBody").innerHTML = html; $("listModal").hidden = false; }
 $("listOk").onclick = () => { $("listModal").hidden = true; };
 $("listClose").onclick = () => { $("listModal").hidden = true; };
@@ -743,7 +746,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -905,7 +908,7 @@ function renderProfile(){
     if (r && r.ok){ $("myPin").value = ""; toast("Recovery PIN saved 🔑"); } else toast(r ? r.error : "Server problem — try again");
   };
 }
-$("btnProfile").onclick = () => { const b = $("profileBox"); b.hidden = !b.hidden; if (!b.hidden){ profileEditing = false; renderProfile(); } };
+$("btnProfile").onclick = () => openProfileDlg();
 
 // ---------- Rooms ----------
 let roomMsgCount = {};
@@ -1014,7 +1017,7 @@ window.addEventListener("popstate", () => {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     return;
   }
-  chatPushed = false; if (chatMode){ localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); }
+  history.pushState({ av: "chat" }, ""); chatPushed = true;
 });
 function openRoom(room){
   leaveChat();
@@ -1096,7 +1099,7 @@ async function showProfile(mb){
   profUser = info.u;
   $("profBody").innerHTML = profCardHTML(info);
   const ch = $("cpChange");
-  if (ch) ch.onclick = () => { $("profileModal").hidden = true; $("profileBox").hidden = false; profileEditing = false; renderProfile(); if (chatMode) { if (chatPushed) history.back(); else { leaveChat(); show("rooms"); } } setTimeout(() => { const b = $("profileBox"); if (b) b.scrollIntoView({ behavior: "smooth" }); }, 350); };
+  if (ch) ch.onclick = () => { $("profileModal").hidden = true; openProfileDlg(); };
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
   $("profIgnore").style.display = info.u === me.username ? "none" : "";
@@ -1133,12 +1136,8 @@ function leaveChat(){
   chatMode = null;
   $("usersPanel").hidden = true;
 }
-$("btnBack").onclick = () => { if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); } };
 $("tbRooms").onclick = () => openRoomsDlg();
-$("tbProfile").onclick = () => {
-  if (chatPushed) history.back(); else { localStorage.setItem("avacsbd_place", JSON.stringify({ type: "home" })); leaveChat(); show("rooms"); }
-  setTimeout(() => { $("profileBox").hidden = false; profileEditing = false; renderProfile(); $("profileBox").scrollIntoView({ behavior: "smooth" }); }, 350);
-};
+$("tbProfile").onclick = () => openProfileDlg();
 $("tbPeople").onclick = () => { commSel = 0; renderComm(); $("communityModal").hidden = false; };
 $("tbSettings").onclick = () => { if (chatMode && chatMode.type === "room") openRoomSettings(); else toast("Room settings are only inside rooms"); };
 $("tbHelp").onclick = () => { $("aboutModal").hidden = false; };
