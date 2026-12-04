@@ -289,10 +289,27 @@ $("nuYes").onclick = async () => {
 $("regPass2").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
 $("regChange").onclick = () => {
   $("connectModal").hidden = true;
-  exitEntry();
-  show("login");
-  $("tabRegister").click();
-  if ($("regNick").value.trim()) $("regUser").value = $("regNick").value.trim();
+  $("rg2User").value = $("regNick").value.trim();
+  $("rg2Pass").value = ""; $("rg2Pass2").value = "";
+  $("registerModal").hidden = false;
+};
+$("rg2Close").onclick = () => { $("registerModal").hidden = true; if (!me) $("connectModal").hidden = false; };
+$("rg2X").onclick = () => { $("registerModal").hidden = true; if (!me) $("connectModal").hidden = false; };
+$("rg2Reg").onclick = async () => {
+  const user = $("rg2User").value.trim(), pass = $("rg2Pass").value, pass2 = $("rg2Pass2").value;
+  if (!user || !pass) return errorDialog("Write a username and password");
+  if (pass.length < 6) return errorDialog("Password must be at least 6 characters");
+  if (pass !== pass2) return errorDialog("Passwords do not match");
+  const btn = $("rg2Reg"); setBusy(btn, true); btn.classList.add("busy");
+  const r = await api({ action: "register", user, pass, color: COLORS[0], gender: "Secret", country: "", about: "", icon: "", pin: "", email: "" }).catch(() => null);
+  setBusy(btn, false); btn.classList.remove("busy");
+  if (!r) return errorDialog("Server problem \u2014 try again");
+  if (!r.ok) return errorDialog(r.error);
+  $("registerModal").hidden = true;
+  $("connectModal").hidden = true;
+  justRegistered = true;
+  startSession(r.profile, r.token);
+  toast("Account created \u2014 welcome, " + r.profile.username + "! \ud83c\udf89");
 };
 $("regForgot").onclick = () => {
   $("connectModal").hidden = true;
@@ -856,7 +873,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
