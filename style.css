@@ -68,6 +68,18 @@ input:focus { border-color: #2f7fe0; }
 .modal-card { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; }
 .modal-card h3 { color: #1663c7; margin-bottom: 6px; }
 .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.roul-wrap { text-align: center; padding: 4px 2px 2px; }
+.roul-bal { font-size: 14.5px; color: #17324f; background: #eef4fc; border: 1px solid #d7e6f8; border-radius: 8px; padding: 7px 8px; }
+.roul-ball { width: 86px; height: 86px; border-radius: 50%; margin: 14px auto 8px; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.4); box-shadow: inset -6px -8px 14px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.25); background: radial-gradient(circle at 35% 32%, #b9c6d4, #7d8fa3); }
+.roul-ball.red { background: radial-gradient(circle at 35% 32%, #ff8a7a, #c0392b); }
+.roul-ball.black { background: radial-gradient(circle at 35% 32%, #6b7280, #111827); }
+.roul-ball.green { background: radial-gradient(circle at 35% 32%, #4ade80, #15803d); }
+.roul-msg { font-weight: 700; font-size: 15px; color: #17324f; min-height: 20px; margin-bottom: 10px; }
+.roul-btns { display: flex; gap: 8px; }
+.roul-btn { flex: 1; padding: 12px 4px; font-size: 15px; font-weight: 800; color: #fff; border: none; border-radius: 10px; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.roul-btn.red { background: linear-gradient(180deg, #e05244, #b33226); }
+.roul-btn.black { background: linear-gradient(180deg, #4b5563, #111827); }
+.roul-btn.green { background: linear-gradient(180deg, #22c55e, #15803d); }
 .pm-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); background: #fff; border: 1px solid #d7e6f8; border-left: 6px solid #2f7fe0; border-radius: 8px; box-shadow: 0 12px 28px rgba(0,60,140,.35); z-index: 95; padding: 10px 12px; }
 .pm-popup-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; margin-bottom: 4px; }
 .pm-popup-text { font-size: 14.5px; color: #17324f; margin-bottom: 10px; word-wrap: break-word; }

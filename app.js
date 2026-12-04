@@ -768,6 +768,7 @@ const layerObs = new MutationObserver((muts) => {
     if (el.hidden){ if (i >= 0) layerStack.splice(i, 1); }
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
+  layerStack.forEach((l, idx) => { if (l.id !== "pmPopup" && l.id !== "usersPanel") l.el.style.zIndex = 65 + idx; });
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
@@ -1409,9 +1410,11 @@ $("trSend").onclick = async () => {
 };
 let roulBusy = false;
 async function openRoulette(){ await loadBonus(); renderRoulette("Place your bet — 🪙 10 per spin"); $("rouletteModal").hidden = false; }
-function renderRoulette(msg){
-  $("rouletteBody").innerHTML = `<div style="text-align:center;line-height:1.9">Balance: <b>🪙 ${bonusCache.points || 0}</b><div style="font-size:42px">🎰</div><div>${esc(msg)}</div><div style="margin-top:8px"><button class="set-btn" data-bet="red" style="background:#c0392b;color:#fff">🔴 Red ×2</button> <button class="set-btn" data-bet="black" style="background:#222;color:#fff">⚫ Black ×2</button> <button class="set-btn" data-bet="green" style="background:#1a9e4b;color:#fff">🟢 Green ×14</button></div><div class="rs-note" style="margin-top:8px">Numbers 0–14 · 0 is green, even is red, odd is black</div></div>`;
-  $("rouletteBody").querySelectorAll("[data-bet]").forEach(b => b.onclick = () => spinRoulette(b.dataset.bet));
+function renderRoulette(msg, ball){
+  const bal = isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0);
+  const b = ball || { n: "?", col: "none" };
+  $("rouletteBody").innerHTML = `<div class="roul-wrap"><div class="roul-bal">Balance: <b>${bal}</b> · Bet: <b>🪙 10</b></div><div class="roul-ball ${b.col}">${b.n}</div><div class="roul-msg">${esc(msg)}</div><div class="roul-btns"><button data-bet="red" class="roul-btn red">🔴 Red ×2</button><button data-bet="black" class="roul-btn black">⚫ Black ×2</button><button data-bet="green" class="roul-btn green">🟢 Green ×14</button></div><div class="rs-note" style="margin-top:10px">Numbers 0–14 · 0 is green, even is red, odd is black</div></div>`;
+  $("rouletteBody").querySelectorAll("[data-bet]").forEach(b2 => b2.onclick = () => spinRoulette(b2.dataset.bet));
 }
 async function spinRoulette(bet){
   if (roulBusy) return;
@@ -1426,7 +1429,7 @@ async function spinRoulette(bet){
     const el = $("rouletteBody");
     if (!el || $("rouletteModal").hidden){ clearInterval(iv); roulBusy = false; return; }
     const x = Math.floor(Math.random() * 15);
-    el.innerHTML = `<div style="text-align:center;line-height:1.9">Spinning…<div style="font-size:42px">${x === 0 ? "🟢" : (x % 2 === 0 ? "🔴" : "⚫")}</div><div style="font-size:22px"><b>${x}</b></div></div>`;
+    el.innerHTML = `<div class="roul-wrap"><div class="roul-bal">Spinning…</div><div class="roul-ball ${x === 0 ? "green" : (x % 2 === 0 ? "red" : "black")}">${x}</div><div class="roul-msg">Good luck!</div></div>`;
     if (++i > 10){ clearInterval(iv); finishSpin(); }
   }, 90);
   async function finishSpin(){
@@ -1435,7 +1438,7 @@ async function spinRoulette(bet){
     if (win) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(win) });
     await loadBonus();
     purseLog("🎰 Roulette: bet " + bet + ", ball " + n + " (" + col + ")" + (win ? " — won 🪙 " + win : " — lost 🪙 10"));
-    renderRoulette("Ball: " + n + " " + (col === "green" ? "🟢" : col === "red" ? "🔴" : "⚫") + (win ? " — YOU WON 🪙 " + win + "!" : " — you lost 🪙 10"));
+    renderRoulette("Ball: " + n + " " + (col === "green" ? "🟢" : col === "red" ? "🔴" : "⚫") + (win ? " — YOU WON 🪙 " + win + "!" : " — you lost 🪙 10"), { n, col });
     roulBusy = false;
   }
 }
