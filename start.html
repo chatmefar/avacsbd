@@ -190,6 +190,23 @@
     <div class="set-btns"><button id="feCancel" class="set-btn">Cancel</button><button id="feOk" class="set-btn">OK</button></div>
   </div>
 </div>
+<div id="forgotModal" class="smodal" hidden>
+  <div class="reg-dialog">
+    <div class="settings-title"><span>Forgot password</span><button id="fg2Close" class="set-x">✕</button></div>
+    <label class="reg-label sel" for="fg2User">Username</label>
+    <input id="fg2User" class="reg-input" maxlength="20" autocomplete="username">
+    <label class="reg-label">Gmail connected with this username</label>
+    <div id="fg2Gmail" class="reg-input" style="color:#5a718c;font-size:14.5px">Press "Send code" — the code goes to the Gmail saved on this account.</div>
+    <label class="reg-label">Code from Gmail</label>
+    <div style="display:flex;gap:8px;padding:10px">
+      <input id="fg2Code" class="reg-input" style="flex:1;width:auto" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="off">
+      <button id="fg2Send" class="mini-btn blue" type="button">📧 Send code</button>
+    </div>
+    <label class="reg-label">New password</label>
+    <input id="fg2Pass" class="reg-input" type="password" maxlength="64" placeholder="New password (min 6)" autocomplete="new-password">
+    <div style="padding:12px 10px"><button id="fg2Reset" class="big-btn" style="width:100%">🔑 Reset password</button></div>
+  </div>
+</div>
 <div id="mainMenuModal" class="smodal" hidden>
   <div class="menu-dialog" style="margin:0;width:min(430px,94vw)">
     <div class="menu-title"><span data-i18n="mainmenu">Main menu</span><button id="mm2Close" class="users-close" style="float:right">✕</button></div>
@@ -311,7 +328,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=139"></script>
+<script type="module" src="app.js?v=140"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

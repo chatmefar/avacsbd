@@ -294,10 +294,34 @@ $("regChange").onclick = () => {
 };
 $("regForgot").onclick = () => {
   $("connectModal").hidden = true;
-  show("login");
-  $("tabLogin").click();
-  $("forgotBox").hidden = false;
-  if ($("regNick").value.trim()) $("fgUser").value = $("regNick").value.trim();
+  $("fg2User").value = $("regNick").value.trim();
+  $("fg2Code").value = ""; $("fg2Pass").value = "";
+  $("fg2Gmail").textContent = "Press \u201cSend code\u201d \u2014 the code goes to the Gmail saved on this account.";
+  $("forgotModal").hidden = false;
+};
+$("fg2Close").onclick = () => { $("forgotModal").hidden = true; if (!me) $("connectModal").hidden = false; };
+$("fg2Send").onclick = async () => {
+  const user = $("fg2User").value.trim();
+  if (!user) return errorDialog("Write your username first");
+  const btn = $("fg2Send"); btn.disabled = true; btn.textContent = "\u23f3 Sending\u2026";
+  const r = await api({ action: "sendreset", user }).catch(() => null);
+  btn.disabled = false; btn.textContent = "\ud83d\udce7 Send code";
+  if (!r) return errorDialog("Server problem \u2014 try again");
+  if (!r.ok) return errorDialog(r.error);
+  $("fg2Gmail").textContent = "Code sent to " + (r.hint || "your Gmail") + " \u2014 check that inbox. The code works for 10 minutes.";
+};
+$("fg2Reset").onclick = async () => {
+  const user = $("fg2User").value.trim(), code = $("fg2Code").value.trim(), newpass = $("fg2Pass").value;
+  if (!user || !code || !newpass) return errorDialog("Fill username, the Gmail code, and the new password");
+  const btn = $("fg2Reset"); setBusy(btn, true);
+  const r = await api({ action: "resetpass", user, pin: "", code, newpass }).catch(() => null);
+  setBusy(btn, false);
+  if (!r) return errorDialog("Server problem \u2014 try again");
+  if (!r.ok) return errorDialog(r.error);
+  $("forgotModal").hidden = true;
+  $("regNick").value = user; $("regPass2").value = "";
+  if (!me) $("connectModal").hidden = false;
+  toast("Password changed \u2705 \u2014 now login with your new password");
 };
 document.querySelectorAll(".menu-item").forEach(b => {
   b.onclick = () => { if (menuSel === b.dataset.act) menuGo(b.dataset.act); else menuSelect(b.dataset.act); };
@@ -818,7 +842,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
