@@ -1777,7 +1777,7 @@ async function purseActivate(){
   else if (act === "roulette") openRoulette();
   else if (act === "lottery") openLottery();
   else if (act === "bonusolizator") openBonusolizator();
-  else if (act === "announce"){ $("annText").value = ""; $("announceModal").hidden = false; setTimeout(() => $("annText").focus(), 60); }
+  else if (act === "announce"){ if (!isSuper()) return errorDialog("Only Faruk8 can post announcements"); $("annText").value = ""; $("announceModal").hidden = false; setTimeout(() => $("annText").focus(), 60); }
   else if (act === "addnews") openAddNews();
   else if (act === "invisible") openInvisible();
   else if (act === "vote"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
@@ -1961,6 +1961,7 @@ $("annClose").onclick = () => { $("announceModal").hidden = true; };
 $("annCancel").onclick = () => { $("announceModal").hidden = true; };
 $("annPost").onclick = async () => {
   const text = $("annText").value.trim();
+  if (!isSuper()) return errorDialog("Only Faruk8 can post announcements");
   if (!text) return toast("Write the announcement first");
   await loadBonus();
   if (!isSuper() && (bonusCache.points || 0) < 30) return errorDialog("Not enough points — an announcement costs 🪙 $30");
