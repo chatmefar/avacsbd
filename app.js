@@ -104,6 +104,7 @@ $("btnLogin").onclick = async () => {
 $("btnLogout").onclick = () => { localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); location.reload(); };
 
 async function startSession(profile, tok){
+  exitEntry();
   me = profile; token = tok;
   localStorage.setItem("avacsbd_session", JSON.stringify({ username: profile.username, token: tok }));
   await signInAnonymously(auth).catch(() => {});
@@ -288,6 +289,7 @@ $("nuYes").onclick = async () => {
 $("regPass2").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
 $("regChange").onclick = () => {
   $("connectModal").hidden = true;
+  exitEntry();
   show("login");
   $("tabRegister").click();
   if ($("regNick").value.trim()) $("regUser").value = $("regNick").value.trim();
@@ -330,8 +332,21 @@ $("menuExit").onclick = () => menuGo("exit");
 $("aboutClose").onclick = () => $("aboutModal").hidden = true;
 $("aboutOk").onclick = () => $("aboutModal").hidden = true;
 $("exitBack").onclick = () => { location.reload(); };
-show("login");
-if (!localStorage.getItem("avacsbd_session")) $("connectModal").hidden = false;
+function enterEntry(){
+  document.body.classList.add("at-entry");
+  document.body.classList.remove("in-chat", "at-menu");
+  ["menu", "login", "rooms", "chat"].forEach(v => { $("view-" + v).hidden = true; });
+  const eb = $("entryBg"); eb.hidden = false;
+  get(ref(db, "avacsbd/roomsettings/bangladesh")).then(s => {
+    if (s && s.exists()){ const rs = s.val() || {};
+      if (rs.img){ eb.style.backgroundImage = "url(" + rs.img + ")"; eb.style.backgroundColor = ""; }
+      else if (rs.bg){ eb.style.backgroundColor = rs.bg; }
+    }
+  }).catch(() => {});
+}
+function exitEntry(){ document.body.classList.remove("at-entry"); $("entryBg").hidden = true; }
+if (!localStorage.getItem("avacsbd_session")){ enterEntry(); $("connectModal").hidden = false; }
+else show("login");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
 // Only new / logged-out users see the Main menu first.
@@ -887,6 +902,7 @@ async function autoLogin(){
       // retrying a dead session.
       localStorage.removeItem("avacsbd_session");
       localStorage.removeItem("avacsbd_place");
+      enterEntry();
       $("connectModal").hidden = false;
       return;
     }
@@ -894,6 +910,7 @@ async function autoLogin(){
   }
   // Server never answered, but the login is still saved — say so plainly
   // instead of silently dropping the user on the login screen.
+  enterEntry();
   $("connectModal").hidden = false;
   errorDialog("Couldn't reach the server — your login is still saved. Check your connection and reopen the site.");
 }

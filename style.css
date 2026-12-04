@@ -102,6 +102,9 @@ input:focus { border-color: #2f7fe0; }
 
 .news-banner { background: #00b300; border: none; border-radius: 0; margin: -8px -10px 0; box-shadow: none; display: flex; align-items: center; gap: 0; padding: 7px 0; overflow: hidden; }
 body.in-chat .topbar { display: none; }
+#entryBg { position: fixed; inset: 0; z-index: 1; background-color: #bcc9c0; background-size: cover; background-position: center; }
+body.at-entry .topbar { display: none; }
+body.at-entry #regClose { display: none; }
 body.in-chat .news-banner { margin-top: -8px; }
 .news-tag { background: #e0342b; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 6px; white-space: nowrap; }
 .news-scroll { flex: 1; overflow: hidden; white-space: nowrap; }
