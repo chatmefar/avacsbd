@@ -559,6 +559,7 @@ $("qpSend").onclick = async () => {
   get(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread")).then(s2 => set(ref(db, "avacsbd/inbox/" + otherKey + "/" + keyOf(me.username) + "/unread"), (s2.val() || 0) + 1));
   update(ref(db, "avacsbd/stats/" + keyOf(me.username)), { u: me.username, pm: increment(1) });
   $("quickPmModal").hidden = true;
+  $("sentTitle").textContent = "Message sent";
   $("sentBody").innerHTML = `Message to " <b>${esc(other)}</b> "<br>successfully sent`;
   $("sentModal").hidden = false;
 };
@@ -1355,7 +1356,9 @@ $("trSend").onclick = async () => {
   purseLog("💸 Sent 🪙 " + amt + " to " + to);
   push(ref(db, "avacsbd/pursehistory/" + keyOf(to)), { text: "💸 " + me.username + " sent you 🪙 " + amt, t: Date.now() });
   $("transferModal").hidden = true;
-  toast("💸 🪙 " + amt + " sent to " + to);
+  $("sentTitle").textContent = "Purse sent";
+  $("sentBody").innerHTML = `🪙 <b>${amt}</b> points sent to " <b>${esc(to)}</b> "<br>successfully`;
+  $("sentModal").hidden = false;
 };
 let roulBusy = false;
 async function openRoulette(){ await loadBonus(); renderRoulette("Place your bet — 🪙 10 per spin"); $("rouletteModal").hidden = false; }
