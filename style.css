@@ -395,3 +395,12 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 /* Avatar picker in the small profile dialog */
 .avatar-pick { font-size: 30px; line-height: 1.15; width: 52px; height: 52px; border-radius: 12px; border: 2px solid #c9d6e8; background: #f4f8ff; cursor: pointer; padding: 0; }
 .avatar-pick.sel { border-color: #12467c; background: #dceeff; box-shadow: 0 0 0 2px #12467c33; }
+
+/* In-dialog RGB board (Hue / Saturation / Value sliders) */
+.rgb-lab { font-size: 14px; color: #21374d; margin: 8px 0 2px; }
+.rgb-board input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; border-radius: 6px; border: 1px solid #b9c6d8; outline: none; margin: 0; padding: 0; }
+.rgb-board input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 32px; border-radius: 5px 5px 11px 11px; background: #2f9be8; border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: pointer; }
+.rgb-board input[type=range]::-moz-range-thumb { width: 20px; height: 32px; border-radius: 5px 5px 11px 11px; background: #2f9be8; border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: pointer; }
+.rgb-prev-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; }
+.rgb-hex { font-weight: 700; color: #12467c; }
+.rgb-prev { width: 40px; height: 40px; border-radius: 8px; border: 1px solid #9db4cc; margin-left: auto; }

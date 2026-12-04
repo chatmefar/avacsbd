@@ -1088,6 +1088,42 @@ function changeSelectedRow(){
   openRowEditor(i);
 }
 let feState = null;
+function hexToHsv(hex){
+  const n = parseInt(String(hex || "#000000").slice(1), 16);
+  const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d){ if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return { h: Math.round(h), s: mx ? Math.round(d / mx * 100) : 0, v: Math.round(mx * 100) };
+}
+function hsvToHex(h, s, v){
+  s /= 100; v /= 100;
+  const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60){ r = c; g = x; } else if (h < 120){ r = x; g = c; } else if (h < 180){ g = c; b = x; } else if (h < 240){ g = x; b = c; } else if (h < 300){ r = x; b = c; } else { r = c; b = x; }
+  const t = (n) => Math.round((n + m) * 255).toString(16).padStart(2, "0");
+  return "#" + t(r) + t(g) + t(b);
+}
+function rgbBoardHTML(hex){
+  const p = hexToHsv(hex);
+  return `<div class="rgb-board"><div class="rgb-lab">Hue</div><input type="range" class="rgb-h" min="0" max="360" value="${p.h}"><div class="rgb-lab">Saturation</div><input type="range" class="rgb-s" min="0" max="100" value="${p.s}"><div class="rgb-lab">Value</div><input type="range" class="rgb-v" min="0" max="100" value="${p.v}"><div class="rgb-prev-row"><span>Chosen color</span><span class="rgb-hex"></span><span class="rgb-prev"></span></div></div>`;
+}
+function wireRgbBoard(scope, onPick){
+  const hEl = scope.querySelector(".rgb-h"), sEl = scope.querySelector(".rgb-s"), vEl = scope.querySelector(".rgb-v");
+  const prev = scope.querySelector(".rgb-prev"), hexEl = scope.querySelector(".rgb-hex");
+  if (!hEl) return;
+  const upd = (fire) => {
+    const hex = hsvToHex(+hEl.value, +sEl.value, +vEl.value);
+    hEl.style.background = "linear-gradient(90deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000)";
+    sEl.style.background = `linear-gradient(90deg, ${hsvToHex(+hEl.value, 0, +vEl.value)}, ${hsvToHex(+hEl.value, 100, +vEl.value)})`;
+    vEl.style.background = `linear-gradient(90deg, #000000, ${hsvToHex(+hEl.value, +sEl.value, 100)})`;
+    prev.style.background = hex;
+    hexEl.textContent = hex.toUpperCase();
+    if (fire) onPick(hex);
+  };
+  [hEl, sEl, vEl].forEach(el => el.addEventListener("input", () => upd(true)));
+  upd(false);
+}
 function feOpen(title, bodyHTML){
   $("feTitle").textContent = title;
   $("feBody").innerHTML = bodyHTML;
@@ -1145,43 +1181,26 @@ function openRowEditor(i){
     feState = { kind: "choice", field: "color", value: me.color || COLORS[0] };
     const curCustom = me.color && !all.includes(me.color) ? me.color : "#ff00aa";
     feOpen("Nick color", `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px">` + all.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div>` +
-      `<div style="margin-top:10px;border-top:1px solid #dfe7f5;padding-top:10px"><div style="font-weight:700;margin-bottom:6px">Custom color (RGB) \u2014 \uD83E\uDE99 $10</div><div style="display:flex;align-items:center;gap:10px"><input type="color" id="feColor" value="${curCustom}" style="width:56px;height:42px;border:none;background:none;padding:0;cursor:pointer"><button type="button" class="cdot${me.color && !all.includes(me.color) ? " sel" : ""}" id="feCustomChip" style="background:${curCustom}" aria-label="custom colour"></button><span style="font-size:12px;color:#5f7268">Pick any colour. Buying it once (\uD83E\uDE99 $10) makes it yours \u2014 using it again is free.</span></div></div>`);
+      `<div style="margin-top:10px;border-top:1px solid #dfe7f5;padding-top:10px"><div style="font-weight:700;margin-bottom:6px">Custom color (RGB) \u2014 \uD83E\uDE99 $10</div>` + rgbBoardHTML(curCustom) + `<div style="font-size:12px;color:#5f7268;margin-top:6px">Buying a custom colour once (\uD83E\uDE99 $10) makes it yours \u2014 using it again is free.</div></div>`);
     $("feBody").querySelectorAll(".cdot[data-c]").forEach(d => d.onclick = () => {
       if (d.classList.contains("sel")){ $("feOk").click(); return; }
       feState.value = d.dataset.c;
       $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === d));
     });
-    $("feColor").addEventListener("input", (e) => {
-      feState.value = e.target.value;
-      const chip = $("feCustomChip");
-      chip.style.background = e.target.value;
-      $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === chip));
-    });
-    $("feCustomChip").onclick = () => {
-      const chip = $("feCustomChip");
-      if (chip.classList.contains("sel")){ $("feOk").click(); return; }
-      feState.value = $("feColor").value;
-      $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === chip));
-    };
+    wireRgbBoard($("feBody"), (hex) => { feState.value = hex; $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.remove("sel")); });
     return;
   }
   if (i === 7){
     const ROOM_COLORS = ["#bcc9c0", "#dceeff", "#ffffff", "#fff3cd", "#ffe3ec", "#d9f2d9", "#e6e0ff", "#cfd8dc"];
     feState = { kind: "roomcolor", value: me.roombg || "" };
     const curC = me.roombg && !ROOM_COLORS.includes(me.roombg) ? me.roombg : "#8ecae6";
-    feOpen("\uD83C\uDFA8 Chat room color", `<div class="comm-item${feState.value === "" ? " sel" : ""}" data-v="" style="text-align:center">Default (room\u2019s own colour)</div><div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 2px 4px">` + ROOM_COLORS.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-v="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div><div style="margin-top:8px;border-top:1px solid #dfe7f5;padding-top:10px"><div style="font-weight:700;margin-bottom:6px">Custom color (RGB) \u2014 free</div><div style="display:flex;align-items:center;gap:10px"><input type="color" id="feRoomColor" value="${curC}" style="width:56px;height:42px;border:none;background:none;padding:0;cursor:pointer"><button type="button" class="cdot${me.roombg && !ROOM_COLORS.includes(me.roombg) ? " sel" : ""}" id="feRoomChip" data-v="${curC}" style="background:${curC}" aria-label="custom colour"></button></div></div>`);
+    feOpen("\uD83C\uDFA8 Chat room color", `<div class="comm-item${feState.value === "" ? " sel" : ""}" data-v="" style="text-align:center">Default (room\u2019s own colour)</div><div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 2px 4px">` + ROOM_COLORS.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-v="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div><div style="margin-top:8px;border-top:1px solid #dfe7f5;padding-top:10px"><div style="font-weight:700;margin-bottom:6px">Custom color (RGB) \u2014 free</div>` + rgbBoardHTML(curC) + `</div>`);
     $("feBody").querySelectorAll("[data-v]").forEach(el => el.onclick = () => {
       if (el.classList.contains("sel")){ $("feOk").click(); return; }
       feState.value = el.dataset.v;
       $("feBody").querySelectorAll("[data-v]").forEach(x => x.classList.toggle("sel", x === el));
     });
-    $("feRoomColor").addEventListener("input", (e) => {
-      feState.value = e.target.value;
-      const chip = $("feRoomChip");
-      chip.dataset.v = e.target.value;
-      chip.style.background = e.target.value;
-      $("feBody").querySelectorAll("[data-v]").forEach(x => x.classList.toggle("sel", x === chip));
-    });
+    wireRgbBoard($("feBody"), (hex) => { feState.value = hex; $("feBody").querySelectorAll("[data-v]").forEach(x => x.classList.remove("sel")); });
     return;
   }
   const textFields = { 8: ["Personal", "about", me.about || "", "text", 120], 9: ["City", "city", me.city || "", "text", 40], 10: ["Country/region", "country", me.country || "", "text", 40], 14: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 15: ["E-mail", "email", me.email || "", "email", 60] };
@@ -2274,7 +2293,8 @@ function renderRoomSettings(){
   let h = `<div class="rs-note">Room: <b>${esc(chatMode.name)}</b>${isSuper() ? " · You are the main admin 👑" : admin ? " · You are a room admin" : ""}</div>`;
   if (admin){
     h += `<div class="rs-sec"><h4>🎨 Chat background colour</h4>
-      <div class="rs-row"><input type="color" id="rsColor" value="${esc(roomSettings.bg || "#bcc9c0")}">
+      <div id="rsBoard">${rgbBoardHTML(roomSettings.bg || "#bcc9c0")}</div>
+      <div class="rs-row">
       <button class="mini-btn blue" id="rsApplyColor">Apply colour</button>
       <button class="mini-btn" id="rsResetBg">Reset background</button></div>
       <div class="rs-note">Everyone in this room will see it.</div></div>
@@ -2298,7 +2318,9 @@ function renderRoomSettings(){
   }
   body.innerHTML = h;
   if (admin){
-    $("rsApplyColor").onclick = () => { update(rsRef(), { bg: $("rsColor").value, img: null }); toast("Background colour updated 🎨"); };
+    let rsColorVal = roomSettings.bg || "#bcc9c0";
+    wireRgbBoard($("rsBoard"), (hex) => { rsColorVal = hex; });
+    $("rsApplyColor").onclick = () => { update(rsRef(), { bg: rsColorVal, img: null }); toast("Background colour updated 🎨"); };
     $("rsResetBg").onclick = () => { update(rsRef(), { bg: null, img: null }); toast("Background reset"); };
     $("rsUpload").onclick = () => $("rsFile").click();
     const rm = $("rsRemoveImg"); if (rm) rm.onclick = () => { update(rsRef(), { img: null }); toast("Picture removed"); };
