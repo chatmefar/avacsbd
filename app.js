@@ -846,7 +846,7 @@ async function cbmActivate(){
   else if (act === "invite"){
     if (!(chatMode && chatMode.type === "room")) return toast("Open a room first, then invite");
     const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name };
-    await set(ref(db, "avacsbd/invites/" + keyOf(u) + "/" + keyOf(me.username)), { from: me.username, roomId: chatMode.id, roomName: room.name, t: Date.now() });
+    await set(ref(db, "avacsbd/invites/" + keyOf(u) + "/" + chatMode.id), { from: me.username, roomId: chatMode.id, roomName: room.name, t: Date.now() });
     toast("✉️ Invitation sent to " + u);
   }
   else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
@@ -880,7 +880,7 @@ $("invGo").onclick = async () => {
   showNextInvite();
 };
 $("invAbout").onclick = () => { const cur = invCurrent; invCurrent = null; $("inviteModal").hidden = true; if (cur && cur.v && cur.v.from) showProfile({ u: cur.v.from }); };
-$("invClose").onclick = async () => { const cur = invCurrent; invCurrent = null; $("inviteModal").hidden = true; if (cur) await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + cur.key)).catch(() => {}); showNextInvite(); };
+$("invClose").onclick = () => { invCurrent = null; $("inviteModal").hidden = true; showNextInvite(); };
 function watchNotify(){
   const myK = keyOf(me.username);
   let ready = false; const seen = new Set();
