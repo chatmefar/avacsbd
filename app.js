@@ -506,7 +506,7 @@ async function cmActivate(){
     else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); }
     await push(ref(db, "avacsbd/notify/" + k), { kind: on ? "readwrite" : "readonly", room: chatMode.name, from: me.username, t: Date.now() }).catch(() => {});
     push(ref(db, "avacsbd/chat/" + chatMode.id), { u: "System", sys: 1, text: on ? ("\uD83D\uDD0A " + u + " can write in this room again (by " + me.username + ")") : ("\uD83D\uDD07 " + u + " is now read-only in this room (by " + me.username + ")"), t: Date.now() }).catch(() => {}); }
-  else if (act === "antiflood"){ const on = !roomSettings.antiflood; await update(ref(db, "avacsbd/roomsettings/" + chatMode.id), { antiflood: on }); toast(on ? "\uD83D\uDEE1\uFE0F Antiflood is now ON in this room" : "\uD83D\uDEE1\uFE0F Antiflood is OFF in this room"); }
+  else if (act === "antiflood"){ const on = !roomSettings.antiflood; await update(ref(db, "avacsbd/roomsettings/" + chatMode.id), { antiflood: on }); push(ref(db, "avacsbd/chat/" + chatMode.id), { u: "System", sys: 1, text: on ? ("\uD83D\uDEE1\uFE0F Antiflood is now ON in this room (by " + me.username + ")") : ("\uD83D\uDEE1\uFE0F Antiflood is now OFF in this room (by " + me.username + ")"), t: Date.now() }).catch(() => {}); toast(on ? "\uD83D\uDEE1\uFE0F Antiflood is now ON in this room" : "\uD83D\uDEE1\uFE0F Antiflood is OFF in this room"); }
 }
 let riRoom = null, riMoreOpen = false;
 async function showRoomInfo(room){
