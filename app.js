@@ -654,9 +654,11 @@ async function showRoomInfo(room){
     + `</tbody></table>`
     + `<div style="padding:4px 0 8px"><button id="riMods" class="set-btn" style="width:100%">\uD83D\uDEE1\uFE0F Moderator list</button></div>`
     + `<div style="padding:0 0 8px"><button id="riFav" class="set-btn" style="width:100%">${favRooms[room.id] ? "\u2B50 Remove from favourites" : "\u2B50 Add to favourites"}</button></div>`
+    + (isSuper() ? `<div style="padding:0 0 8px"><button id="riAdmin" class="set-btn" style="width:100%">\uD83D\uDC51 Make room admin</button></div>` : ``)
     + (isSuper() ? `<div style="padding:10px 0"><button id="riDelete" class="set-btn" style="width:100%;background:linear-gradient(180deg,#e5534b,#c62f27);color:#fff;border-color:#8f1d17">\uD83D\uDDD1\uFE0F Delete this room</button></div>` : ``)
     + `</div>`;
   $("riBody").innerHTML = html;
+  const raBtn = $("riAdmin"); if (raBtn) raBtn.onclick = () => openMakeAdmin(window.__riRoom, window.__riRs);
   const rdBtn = $("riDelete"); if (rdBtn) rdBtn.onclick = () => confirmDeleteRoom(room);
   const rmBtn = $("riMods"); if (rmBtn) rmBtn.onclick = () => openModList(window.__riRoom, window.__riRs);
   const rfBtn = $("riFav"); if (rfBtn) rfBtn.onclick = async () => { const k = keyOf(me.username); if (favRooms[room.id]){ delete favRooms[room.id]; await remove(ref(db, "avacsbd/favourites/" + k + "/" + room.id)).catch(() => {}); rfBtn.textContent = "\u2B50 Add to favourites"; toast("Removed from favourites"); } else { favRooms[room.id] = { name: room.name }; await set(ref(db, "avacsbd/favourites/" + k + "/" + room.id), { name: room.name }).catch(() => {}); rfBtn.textContent = "\u2B50 Remove from favourites"; toast("\u2B50 Added to favourites"); } };
@@ -665,6 +667,42 @@ async function showRoomInfo(room){
   $("roomInfoModal").hidden = false;
 }
 $("riClose").onclick = () => { $("roomInfoModal").hidden = true; };
+async function openMakeAdmin(room, rs){
+  rs = rs || {};
+  const curAdmin = roomAdminName(rs);
+  const memS = await get(ref(db, "avacsbd/members/" + room.id)).catch(() => null);
+  const members = (memS && memS.val()) || {};
+  const people = Object.values(members).map(m => m.u).filter(u => u && u !== me.username && u !== curAdmin);
+  let h = `<div style="padding:10px 14px">`;
+  if (curAdmin) h += `<div class="rs-admin-row"><span>\uD83D\uDC51 Current admin: <b>${esc(curAdmin)}</b></span><button class="mini-btn" id="maRemove">Remove</button></div>`;
+  else h += `<div class="rs-note">This room has no admin yet.</div>`;
+  h += `<div class="fld-label">Any user \u2014 username or user ID</div><div style="display:flex;gap:8px;align-items:center"><input id="maUser" type="text" placeholder="Username or user ID" style="flex:1"><button class="mini-btn blue" id="maGo">Make admin</button></div>`;
+  if (people.length){ h += `<div class="fld-label">People in this room now</div>` + people.map(u => `<div class="rs-admin-row"><span>${esc(u)}</span><button class="mini-btn blue" data-ma="${esc(u)}">Make admin</button></div>`).join(""); }
+  h += `<div class="rs-note" style="margin-top:8px">A room has only ONE admin \u2014 making a new one replaces the old one.</div></div>`;
+  openList("\uD83D\uDC51 Make admin \u2014 " + room.name, h);
+  const appoint = async (name) => {
+    if (name === curAdmin) return toast(name + " is already the admin of this room");
+    await update(ref(db, "avacsbd/roomsettings/" + room.id), { admin: { u: name }, admins: null });
+    $("listModal").hidden = true;
+    toast("\uD83D\uDC51 " + name + " is now the admin of " + room.name);
+    showRoomInfo(room);
+  };
+  $("maGo").onclick = async () => {
+    const v = $("maUser").value.trim();
+    if (!v) return toast("Write the username or user ID first");
+    const target = await resolveUser(v);
+    if (!target) return errorDialog("User not found");
+    if (target.key === keyOf(me.username)) return toast("You are already the main admin of every room \uD83D\uDC51");
+    appoint(target.name);
+  };
+  const rmB = $("maRemove"); if (rmB) rmB.onclick = async () => {
+    await update(ref(db, "avacsbd/roomsettings/" + room.id), { admin: null, admins: null });
+    $("listModal").hidden = true;
+    toast("\uD83D\uDC51 " + curAdmin + " removed as room admin");
+    showRoomInfo(room);
+  };
+  $("listModal").querySelectorAll("[data-ma]").forEach(b => b.onclick = () => appoint(b.getAttribute("data-ma")));
+}
 function openModList(room, rs){
   rs = rs || {};
   const mods = rs.moderators ? Object.values(rs.moderators) : [];
@@ -1418,7 +1456,7 @@ $("feOk").onclick = async () => {
     const np = $("feInput").value;
     if (!np || np.length < 6) return errorDialog("New password must be at least 6 characters");
     const r = await api({ action: "changepass", user: me.username, token, newpass: np }).catch(() => null);
-    if (r && r.ok){ feClose(); toast("Password changed \u2705"); } else errorDialog(r ? r.error : "Server problem \u2014 try again");
+    if (r && r.ok){ if (r.token){ token = r.token; localStorage.setItem("avacsbd_session", JSON.stringify({ username: me.username, token: r.token })); } feClose(); toast("Password changed \u2705"); } else errorDialog(r ? r.error : "Server problem \u2014 try again");
     return;
   }
   if (feState.kind === "choice"){ if (feState.field === "color") feSaveColor(); else feSaveProfile({ [feState.field]: feState.value }); return; }
