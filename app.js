@@ -1974,7 +1974,7 @@ $("annPost").onclick = async () => {
 function watchAnnounce(){
   let lastT = 0;
   get(ref(db, "avacsbd/announce")).then(s => { if (s && s.exists()) lastT = s.val().t || 0; }).catch(() => {});
-  listenGlobal(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; notifyPopup("📣 Announcement", "<b>" + esc(an.from) + "</b>: " + esc(an.text)); } }));
+  listenGlobal(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; const lastShown = +(localStorage.getItem("avacsbd_ann_last") || 0); if (Date.now() - lastShown < 3600000) return; localStorage.setItem("avacsbd_ann_last", String(Date.now())); notifyPopup("📣 Announcement", "<b>" + esc(an.from) + "</b>: " + esc(an.text)); } }));
 }
 async function openAddNews(){
   if (!isSuper()) return toast("Only the admin (Faruk8) can add news");
