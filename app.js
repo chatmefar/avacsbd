@@ -1563,6 +1563,7 @@ function followRoomLink(m){
 $("grClose").onclick = () => { $("goRoomModal").hidden = true; goRoomTarget = null; };
 $("grGo").onclick = () => { const t = goRoomTarget; $("goRoomModal").hidden = true; goRoomTarget = null; if (t && t.room) openRoom(t.room); };
 $("grAbout").onclick = () => { const t = goRoomTarget; $("goRoomModal").hidden = true; goRoomTarget = null; if (t && t.user) showProfile({ u: t.user }); };
+$("grInfo").onclick = () => { const t = goRoomTarget; $("goRoomModal").hidden = true; goRoomTarget = null; if (t && t.room) showRoomInfo(t.room); };
 async function openMoveUser(m){
   if (!me) return;
   const u = m.goUser; if (!u) return;
