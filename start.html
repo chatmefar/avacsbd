@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=94">
+<link rel="stylesheet" href="style.css?v=95">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -353,7 +353,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=159"></script>
+<script type="module" src="app.js?v=160"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -411,6 +411,13 @@
       <textarea id="qpText" rows="3" maxlength="500" placeholder="Type your message…"></textarea>
     </div>
     <div class="set-btns qp-btns"><button id="qpCancel" class="set-btn">Cancel</button><button id="qpSend" class="set-btn">Send</button></div>
+  </div>
+</div>
+<div id="inviteModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>✉️ <span id="invTitle">Room invitation</span></span><button id="invClose" class="set-x">✕</button></div>
+    <div id="invBody" class="qp-body"></div>
+    <div class="set-btns qp-btns"><button id="invGo" class="set-btn">🚪 Go to the room</button><button id="invCancel" class="set-btn">Cancel</button></div>
   </div>
 </div>
 <div id="goRoomModal" class="smodal" hidden>

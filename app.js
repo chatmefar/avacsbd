@@ -855,8 +855,32 @@ function watchInvites(){
   const myK = keyOf(me.username);
   let ready = false; const seen = new Set();
   get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; }).catch(() => { ready = true; });
-  listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; notifyPopup("✉️ Room invitation", "<b>" + esc(v.from || "Someone") + "</b> invited you to '<b>" + esc(v.roomName || "a room") + "</b>' — Community \u2192 Invitations to rooms"); }));
+  listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); queueInvite(s.key, s.val() || {}); }));
 }
+const invQueue = [];
+let invCurrent = null;
+function queueInvite(key, v){ invQueue.push({ key, v }); if (!invCurrent) showNextInvite(); }
+function showNextInvite(){
+  invCurrent = invQueue.shift() || null;
+  if (!invCurrent){ $("inviteModal").hidden = true; return; }
+  const v = invCurrent.v;
+  $("invTitle").textContent = v.from || "Someone";
+  $("invBody").innerHTML = "<b>" + esc(v.from || "Someone") + "</b> invited you to '<b>" + esc(v.roomName || "a room") + "</b>'";
+  $("inviteModal").hidden = false;
+}
+$("invGo").onclick = async () => {
+  const cur = invCurrent; invCurrent = null; $("inviteModal").hidden = true;
+  if (cur){
+    await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + cur.key)).catch(() => {});
+    const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === cur.v.roomId);
+    if (!room) toast("That room no longer exists");
+    else if (chatMode && chatMode.type === "room" && chatMode.id === room.id) toast("You are already in this room");
+    else openRoom(room);
+  }
+  showNextInvite();
+};
+$("invCancel").onclick = () => { invCurrent = null; $("inviteModal").hidden = true; showNextInvite(); };
+$("invClose").onclick = () => { invCurrent = null; $("inviteModal").hidden = true; showNextInvite(); };
 function watchNotify(){
   const myK = keyOf(me.username);
   let ready = false; const seen = new Set();

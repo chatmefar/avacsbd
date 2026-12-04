@@ -289,6 +289,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .qp-btns .set-btn:disabled { opacity: .45; cursor: default; }
 #pmListModal { z-index: 70; }
 #pmViewModal { z-index: 76; }
+#inviteModal { z-index: 96; }
 #pmlBody { max-height: 58vh; overflow-y: auto; }
 .pml-row { padding: 9px 14px; border-bottom: 1px solid #e3ebf5; cursor: pointer; }
 .pml-row.sel { background: linear-gradient(180deg, #7d9bdb, #4a68b8); color: #fff; }
