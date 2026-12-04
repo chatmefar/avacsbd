@@ -968,7 +968,7 @@ function renderAlbumsList(){
     const d = document.createElement("div");
     d.className = "comm-item" + (i === albumsCtx.sel ? " sel" : "");
     d.innerHTML = `<span>${esc(al.name)}</span><span style="float:right">${esc(al.type || "Public")} &nbsp;[${albumPhotoCount(al)}] &nbsp;${albumDate(al.created)}</span>`;
-    d.onclick = () => { albumsCtx.sel = i; renderAlbumsList(); };
+    d.onclick = () => { if (albumsCtx.sel === i){ openAlbumView(); } else { albumsCtx.sel = i; renderAlbumsList(); } };
     list.appendChild(d);
   });
 }
@@ -1695,7 +1695,7 @@ async function spinRoulette(bet){
   }
 }
 $("rouletteClose").onclick = () => { $("rouletteModal").hidden = true; };
-$("photoMenuList").querySelectorAll(".comm-item").forEach(it => it.onclick = () => { photoMode = it.dataset.pm; $("photoMenuList").querySelectorAll(".comm-item").forEach(x => x.classList.toggle("sel", x === it)); $("photoUrlRow").hidden = photoMode !== "url"; if (photoMode === "url") setTimeout(() => $("photoUrlIn").focus(), 60); });
+$("photoMenuList").querySelectorAll(".comm-item").forEach(it => it.onclick = () => { if (it.classList.contains("sel")){ $("photoMenuOk").click(); return; } photoMode = it.dataset.pm; $("photoMenuList").querySelectorAll(".comm-item").forEach(x => x.classList.toggle("sel", x === it)); $("photoUrlRow").hidden = photoMode !== "url"; if (photoMode === "url") setTimeout(() => $("photoUrlIn").focus(), 60); });
 $("photoMenuClose").onclick = () => { $("photoMenuModal").hidden = true; };
 $("noAlbumsClose").onclick = () => { $("noAlbumsModal").hidden = true; };
 $("noAlbumsCreate").onclick = () => { $("noAlbumsModal").hidden = true; openAlbumName("Enter new album name", "", (name) => createAlbum(name)); };
@@ -1713,7 +1713,7 @@ function renderAlbumMenu(){
     const d = document.createElement("div");
     d.className = "comm-item" + (i === albumMenuSel ? " sel" : "");
     d.textContent = label;
-    d.onclick = () => { albumMenuSel = i; renderAlbumMenu(); };
+    d.onclick = () => { if (albumMenuSel === i){ $("albumMenuChoose").click(); } else { albumMenuSel = i; renderAlbumMenu(); } };
     list.appendChild(d);
   });
 }
@@ -1854,7 +1854,7 @@ function openGiftDialog(toUser){
 }
 function renderGiftList(){
   $("giftList").innerHTML = SHOP_GIFTS.map(([e, n, p], i) => `<div class="comm-item gift-row${i === giftSel ? " sel" : ""}" data-i="${i}"><span>${e} ${n}</span><span>🪙 🪙 $${p}</span></div>`).join("");
-  $("giftList").querySelectorAll(".gift-row").forEach(r => r.onclick = () => { giftSel = +r.dataset.i; renderGiftList(); });
+  $("giftList").querySelectorAll(".gift-row").forEach(r => r.onclick = () => { if (giftSel === +r.dataset.i){ $("giftPurse").click(); } else { giftSel = +r.dataset.i; renderGiftList(); } });
 }
 $("giftClose").onclick = () => { $("giftModal").hidden = true; };
 $("giftAbout").onclick = () => { const [e, n, p] = SHOP_GIFTS[giftSel]; openList("\uD83C\uDF81 About gift", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><span style="font-size:34px">${e}</span><br><b>${esc(n)}</b> \u2014 🪙 🪙 $${p} points<br>Send it to <b>${esc(giftTarget)}</b> from your purse. It arrives in their \uD83C\uDF81 gifts with your name on it.</div>`); };
