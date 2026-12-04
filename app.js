@@ -296,7 +296,6 @@ $("regForgot").onclick = () => {
   $("connectModal").hidden = true;
   $("fg2User").value = $("regNick").value.trim();
   $("fg2Code").value = ""; $("fg2Pass").value = "";
-  $("fg2Gmail").textContent = "Press \u201cSend code\u201d \u2014 the code goes to the Gmail saved on this account.";
   $("forgotModal").hidden = false;
 };
 $("fg2Close").onclick = () => { $("forgotModal").hidden = true; if (!me) $("connectModal").hidden = false; };
@@ -305,14 +304,14 @@ $("fg2Send").onclick = async () => {
   if (!user) return errorDialog("Write your username first");
   const btn = $("fg2Send"); btn.disabled = true; btn.textContent = "\u23f3 Sending\u2026";
   const r = await api({ action: "sendreset", user }).catch(() => null);
-  btn.disabled = false; btn.textContent = "\ud83d\udce7 Send code";
+  btn.disabled = false; btn.textContent = "Send reset code";
   if (!r) return errorDialog("Server problem \u2014 try again");
   if (!r.ok) return errorDialog(r.error);
-  $("fg2Gmail").textContent = "Code sent to " + (r.hint || "your Gmail") + " \u2014 check that inbox. The code works for 10 minutes.";
+  toast("Reset code sent to " + (r.hint || "your Gmail") + " \ud83d\udce7 \u2014 check your inbox");
 };
 $("fg2Reset").onclick = async () => {
   const user = $("fg2User").value.trim(), code = $("fg2Code").value.trim(), newpass = $("fg2Pass").value;
-  if (!user || !code || !newpass) return errorDialog("Fill username, the Gmail code, and the new password");
+  if (!user || !code || !newpass) return errorDialog("Fill username, the code from Gmail, and the new password");
   const btn = $("fg2Reset"); setBusy(btn, true);
   const r = await api({ action: "resetpass", user, pin: "", code, newpass }).catch(() => null);
   setBusy(btn, false);
