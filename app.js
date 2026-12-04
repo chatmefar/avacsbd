@@ -499,7 +499,8 @@ async function cmActivate(){
   else if (act === "readonly"){ const k = keyOf(u); const on = roomSettings.readonly && roomSettings.readonly[k];
     if (on){ await remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k)); toast("\uD83D\uDD0A " + u + " can write in this room again"); }
     else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); }
-    await push(ref(db, "avacsbd/notify/" + k), { kind: on ? "readwrite" : "readonly", room: chatMode.name, from: me.username, t: Date.now() }).catch(() => {}); }
+    await push(ref(db, "avacsbd/notify/" + k), { kind: on ? "readwrite" : "readonly", room: chatMode.name, from: me.username, t: Date.now() }).catch(() => {});
+    push(ref(db, "avacsbd/chat/" + chatMode.id), { u: "System", sys: 1, text: on ? ("\uD83D\uDD0A " + u + " can write in this room again (by " + me.username + ")") : ("\uD83D\uDD07 " + u + " is now read-only in this room (by " + me.username + ")"), t: Date.now() }).catch(() => {}); }
   else if (act === "antiflood"){ const on = !roomSettings.antiflood; await update(ref(db, "avacsbd/roomsettings/" + chatMode.id), { antiflood: on }); toast(on ? "\uD83D\uDEE1\uFE0F Antiflood is now ON in this room" : "\uD83D\uDEE1\uFE0F Antiflood is OFF in this room"); }
 }
 let riRoom = null, riMoreOpen = false;
@@ -1026,6 +1027,7 @@ function addMsg(m){
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
   const own = me && m.u === me.username;
   if (!own && isIgnored(m.u)) return;
+  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.textContent = m.text; box.appendChild(sd); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1131,10 +1133,6 @@ async function showProfile(mb){
   if (info.u === me.username){ info.id = me.id; }
   profUser = info.u;
   $("profBody").innerHTML = profCardHTML(info);
-  const ch = $("cpChange");
-  if (ch){ ch.onclick = () => { $("profileModal").hidden = true; openProfileDlg(); }; }
-  const chRow = $("cpChangeRow");
-  if (chRow) chRow.hidden = info.u !== me.username;
   $("profMsg").style.display = info.u === me.username ? "none" : "";
   $("profAdd").style.display = info.u === me.username ? "none" : "";
   $("profIgnore").style.display = info.u === me.username ? "none" : "";
