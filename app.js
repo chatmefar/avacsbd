@@ -1530,7 +1530,7 @@ function renderPurse(){
   PURSE_ITEMS.forEach(([act, label, val], i) => {
     const row = document.createElement("div");
     row.className = "set-row" + (i === purseSel ? " sel" : "");
-    const v = val === "bal" ? "🪙 " + purseText() : val === "gifts" ? String(purseGiftCount) : val;
+    const v = val === "bal" ? "$" + purseText() : val === "gifts" ? String(purseGiftCount) : val;
     row.innerHTML = `<span class="set-label">${label}</span><span class="set-value">${v}</span>`;
     row.onclick = () => { if (purseSel === i) purseActivate(); else { purseSel = i; renderPurse(); } };
     box.appendChild(row);
@@ -1540,8 +1540,8 @@ $("purseClose").onclick = () => { $("purseModal").hidden = true; };
 $("purseChoose").onclick = () => purseActivate();
 async function purseActivate(){
   const act = PURSE_ITEMS[purseSel][0];
-  if (act === "amount"){ await loadBonus(); openList("🪙 Amount in purse", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Amount in purse: <b>${isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0)}</b></div>`); }
-  else if (act === "stats"){ const st = statsOf(me.username); openList("📊 Statistics", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Room messages: ${st.room}<br>Private messages: ${st.pm}<br>Total messages: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}<br>🪙 Purse: ${purseText()}</div>`); }
+  if (act === "amount"){ await loadBonus(); openList("$Amount in purse", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Amount in purse: <b>${isSuper() ? "∞ Unlimited" : "$" + (bonusCache.points || 0)}</b></div>`); }
+  else if (act === "stats"){ const st = statsOf(me.username); openList("📊 Statistics", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Room messages: ${st.room}<br>Private messages: ${st.pm}<br>Total messages: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}<br>$Purse: ${purseText()}</div>`); }
   else if (act === "merchants") openShop();
   else if (act === "gifts"){
     const gs = await get(ref(db, "avacsbd/gifts/" + keyOf(me.username))).catch(() => null);
@@ -1582,7 +1582,7 @@ async function resolveUser(input){
   if (!s || !s.exists()) return null;
   return { key, name: (s.val() && s.val().u) || v };
 }
-function openTransfer(to){ $("trUser").value = to || ""; $("trAmount").value = ""; loadBonus().then(() => { $("trBal").textContent = "Your balance: 🪙 " + purseText(); }); $("transferModal").hidden = false; setTimeout(() => $(to ? "trAmount" : "trUser").focus(), 60); }
+function openTransfer(to){ $("trUser").value = to || ""; $("trAmount").value = ""; loadBonus().then(() => { $("trBal").textContent = "Your balance: $" + purseText(); }); $("transferModal").hidden = false; setTimeout(() => $(to ? "trAmount" : "trUser").focus(), 60); }
 $("trClose").onclick = () => { $("transferModal").hidden = true; };
 $("trCancel").onclick = () => { $("transferModal").hidden = true; };
 $("trSend").onclick = async () => {
@@ -1594,37 +1594,37 @@ $("trSend").onclick = async () => {
   if (!target) return toast("User not found");
   if (target.key === keyOf(me.username)) return toast("You cannot transfer to yourself");
   await loadBonus();
-  if (!isSuper() && (bonusCache.points || 0) < amt) return toast("Not enough points — you have 🪙 " + (bonusCache.points || 0));
+  if (!isSuper() && (bonusCache.points || 0) < amt) return toast("Not enough points — you have $" + (bonusCache.points || 0));
   if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
   await update(ref(db, "avacsbd/bonus/" + target.key), { points: increment(amt) });
-  purseLog("💸 Sent 🪙 " + amt + " to " + target.name);
-  push(ref(db, "avacsbd/pursehistory/" + target.key), { text: "💸 " + me.username + " sent you 🪙 " + amt, t: Date.now(), from: me.username, amt });
+  purseLog("💸 Sent $" + amt + " to " + target.name);
+  push(ref(db, "avacsbd/pursehistory/" + target.key), { text: "💸 " + me.username + " sent you $" + amt, t: Date.now(), from: me.username, amt });
   $("transferModal").hidden = true;
   $("sentTitle").textContent = "Purse sent";
-  $("sentBody").innerHTML = `🪙 <b>${amt}</b> points sent to " <b>${esc(target.name)}</b> "<br>successfully`;
+  $("sentBody").innerHTML = `$<b>${amt}</b> points sent to " <b>${esc(target.name)}</b> "<br>successfully`;
   $("sentModal").hidden = false;
 };
 let roulBusy = false, roulAmt = 10;
 async function openRoulette(){ await loadBonus(); renderRoulette("Place your bet"); $("rouletteModal").hidden = false; }
 function renderRoulette(msg, ball){
-  const bal = isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0);
+  const bal = isSuper() ? "∞ Unlimited" : "$" + (bonusCache.points || 0);
   const b = ball || { n: "?", col: "none" };
-  $("rouletteBody").innerHTML = `<div class="roul-wrap"><div class="roul-bal">Balance: <b>${bal}</b></div><div class="roul-betrow"><span>Bet amount</span><input id="roulBetAmt" type="number" min="1" step="1" value="${roulAmt}"> <span>🪙</span></div><div class="roul-ball ${b.col}">${b.n}</div><div class="roul-msg">${esc(msg)}</div><div class="roul-btns"><button data-bet="red" class="roul-btn red">🔴 Red ×2</button><button data-bet="black" class="roul-btn black">⚫ Black ×2</button><button data-bet="green" class="roul-btn green">🟢 Green ×14</button></div><div class="rs-note" style="margin-top:10px">Numbers 0–14 · 0 is green, even is red, odd is black</div></div>`;
+  $("rouletteBody").innerHTML = `<div class="roul-wrap"><div class="roul-bal">Balance: <b>${bal}</b></div><div class="roul-betrow"><span>Bet amount</span><input id="roulBetAmt" type="number" min="1" step="1" value="${roulAmt}"> <span>$</span></div><div class="roul-ball ${b.col}">${b.n}</div><div class="roul-msg">${esc(msg)}</div><div class="roul-btns"><button data-bet="red" class="roul-btn red">🔴 Red ×2</button><button data-bet="black" class="roul-btn black">⚫ Black ×2</button><button data-bet="green" class="roul-btn green">🟢 Green ×14</button></div><div class="rs-note" style="margin-top:10px">Numbers 0–14 · 0 is green, even is red, odd is black</div></div>`;
   const amtIn = $("roulBetAmt"); if (amtIn) amtIn.addEventListener("input", () => { const v = parseInt(amtIn.value, 10); if (v > 0) roulAmt = v; });
   $("rouletteBody").querySelectorAll("[data-bet]").forEach(b2 => b2.onclick = () => spinRoulette(b2.dataset.bet));
 }
 async function spinRoulette(bet){
   if (roulBusy) return;
   const amtIn2 = $("roulBetAmt"); const amt = Math.floor(Number(amtIn2 && amtIn2.value)) || 0;
-  if (amt < 1){ renderRoulette("Write your bet amount first (at least 🪙 1)"); return; }
+  if (amt < 1){ renderRoulette("Write your bet amount first (at least $1)"); return; }
   roulAmt = amt;
   await loadBonus();
-  if (!isSuper() && (bonusCache.points || 0) < amt){ renderRoulette("Not enough points — you have 🪙 " + (bonusCache.points || 0)); return; }
+  if (!isSuper() && (bonusCache.points || 0) < amt){ renderRoulette("Not enough points — you have $" + (bonusCache.points || 0)); return; }
   roulBusy = true;
   if (!isSuper()){
     await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
     await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(amt) });
-    push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette bet from " + me.username + " — 🪙 " + amt, t: Date.now() });
+    push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette bet from " + me.username + " — $" + amt, t: Date.now() });
   }
   const n = Math.floor(Math.random() * 15);
   const col = n === 0 ? "green" : (n % 2 === 0 ? "red" : "black");
@@ -1643,13 +1643,13 @@ async function spinRoulette(bet){
       await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(win) });
       if (!isSuper()){
         await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(-win) });
-        push(ref(db, "avacsbd/pursehistory/" + keyOf(me.username)), { text: "💸 Faruk8 sent you 🪙 " + win, t: Date.now(), from: "Faruk8", amt: win });
-        push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette prize to " + me.username + " — 🪙 " + win, t: Date.now() });
+        push(ref(db, "avacsbd/pursehistory/" + keyOf(me.username)), { text: "💸 Faruk8 sent you $" + win, t: Date.now(), from: "Faruk8", amt: win });
+        push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette prize to " + me.username + " — $" + win, t: Date.now() });
       }
     }
     await loadBonus();
-    purseLog("🎰 Roulette: bet 🪙 " + amt + " on " + bet + ", ball " + n + " (" + col + ")" + (win ? " — won 🪙 " + win : " — lost 🪙 " + amt));
-    renderRoulette("Ball: " + n + " " + (col === "green" ? "🟢" : col === "red" ? "🔴" : "⚫") + (win ? " — YOU WON 🪙 " + win + "!" : " — you lost 🪙 " + amt), { n, col });
+    purseLog("🎰 Roulette: bet $" + amt + " on " + bet + ", ball " + n + " (" + col + ")" + (win ? " — won $" + win : " — lost $" + amt));
+    renderRoulette("Ball: " + n + " " + (col === "green" ? "🟢" : col === "red" ? "🔴" : "⚫") + (win ? " — YOU WON $" + win + "!" : " — you lost $" + amt), { n, col });
     roulBusy = false;
   }
 }
@@ -1703,28 +1703,28 @@ async function openLottery(){
   const ls = await get(ref(db, "avacsbd/lottery/tickets")).catch(() => null);
   const tickets = ls && ls.val() ? Object.values(ls.val()) : [];
   const mine = tickets.filter(t => t.u === me.username).length;
-  openList("🎟️ Lottery", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">Ticket price: <b>🪙 5</b><br>Tickets sold: <b>${tickets.length} / 10</b><br>Prize pool: <b>🪙 ${tickets.length * 5}</b> — the winner gets 🪙 45 when the 10th ticket is sold<br>Your tickets: <b>${mine}</b><br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0)}</b><br><br><button id="btnTicket" class="set-btn">🎟️ Buy a ticket (🪙 5)</button></div>`);
+  openList("🎟️ Lottery", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">Ticket price: <b>$5</b><br>Tickets sold: <b>${tickets.length} / 10</b><br>Prize pool: <b>$${tickets.length * 5}</b> — the winner gets $45 when the 10th ticket is sold<br>Your tickets: <b>${mine}</b><br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "$" + (bonusCache.points || 0)}</b><br><br><button id="btnTicket" class="set-btn">🎟️ Buy a ticket ($5)</button></div>`);
   $("btnTicket").onclick = async () => {
     await loadBonus();
     if (!isSuper() && (bonusCache.points || 0) < 5) return toast("Not enough points");
     if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-5) });
     await push(ref(db, "avacsbd/lottery/tickets"), { u: me.username, t: Date.now() });
-    purseLog("🎟️ Bought a lottery ticket (🪙 5)");
+    purseLog("🎟️ Bought a lottery ticket ($5)");
     const ls2 = await get(ref(db, "avacsbd/lottery/tickets")).catch(() => null);
     const arr = ls2 && ls2.val() ? Object.values(ls2.val()) : [];
     if (arr.length >= 10){
       const winner = arr[Math.floor(Math.random() * arr.length)].u;
       await update(ref(db, "avacsbd/bonus/" + keyOf(winner)), { points: increment(45) });
-      push(ref(db, "avacsbd/pursehistory/" + keyOf(winner)), { text: "🎟️ You WON the lottery! 🪙 45", t: Date.now() });
+      push(ref(db, "avacsbd/pursehistory/" + keyOf(winner)), { text: "🎟️ You WON the lottery! $45", t: Date.now() });
       await set(ref(db, "avacsbd/lottery"), null);
-      openList("🎟️ Lottery draw!", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The 10th ticket was sold — the draw is done!<br>🏆 Winner: <b>${esc(winner)}</b> — prize 🪙 45</div>`);
+      openList("🎟️ Lottery draw!", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The 10th ticket was sold — the draw is done!<br>🏆 Winner: <b>${esc(winner)}</b> — prize $45</div>`);
     } else { toast("🎟️ Ticket bought! " + arr.length + "/10 sold"); $("listModal").hidden = true; }
   };
 }
 async function openBonusolizator(){
   await loadBonus();
   const used = bonusCache.lastBonus === todayStr();
-  openList("🎁 Bonusolizator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The bonus machine gives a random prize once a day.<br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "🪙 " + (bonusCache.points || 0)}</b><br><br>${used ? "✔ You already used it today — come back tomorrow." : `<button id="btnBonusSpin" class="set-btn">🎁 Get my bonus</button>`}</div>`);
+  openList("🎁 Bonusolizator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">The bonus machine gives a random prize once a day.<br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "$" + (bonusCache.points || 0)}</b><br><br>${used ? "✔ You already used it today — come back tomorrow." : `<button id="btnBonusSpin" class="set-btn">🎁 Get my bonus</button>`}</div>`);
   const b = $("btnBonusSpin");
   if (b) b.onclick = async () => {
     await loadBonus();
@@ -1732,8 +1732,8 @@ async function openBonusolizator(){
     const prizes = [5, 10, 10, 15, 15, 20, 20, 25, 30, 50];
     const prize = prizes[Math.floor(Math.random() * prizes.length)];
     await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(prize), lastBonus: todayStr() });
-    purseLog("🎁 Bonusolizator prize: 🪙 " + prize);
-    openList("🎁 Bonusolizator", `<div style="text-align:center;padding:14px"><div style="font-size:40px">🎉</div><b>You won 🪙 ${prize} points!</b></div>`);
+    purseLog("🎁 Bonusolizator prize: $" + prize);
+    openList("🎁 Bonusolizator", `<div style="text-align:center;padding:14px"><div style="font-size:40px">🎉</div><b>You won $${prize} points!</b></div>`);
   };
 }
 $("annClose").onclick = () => { $("announceModal").hidden = true; };
@@ -1742,10 +1742,10 @@ $("annPost").onclick = async () => {
   const text = $("annText").value.trim();
   if (!text) return toast("Write the announcement first");
   await loadBonus();
-  if (!isSuper() && (bonusCache.points || 0) < 30) return toast("Not enough points — an announcement costs 🪙 30");
+  if (!isSuper() && (bonusCache.points || 0) < 30) return toast("Not enough points — an announcement costs $30");
   if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-30) });
   await set(ref(db, "avacsbd/announce"), { from: me.username, text: text.slice(0, 200), t: Date.now() });
-  purseLog("📣 Posted an announcement (🪙 30)");
+  purseLog("📣 Posted an announcement ($30)");
   $("announceModal").hidden = true;
   toast("📣 Announcement posted");
 };
@@ -1838,15 +1838,15 @@ async function renderShop(){
   const owned = bonusCache.owned || {};
   const ownedC = bonusCache.ownedColors || {};
   const pts = bonusCache.points || 0;
-  let h = `<div style="line-height:1.7">Balance: <b>🪙 ${purseText()}</b></div>`;
+  let h = `<div style="line-height:1.7">Balance: <b>$${purseText()}</b></div>`;
   h += `<div class="fld-label" style="margin-top:8px">Name icons</div><div class="shop-grid">`;
-  SHOP_ICONS.forEach(([e, p]) => { const has = !!owned[e]; h += `<button class="shop-item" data-icon="${e}" data-price="${p}">${e}<br><small>${has ? (me.icon === e ? "✔ On" : "Use") : "🪙 " + p}</small></button>`; });
+  SHOP_ICONS.forEach(([e, p]) => { const has = !!owned[e]; h += `<button class="shop-item" data-icon="${e}" data-price="${p}">${e}<br><small>${has ? (me.icon === e ? "✔ On" : "Use") : "$" + p}</small></button>`; });
   h += `</div><div class="fld-label" style="margin-top:10px">Premium nick colours</div><div class="shop-grid">`;
-  SHOP_COLORS.forEach(([c, n, p]) => { const has = !!ownedC[c]; h += `<button class="shop-item" data-color="${c}" data-price="${p}"><span style="color:${c};font-weight:900">Aa</span><br><small>${has ? (me.color === c ? "✔ On" : n) : n + " · 🪙 " + p}</small></button>`; });
+  SHOP_COLORS.forEach(([c, n, p]) => { const has = !!ownedC[c]; h += `<button class="shop-item" data-color="${c}" data-price="${p}"><span style="color:${c};font-weight:900">Aa</span><br><small>${has ? (me.color === c ? "✔ On" : n) : n + " · $" + p}</small></button>`; });
   h += `</div><div class="fld-label" style="margin-top:10px">Send a gift</div>`;
   h += `<input id="giftUser" maxlength="20" placeholder="Username or User ID" value="${esc(giftTo)}" style="width:100%;margin-bottom:6px">`;
   h += `<div class="shop-grid">`;
-  SHOP_GIFTS.forEach(([e, n, p]) => { h += `<button class="shop-item" data-gift="${e}" data-gname="${n}" data-price="${p}">${e}<br><small>${n} · 🪙 ${p}</small></button>`; });
+  SHOP_GIFTS.forEach(([e, n, p]) => { h += `<button class="shop-item" data-gift="${e}" data-gname="${n}" data-price="${p}">${e}<br><small>${n} · $${p}</small></button>`; });
   h += `</div><div class="fld-label" style="margin-top:10px">🎁 Gifts I received</div><div id="myGifts" class="rs-note">Loading…</div>`;
   $("shopBody").innerHTML = h;
   get(ref(db, "avacsbd/gifts/" + keyOf(me.username))).then(sn => {
@@ -1856,14 +1856,14 @@ async function renderShop(){
   $("shopBody").querySelectorAll("[data-icon]").forEach(b => b.onclick = async () => {
     const e = b.dataset.icon, p = +b.dataset.price;
     await loadBonus();
-    if (!(bonusCache.owned || {})[e]){ if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 " + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["owned/" + e]: true } : { points: increment(-p), ["owned/" + e]: true }); }
-    purseLog("🛒 Bought the " + e + " name icon (🪙 " + p + ")"); me.icon = e; await api({ action: "updateprofile", user: me.username, token, icon: e }).catch(() => null); publishProfile(); toast(e + " is now your name icon"); renderShop();
+    if (!(bonusCache.owned || {})[e]){ if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["owned/" + e]: true } : { points: increment(-p), ["owned/" + e]: true }); }
+    purseLog("🛒 Bought the " + e + " name icon ($" + p + ")"); me.icon = e; await api({ action: "updateprofile", user: me.username, token, icon: e }).catch(() => null); publishProfile(); toast(e + " is now your name icon"); renderShop();
   });
   $("shopBody").querySelectorAll("[data-color]").forEach(b => b.onclick = async () => {
     const c = b.dataset.color, p = +b.dataset.price;
     await loadBonus();
-    if (!(bonusCache.ownedColors || {})[c]){ if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 " + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + c]: true } : { points: increment(-p), ["ownedColors/" + c]: true }); }
-    purseLog("🛒 Bought a premium nick colour (🪙 " + p + ")"); me.color = c; await api({ action: "updateprofile", user: me.username, token, color: c }).catch(() => null); publishProfile(); renderProfile(); toast("Nick colour changed"); renderShop();
+    if (!(bonusCache.ownedColors || {})[c]){ if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + c]: true } : { points: increment(-p), ["ownedColors/" + c]: true }); }
+    purseLog("🛒 Bought a premium nick colour ($" + p + ")"); me.color = c; await api({ action: "updateprofile", user: me.username, token, color: c }).catch(() => null); publishProfile(); renderProfile(); toast("Nick colour changed"); renderShop();
   });
   $("shopBody").querySelectorAll("[data-gift]").forEach(b => b.onclick = async () => {
     const to = $("giftUser").value.trim();
@@ -1874,10 +1874,10 @@ async function renderShop(){
     if (target.key === keyOf(me.username)) return toast("You cannot gift yourself");
     const p = +b.dataset.price;
     await loadBonus();
-    if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 " + (bonusCache.points || 0));
+    if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have $" + (bonusCache.points || 0));
     if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-p) });
     push(ref(db, "avacsbd/gifts/" + target.key), { from: me.username, gift: b.dataset.gift, name: b.dataset.gname, t: Date.now() });
-    purseLog("🎁 Sent a " + b.dataset.gname + " to " + target.name + " (🪙 " + p + ")");
+    purseLog("🎁 Sent a " + b.dataset.gname + " to " + target.name + " ($" + p + ")");
     toast("🎁 " + b.dataset.gift + " " + b.dataset.gname + " sent to " + target.name);
     renderShop();
   });
@@ -1904,7 +1904,7 @@ function closeNotif(){ clearTimeout(ppTimer); if ($("pursePopup")) $("pursePopup
 if ($("ppClose")) $("ppClose").onclick = closeNotif;
 if ($("ppOk")) $("ppOk").onclick = closeNotif;
 function showPursePopup(from, amt, text){
-  notifyPopup("💸 Purse received", (from && amt) ? ("<b>" + esc(from) + "</b> sent you <b>🪙 " + amt + "</b> points") : esc(text || ""));
+  notifyPopup("💸 Purse received", (from && amt) ? ("<b>" + esc(from) + "</b> sent you <b>$" + amt + "</b> points") : esc(text || ""));
 }
 function watchPurse(){
   const myKey = keyOf(me.username);
