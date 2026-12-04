@@ -33,6 +33,8 @@ function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false
 function show(view){ ["menu","login","rooms","chat"].forEach(v => $("view-" + v).hidden = v !== view); document.body.classList.toggle("in-chat", view === "chat"); document.body.classList.toggle("at-menu", view === "menu"); }
 function listen(u){ listeners.push(u); return u; }
 function clearListeners(){ listeners.forEach(u => { try{ u(); }catch(e){} }); listeners = []; }
+let globalListeners = [];
+function listenGlobal(u){ globalListeners.push(u); return u; }
 
 // ---------- JSONP call to the Sheet backend ----------
 function api(params){
@@ -583,9 +585,10 @@ function renderContactsBook(){
   $("cbList").innerHTML = cbRows.map((r, i) => {
     const on = presenceSet.has(keyOf(r.u));
     const g = /^m/i.test(r.gender) ? '<span class="cb-g g-m">♂</span>' : /^f/i.test(r.gender) ? '<span class="cb-g g-f">♀</span>' : '<span class="cb-g" style="color:#888">⚥</span>';
-    return `<div class="cb-row${i === cbSel ? " sel" : ""}" data-i="${i}"><span class="cb-name">${g} ${esc(r.u)}</span><span class="cb-date">${fmtSeen(r.seen)}</span><span class="cb-st${on ? " on" : ""}">${on ? "Online" : "Offline"}</span></div>`;
+    return `<div class="cb-row${i === cbSel ? " sel" : ""}" data-i="${i}"><span class="cb-name">${g} ${esc(r.u)}</span><span class="cb-date">${fmtSeen(r.seen)}</span><span class="cb-st${on ? " on" : ""}">${on ? "Online" : "Offline"}</span><button class="mini-btn cb-del" data-u="${esc(r.u)}">\uD83D\uDDD1\uFE0F Remove</button></div>`;
   }).join("");
   $("cbList").querySelectorAll(".cb-row").forEach(el => { el.onclick = () => { const i = +el.dataset.i; if (cbSel === i) cbInfo(); else { cbSel = i; renderContactsBook(); } }; });
+  $("cbList").querySelectorAll(".cb-del").forEach(b => { b.onclick = (e) => { e.stopPropagation(); removeContact(b.dataset.u); }; });
 }
 function cbInfo(){ const r = cbRows[cbSel]; if (!r) return; $("contactsModal").hidden = true; openCbMenu(r.u); }
 let cbmUser = null, cbmItems = [], cbmSel = 0;
@@ -638,7 +641,7 @@ async function cbmActivate(){
   else if (act === "albums"){ const p = await cmProfileOf(u); openList("📷 Photoalbums", p.photo ? `<div style="padding:10px;text-align:center"><img src="${p.photo}" style="width:120px;height:120px;object-fit:cover;border-radius:8px" alt="photo"><div class="rs-note">1 photo</div></div>` : `<div class="list-empty">The photo album is empty.</div>`); }
   else if (act === "rating"){ const st = statsOf(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${rankOf(st.total) || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${presenceSet.has(keyOf(u)) ? "🟢 Online now" : "⚪ Offline"}<br>${esc(p.about || "No status written.")}</div>`); }
-  else if (act === "delcontact"){ $("cbMenuModal").hidden = true; await remove(ref(db, "avacsbd/contacts/" + keyOf(me.username) + "/" + keyOf(u))); toast("🗑️ " + u + " removed from your Contacts book"); }
+  else if (act === "delcontact"){ $("cbMenuModal").hidden = true; $("contactsModal").hidden = false; await openContactsBook(); removeContact(u); }
   else if (act === "supermod") toast("👑 " + u + " is the Super-Moderator of BD Live Chat");
   else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openShop(u); }; }
   else if (act === "transfer") openTransfer(u);
@@ -655,7 +658,7 @@ function watchInvites(){
   const myK = keyOf(me.username);
   let ready = false; const seen = new Set();
   get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; }).catch(() => { ready = true; });
-  listen(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; toast("✉️ " + (v.from || "Someone") + " invited you to '" + (v.roomName || "a room") + "' — Community → Invitations to rooms"); }));
+  listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; toast("✉️ " + (v.from || "Someone") + " invited you to '" + (v.roomName || "a room") + "' — Community → Invitations to rooms"); }));
 }
 async function openInvites(){
   const s = await get(ref(db, "avacsbd/invites/" + keyOf(me.username))).catch(() => null);
@@ -1463,7 +1466,7 @@ $("annPost").onclick = async () => {
 function watchAnnounce(){
   let lastT = 0;
   get(ref(db, "avacsbd/announce")).then(s => { if (s && s.exists()) lastT = s.val().t || 0; }).catch(() => {});
-  listen(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; toast("📣 " + an.from + ": " + an.text); } }));
+  listenGlobal(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; toast("📣 " + an.from + ": " + an.text); } }));
 }
 async function openAddNews(){
   if (!isSuper()) return toast("Only the admin (Faruk8) can add news");
@@ -1576,7 +1579,7 @@ function watchPurse(){
   const myKey = keyOf(me.username);
   let ready = false;
   get(ref(db, "avacsbd/pursehistory/" + myKey)).then(() => { ready = true; }).catch(() => { ready = true; });
-  listen(onChildAdded(ref(db, "avacsbd/pursehistory/" + myKey), (s) => {
+  listenGlobal(onChildAdded(ref(db, "avacsbd/pursehistory/" + myKey), (s) => {
     if (!ready) return;
     const g = s.val();
     if (!g || !g.text || g.text.indexOf(" sent you ") < 0) return;
@@ -1588,7 +1591,7 @@ function watchGifts(){
   const myKey = keyOf(me.username);
   let ready = false;
   get(ref(db, "avacsbd/gifts/" + myKey)).then(() => { ready = true; }).catch(() => { ready = true; });
-  listen(onChildAdded(ref(db, "avacsbd/gifts/" + myKey), (s) => { if (!ready) return; const g = s.val(); if (g && Date.now() - g.t < 60000) toast("🎁 " + g.from + " sent you a " + g.gift + " " + (g.name || "")); }));
+  listenGlobal(onChildAdded(ref(db, "avacsbd/gifts/" + myKey), (s) => { if (!ready) return; const g = s.val(); if (g && Date.now() - g.t < 60000) toast("🎁 " + g.from + " sent you a " + g.gift + " " + (g.name || "")); }));
 }
 let tipTimer = null;
 document.querySelectorAll(".cicon").forEach(b => b.addEventListener("click", () => {
@@ -1676,9 +1679,17 @@ function loadInbox(){
     inboxReady = true;
   });
 }
+function infoPopup(title, html){ $("sentTitle").textContent = title; $("sentBody").innerHTML = html; $("sentModal").hidden = false; }
 function addContact(name){
   set(ref(db, "avacsbd/contacts/" + keyOf(me.username) + "/" + keyOf(name)), { u: name, t: Date.now() });
-  toast(name + " added to your contacts 📇");
+  infoPopup("Contact added", "\u2705 \u201C " + esc(name) + " \u201D<br>added to your Contacts book successfully");
+}
+async function removeContact(name){
+  await remove(ref(db, "avacsbd/contacts/" + keyOf(me.username) + "/" + keyOf(name)));
+  cbRows = cbRows.filter(r => r.u !== name);
+  if (!cbRows.length) $("cbList").innerHTML = "<div class='rs-note' style='padding:10px 14px'>You have not added any contacts yet.<br>Open a user's profile and tap \u2795 Contact to add.</div>";
+  else { cbSel = Math.min(cbSel, cbRows.length - 1); renderContactsBook(); }
+  infoPopup("Contact removed", "\uD83D\uDDD1\uFE0F \u201C " + esc(name) + " \u201D<br>removed from your Contacts book");
 }
 function loadContacts(){
   onValue(ref(db, "avacsbd/contacts/" + keyOf(me.username)), (s) => {
