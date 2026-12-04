@@ -421,7 +421,7 @@ msgBoxEl.addEventListener("touchmove", e => { if (pullY === null) return; if (ms
 msgBoxEl.addEventListener("wheel", e => { if (msgBoxEl.scrollTop <= 2 && e.deltaY < 0) showBar(); }, { passive: true });
 
 // ---------- Chat rooms dialog (classic AVACS, Rooms icon) ----------
-let dlgSelRoom = null, dlgFilter = "public", favRooms = {}, modRooms = {}, dlgFindOpen = false, dlgPage = 1, dlgSearch = "";
+let dlgSelRoom = null, dlgFilter = "public", dlgCatSel = "public", favRooms = {}, modRooms = {}, adminRooms = {}, dlgFindOpen = false, dlgPage = 1, dlgSearch = "";
 const DLG_PAGE_SIZE = 10;
 const DLG_TITLES = { fav: "Favourites rooms", owner: "Owner rooms", mod: "Moderator rooms", created: "Created rooms", public: "Public rooms", private: "Private rooms" };
 async function openRoomsDlg(){
@@ -432,9 +432,9 @@ async function openRoomsDlg(){
     get(ref(db, "avacsbd/roomsettings")).catch(() => null)
   ]);
   favRooms = (favS && favS.val()) || {};
-  modRooms = {};
-  if (rsS && rsS.val()) Object.entries(rsS.val()).forEach(([rid, rs]) => { if (rs && ((rs.admins && rs.admins[myKey]) || (rs.admin && rs.admin.u && keyOf(rs.admin.u) === myKey))) modRooms[rid] = true; });
-  if (isSuper()) [...DEFAULT_ROOMS, ...customRooms].forEach(r => { modRooms[r.id] = true; });
+  modRooms = {}; adminRooms = {};
+  if (rsS && rsS.val()) Object.entries(rsS.val()).forEach(([rid, rs]) => { if (!rs) return; if ((rs.admins && rs.admins[myKey]) || (rs.admin && rs.admin.u && keyOf(rs.admin.u) === myKey)) adminRooms[rid] = true; if (rs.moderators && rs.moderators[myKey]) modRooms[rid] = true; });
+  dlgCatSel = dlgFilter;
   await fetchRoomMsgCounts();
   dlgSelRoom = (chatMode && chatMode.type === "room") ? chatMode.id : null;
   dlgFindOpen = false; dlgPage = 1; dlgSearch = ""; $("dlgSearchIn").value = ""; $("dlgSearchRow").hidden = true;
@@ -450,9 +450,9 @@ function dlgRoomRow(room){
   return row;
 }
 function catRow(label, key){
-  const row = document.createElement("div"); row.className = "rrow cat" + (dlgFilter === key ? " sel" : "");
+  const row = document.createElement("div"); row.className = "rrow cat" + (dlgCatSel === key ? " sel" : "");
   row.innerHTML = `<span class="rrow-name">${label}</span>`;
-  row.onclick = () => { dlgFilter = key; dlgPage = 1; renderRoomsDlg(); };
+  row.onclick = () => { if (dlgCatSel === key){ if (dlgFilter !== key){ dlgFilter = key; dlgPage = 1; renderRoomsDlg(); } } else { dlgCatSel = key; renderRoomsDlg(); } };
   return row;
 }
 function renderRoomsDlg(){
@@ -467,7 +467,8 @@ function renderRoomsDlg(){
   box.appendChild(catRow("🔒 Private", "private"));
   let list = [];
   if (dlgFilter === "fav") list = all.filter(r => favRooms[r.id]);
-  else if (dlgFilter === "owner" || dlgFilter === "created") list = customRooms.filter(r => (r.owner || "").toLowerCase() === me.username.toLowerCase());
+  else if (dlgFilter === "owner") list = all.filter(r => adminRooms[r.id] || (r.owner || "").toLowerCase() === me.username.toLowerCase());
+  else if (dlgFilter === "created") list = customRooms.filter(r => (r.owner || "").toLowerCase() === me.username.toLowerCase());
   else if (dlgFilter === "mod") list = all.filter(r => modRooms[r.id]);
   else if (dlgFilter === "private") list = [];
   else list = all;
@@ -626,13 +627,15 @@ let riRoom = null, riMoreOpen = false;
 async function showRoomInfo(room){
   if (room.serial === undefined) assignSerials();
   riRoom = room; riMoreOpen = false;
-  const [memS, metaS, votesS, statsS, rsS2] = await Promise.all([
+  const [memS, metaS, votesS, statsS, rsS2, favS2] = await Promise.all([
     get(ref(db, "avacsbd/members/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roommeta/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roomvotes/" + room.id)).catch(() => null),
     get(ref(db, "avacsbd/roomstats/" + room.id)).catch(() => null),
-    get(ref(db, "avacsbd/roomsettings/" + room.id)).catch(() => null)
+    get(ref(db, "avacsbd/roomsettings/" + room.id)).catch(() => null),
+    get(ref(db, "avacsbd/favourites/" + keyOf(me.username))).catch(() => null)
   ]);
+  favRooms = (favS2 && favS2.val()) || {};
   const members = (memS && memS.val()) || {};
   let male = 0, female = 0;
   Object.values(members).forEach(m => { const g = (m.gender || "").toLowerCase(); if (g === "male") male++; else if (g === "female") female++; });
@@ -668,11 +671,13 @@ async function showRoomInfo(room){
     + row("Messages today", todayMsgs)
     + `</tbody></table>`
     + `<div style="padding:4px 0 8px"><button id="riMods" class="set-btn" style="width:100%">\uD83D\uDEE1\uFE0F Moderator list</button></div>`
+    + `<div style="padding:0 0 8px"><button id="riFav" class="set-btn" style="width:100%">${favRooms[room.id] ? "\u2B50 Remove from favourites" : "\u2B50 Add to favourites"}</button></div>`
     + (isSuper() ? `<div style="padding:10px 0"><button id="riDelete" class="set-btn" style="width:100%;background:linear-gradient(180deg,#e5534b,#c62f27);color:#fff;border-color:#8f1d17">\uD83D\uDDD1\uFE0F Delete this room</button></div>` : ``)
     + `</div>`;
   $("riBody").innerHTML = html;
   const rdBtn = $("riDelete"); if (rdBtn) rdBtn.onclick = () => confirmDeleteRoom(room);
   const rmBtn = $("riMods"); if (rmBtn) rmBtn.onclick = () => openModList(window.__riRoom, window.__riRs);
+  const rfBtn = $("riFav"); if (rfBtn) rfBtn.onclick = async () => { const k = keyOf(me.username); if (favRooms[room.id]){ delete favRooms[room.id]; await remove(ref(db, "avacsbd/favourites/" + k + "/" + room.id)).catch(() => {}); rfBtn.textContent = "\u2B50 Add to favourites"; toast("Removed from favourites"); } else { favRooms[room.id] = { name: room.name }; await set(ref(db, "avacsbd/favourites/" + k + "/" + room.id), { name: room.name }).catch(() => {}); rfBtn.textContent = "\u2B50 Remove from favourites"; toast("\u2B50 Added to favourites"); } };
   $("riVote").textContent = myVote ? "Voted ✔" : "Vote!";
   $("riMore").textContent = "More";
   $("roomInfoModal").hidden = false;

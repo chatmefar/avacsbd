@@ -317,6 +317,7 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .rrow { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #d9c98f; cursor: pointer; font-size: 16.5px; background: #fff; }
 .rrow.sel { background: linear-gradient(180deg, #7db1f0, #3f7fd4); color: #fff; }
 .rrow.cat { background: #efefef; font-weight: 600; }
+.rrow.cat.sel { background: linear-gradient(180deg, #7db1f0, #3f7fd4); color: #fff; }
 .rrow-count { margin-left: auto; background: #ffffe1; color: #333; padding: 2px 10px; border-radius: 4px; font-size: 14.5px; min-width: 34px; text-align: center; }
 .rrow-star { font-size: 17px; }
 
