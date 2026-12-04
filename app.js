@@ -1061,6 +1061,7 @@ function openRoom(room){
     prevMembers = nowNames;
   }));
   roomSettings = {};
+  lastRoomMsgText = "";
   listen(onValue(ref(db, "avacsbd/roomsettings/" + room.id), (s) => {
     roomSettings = s.exists() ? s.val() : {};
     applyRoomBg();
@@ -1628,7 +1629,7 @@ document.querySelectorAll(".cicon").forEach(b => b.addEventListener("click", () 
 $("btnSend").onclick = send;
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
-let lastRoomSendAt = 0;
+let lastRoomSendAt = 0, lastRoomMsgText = "";
 async function send(){
   const text = $("msgInput").value.trim();
   if (!text || !chatMode) return;
@@ -1640,7 +1641,7 @@ async function send(){
   }
   if (chatMode.type === "room"){
     if (roomSettings.readonly && roomSettings.readonly[keyOf(me.username)]){ $("msgInput").value = text; toast("\uD83D\uDD07 You are read-only in this room"); return; }
-    if (roomSettings.antiflood && Date.now() - lastRoomSendAt < 3000){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood is ON \u2014 wait a moment between messages"); return; }
+    if (roomSettings.antiflood && lastRoomMsgText && text.toLowerCase() === lastRoomMsgText){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood is ON \u2014 you cannot send the same message again and again"); return; }
   }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
   if (me.pmcolor) m.tc = me.pmcolor;
@@ -1648,7 +1649,7 @@ async function send(){
   update(ref(db, "avacsbd/stats/" + keyOf(me.username)), statInc);
   update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });
   if (chatMode.type === "room"){
-    lastRoomSendAt = Date.now();
+    lastRoomSendAt = Date.now(); lastRoomMsgText = text.toLowerCase();
     push(ref(db, "avacsbd/chat/" + chatMode.id), m);
     update(ref(db, "avacsbd/roomstats/" + chatMode.id), { total: increment(1) });
   } else {
