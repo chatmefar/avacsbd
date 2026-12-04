@@ -226,11 +226,16 @@ function enterApp(){
     startSession(p.profile, p.token);
   } else show("login");
 }
+function exitApp(){
+  try{ localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); }catch(e){}
+  document.querySelectorAll(".modal,.smodal,.pmodal").forEach(m => m.hidden = true);
+  $("exitScreen").hidden = false;
+}
 function menuGo(act){
   if (act === "connect") $("connectModal").hidden = false;
   else if (act === "settings") openSettings();
   else if (act === "about") $("aboutModal").hidden = false;
-  else if (act === "exit") $("exitScreen").hidden = false;
+  else if (act === "exit") exitApp();
 }
 
 // ---------- Connect dialog: Enter = login, or auto-register if the nick is new ----------
@@ -301,7 +306,7 @@ $("menuOk").onclick = () => menuGo(menuSel);
 $("menuExit").onclick = () => menuGo("exit");
 $("aboutClose").onclick = () => $("aboutModal").hidden = true;
 $("aboutOk").onclick = () => $("aboutModal").hidden = true;
-$("exitBack").onclick = () => { $("exitScreen").hidden = true; show(me ? "chat" : "menu"); };
+$("exitBack").onclick = () => { location.reload(); };
 show("menu");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
@@ -1577,9 +1582,10 @@ function mm2Go(act){
   if (act === "connect"){ $("mainMenuModal").hidden = true; if (!me) $("connectModal").hidden = false; }
   else if (act === "settings") openSettings();
   else if (act === "about") $("aboutModal").hidden = false;
-  else if (act === "exit"){ $("mainMenuModal").hidden = true; $("exitScreen").hidden = false; }
+  else if (act === "exit") exitApp();
 }
 document.querySelectorAll(".mm2-item").forEach(b => { b.onclick = () => { if (mm2Sel === b.dataset.act) mm2Go(b.dataset.act); else mm2Select(b.dataset.act); }; });
+$("mm2Close").onclick = () => { $("mainMenuModal").hidden = true; };
 $("mm2Ok").onclick = () => mm2Go(mm2Sel);
 $("mm2Exit").onclick = () => mm2Go("exit");
 $("tbHelp").onclick = () => { $("aboutModal").hidden = false; };
