@@ -276,7 +276,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=62"></script>
+<script type="module" src="app.js?v=63"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -357,9 +357,17 @@
   </div>
 </div>
 
+<div id="searchByModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>Search by</span><button id="sbClose" class="set-x">✕</button></div>
+    <div class="comm-list" id="sbList"></div>
+    <div class="set-btns"><button id="sbChoose" class="set-btn">Choose</button></div>
+  </div>
+</div>
+
 <div id="searchModal" class="smodal" hidden>
   <div class="smodal-card set-card">
-    <div class="set-title"><span>🔍 Search</span><button id="searchClose" class="set-x">✕</button></div>
+    <div class="set-title"><span id="searchTitle">🔍 Search</span><button id="searchClose" class="set-x">✕</button></div>
     <div style="padding:10px"><input id="searchIn" maxlength="30" placeholder="User name, room name or room ID…" style="width:100%"></div>
     <div id="searchResults" class="comm-list"></div>
   </div>

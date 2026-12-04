@@ -634,7 +634,7 @@ const layerObs = new MutationObserver((muts) => {
     else if (i < 0) layerStack.push({ id, el, t: Date.now() });
   });
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -1025,7 +1025,32 @@ $("tbProfile").onclick = () => {
 $("tbPeople").onclick = () => { commSel = 0; renderComm(); $("communityModal").hidden = false; };
 $("tbSettings").onclick = () => { if (chatMode && chatMode.type === "room") openRoomSettings(); else toast("Room settings are only inside rooms"); };
 $("tbHelp").onclick = () => { $("aboutModal").hidden = false; };
-$("tbSearch").onclick = () => { $("searchIn").value = ""; $("searchResults").innerHTML = `<div class="list-empty">Type a user name, room name or room ID.</div>`; $("searchModal").hidden = false; setTimeout(() => $("searchIn").focus(), 60); };
+let searchMode = "nick", sbSel = 0;
+const SB_ITEMS = ["By nick data", "By user ID"];
+$("tbSearch").onclick = () => {
+  sbSel = 0;
+  const list = $("sbList"); list.innerHTML = "";
+  SB_ITEMS.forEach((label, i) => {
+    const d = document.createElement("div");
+    d.className = "comm-item" + (i === sbSel ? " sel" : "");
+    d.textContent = label;
+    d.onclick = () => { if (sbSel === i) sbActivate(); else { sbSel = i; [...list.children].forEach((c, j) => c.classList.toggle("sel", j === sbSel)); } };
+    list.appendChild(d);
+  });
+  $("searchByModal").hidden = false;
+};
+$("sbClose").onclick = () => { $("searchByModal").hidden = true; };
+$("sbChoose").onclick = () => sbActivate();
+function sbActivate(){
+  searchMode = sbSel === 0 ? "nick" : "id";
+  $("searchByModal").hidden = true;
+  $("searchTitle").textContent = searchMode === "nick" ? "🔍 Search by nick" : "🔍 Search by user ID";
+  $("searchIn").placeholder = searchMode === "nick" ? "Type a nick or room name…" : "Type the user ID or room ID number…";
+  $("searchIn").value = "";
+  $("searchResults").innerHTML = `<div class="list-empty">${searchMode === "nick" ? "Type a user name or room name." : "Type an ID number."}</div>`;
+  $("searchModal").hidden = false;
+  setTimeout(() => $("searchIn").focus(), 60);
+}
 $("searchClose").onclick = () => { $("searchModal").hidden = true; };
 let searchTimer = null;
 $("searchIn").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 250); });
@@ -1034,10 +1059,12 @@ async function runSearch(){
   const box = $("searchResults");
   if (!q){ box.innerHTML = `<div class="list-empty">Type a user name, room name or room ID.</div>`; return; }
   let html = "";
-  [...DEFAULT_ROOMS, ...customRooms].filter(r => r.name.toLowerCase().includes(q) || String(r.serial) === q).forEach(r => { html += `<div class="cb-row" data-room="${r.id}"><span class="cb-name">🚪 ${esc(r.name)}</span><span class="cb-date">ID: ${r.serial}</span><span class="cb-st">Room</span></div>`; });
+  const roomHit = searchMode === "id" ? (r => String(r.serial) === q) : (r => r.name.toLowerCase().includes(q) || String(r.serial) === q);
+  [...DEFAULT_ROOMS, ...customRooms].filter(roomHit).forEach(r => { html += `<div class="cb-row" data-room="${r.id}"><span class="cb-name">🚪 ${esc(r.name)}</span><span class="cb-date">ID: ${r.serial}</span><span class="cb-st">Room</span></div>`; });
   const ps = await get(ref(db, "avacsbd/profiles")).catch(() => null);
-  const users = ps && ps.val() ? Object.values(ps.val()).filter(p => p.u && p.u.toLowerCase().includes(q)).slice(0, 30) : [];
-  users.forEach(p => { html += `<div class="cb-row" data-user="${esc(p.u)}"><span class="cb-name">${iconHtml(p)} <span style="color:${p.color || "#1663c7"}">${esc(p.u)}</span></span><span class="cb-st">${presenceSet.has(keyOf(p.u)) ? "Online" : "Offline"}</span></div>`; });
+  const userHit = searchMode === "id" ? (p => p.u && String(p.id) === q) : (p => p.u && p.u.toLowerCase().includes(q));
+  const users = ps && ps.val() ? Object.values(ps.val()).filter(userHit).slice(0, 30) : [];
+  users.forEach(p => { html += `<div class="cb-row" data-user="${esc(p.u)}"><span class="cb-name">${iconHtml(p)} <span style="color:${p.color || "#1663c7"}">${esc(p.u)}</span></span><span class="cb-date">ID: ${p.id != null ? p.id : "—"}</span><span class="cb-st">${presenceSet.has(keyOf(p.u)) ? "Online" : "Offline"}</span></div>`; });
   box.innerHTML = html || `<div class="list-empty">Nothing found for "${esc(q)}".</div>`;
   box.querySelectorAll("[data-room]").forEach(el => el.onclick = () => { const r = [...DEFAULT_ROOMS, ...customRooms].find(x => x.id === el.dataset.room); $("searchModal").hidden = true; if (r) openRoom(r); });
   box.querySelectorAll("[data-user]").forEach(el => el.onclick = () => { $("searchModal").hidden = true; openChatMenu(el.dataset.user); });
