@@ -107,7 +107,7 @@ async function startSession(profile, tok){
   set(pres, { u: me.username, t: serverTimestamp() });
   publishProfile();
   loadIgnores();
-  get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; me.inv = !!v.inv; me.pmcolor = v.pmcolor || ""; renderProfile(); } }).catch(() => {});
+  get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; me.inv = !!v.inv; me.pmcolor = v.pmcolor || ""; if (v.roombg) me.roombg = v.roombg; if (typeof applyRoomBg === "function") applyRoomBg(); renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
@@ -899,7 +899,8 @@ function profCardHTML(info, own){
   h += row("📷 Photoalbums", String(info.albums != null ? info.albums : 0));
   h += row("Gender", txt(info.gender));
   h += row("Avatar", info.icon ? esc(info.icon) : "Not chosen");
-  h += row("Nick color", info.color ? esc(String(info.color).toUpperCase()) : "—");
+  h += row("Nick color", info.color ? esc(String(info.color).toUpperCase()) : "\u2014");
+  if (isOwn) h += row("\uD83C\uDFA8 Chat room color", info.roombg ? `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #9db4cc;vertical-align:-2px;background:${info.roombg}"></span> ${esc(String(info.roombg).toUpperCase())}` : "Default");
   h += row("Personal", txt(info.about));
   h += row("City", txt(info.city));
   h += row("Country/region", txt(info.country ? String(info.country).toUpperCase() : ""));
@@ -1060,7 +1061,7 @@ function loadPhotoFromUrl(url){
 function renderProfile(){
   if (!me) return;
   const box = $("profileBox");
-  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email, albums: Object.keys(myAlbums).length }, true) +
+  box.innerHTML = profCardHTML({ u: me.username, color: me.color, icon: me.icon, gender: me.gender, country: me.country, about: me.about, id: me.id, city: me.city, fam: me.fam, sib: me.sib, photo: me.photo, email: me.email, albums: Object.keys(myAlbums).length, roombg: me.roombg || "" }, true) +
     `<button id="ownChange" class="change-bar" type="button">Change</button>`;
   const oc = $("ownChange"); if (oc) oc.onclick = () => changeSelectedRow();
   wireOwnRows(box);
@@ -1107,14 +1108,14 @@ async function feSaveProfile(patch, okMsg){
 }
 function openRowEditor(i){
   if (!me) return;
-  const fixed = { 0: "Nick", 10: "Record type", 11: "Friends count", 15: "User ID" };
+  const fixed = { 0: "Nick", 11: "Record type", 12: "Friends count", 16: "User ID" };
   if (fixed[i]){ infoPopup("\u2139\uFE0F Notice", "<b>" + fixed[i] + "</b> cannot be changed"); return; }
   if (i === 1){
     feState = { kind: "pass" };
     feOpen("\uD83D\uDD10 Password", `<input id="feInput" type="password" maxlength="40" placeholder="New password (min 6 characters)" style="width:100%">`);
     return;
   }
-  if (i === 4 || i === 12){
+  if (i === 4 || i === 13){
     const isGender = i === 4;
     const opts = isGender ? ["Male", "Female", "Secret"] : ["", "Single", "Married", "In a relationship", "Secret"];
     const cur = isGender ? (me.gender || "Secret") : (me.fam || "");
@@ -1164,12 +1165,38 @@ function openRowEditor(i){
     };
     return;
   }
-  const textFields = { 7: ["Personal", "about", me.about || "", "text", 120], 8: ["City", "city", me.city || "", "text", 40], 9: ["Country/region", "country", me.country || "", "text", 40], 13: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 14: ["E-mail", "email", me.email || "", "email", 60] };
+  if (i === 7){
+    const ROOM_COLORS = ["#bcc9c0", "#dceeff", "#ffffff", "#fff3cd", "#ffe3ec", "#d9f2d9", "#e6e0ff", "#cfd8dc"];
+    feState = { kind: "roomcolor", value: me.roombg || "" };
+    const curC = me.roombg && !ROOM_COLORS.includes(me.roombg) ? me.roombg : "#8ecae6";
+    feOpen("\uD83C\uDFA8 Chat room color", `<div class="comm-item${feState.value === "" ? " sel" : ""}" data-v="" style="text-align:center">Default (room\u2019s own colour)</div><div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 2px 4px">` + ROOM_COLORS.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-v="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div><div style="margin-top:8px;border-top:1px solid #dfe7f5;padding-top:10px"><div style="font-weight:700;margin-bottom:6px">Custom color (RGB) \u2014 free</div><div style="display:flex;align-items:center;gap:10px"><input type="color" id="feRoomColor" value="${curC}" style="width:56px;height:42px;border:none;background:none;padding:0;cursor:pointer"><button type="button" class="cdot${me.roombg && !ROOM_COLORS.includes(me.roombg) ? " sel" : ""}" id="feRoomChip" data-v="${curC}" style="background:${curC}" aria-label="custom colour"></button></div></div>`);
+    $("feBody").querySelectorAll("[data-v]").forEach(el => el.onclick = () => {
+      if (el.classList.contains("sel")){ $("feOk").click(); return; }
+      feState.value = el.dataset.v;
+      $("feBody").querySelectorAll("[data-v]").forEach(x => x.classList.toggle("sel", x === el));
+    });
+    $("feRoomColor").addEventListener("input", (e) => {
+      feState.value = e.target.value;
+      const chip = $("feRoomChip");
+      chip.dataset.v = e.target.value;
+      chip.style.background = e.target.value;
+      $("feBody").querySelectorAll("[data-v]").forEach(x => x.classList.toggle("sel", x === chip));
+    });
+    return;
+  }
+  const textFields = { 8: ["Personal", "about", me.about || "", "text", 120], 9: ["City", "city", me.city || "", "text", 40], 10: ["Country/region", "country", me.country || "", "text", 40], 14: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 15: ["E-mail", "email", me.email || "", "email", 60] };
   const tf = textFields[i];
   if (tf){
     feState = { kind: "text", field: tf[1] };
     feOpen(tf[0], `<input id="feInput" type="${tf[3]}" maxlength="${tf[4]}" value="${esc(tf[2])}" style="width:100%">`);
   }
+}
+async function feSaveRoomColor(){
+  const v = feState.value || "";
+  me.roombg = v || null;
+  await update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { roombg: v || null }).catch(() => {});
+  applyRoomBg(); renderProfile(); feClose();
+  toast("\uD83C\uDFA8 Chat room color saved");
 }
 async function feSaveColor(){
   const v = feState.value;
@@ -1187,6 +1214,7 @@ $("feClose").onclick = feClose;
 $("feCancel").onclick = feClose;
 $("feOk").onclick = async () => {
   if (!feState) return;
+  if (feState.kind === "roomcolor"){ feSaveRoomColor(); return; }
   if (feState.kind === "pass"){
     const np = $("feInput").value;
     if (!np || np.length < 6) return errorDialog("New password must be at least 6 characters");
@@ -2227,6 +2255,7 @@ const isRoomAdmin = () => isSuper() || !!(roomSettings.admins && roomSettings.ad
 function rsRef(){ return ref(db, "avacsbd/roomsettings/" + chatMode.id); }
 function applyRoomBg(){
   const box = $("messages");
+  if (me && me.roombg){ box.style.backgroundImage = ""; box.style.backgroundColor = me.roombg; return; }
   if (roomSettings.img){
     box.style.backgroundImage = "url(" + roomSettings.img + ")";
     box.style.backgroundSize = "cover";
