@@ -287,6 +287,16 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 .qp-btns { display: flex; gap: 10px; padding: 12px 14px; }
 .qp-btns .set-btn { flex: 1; padding: 11px 0; font-size: 16px; font-weight: 700; border-radius: 8px; border: 1.5px solid #9fb3c8; background: #eef3f8; color: #23405e; cursor: pointer; }
 .qp-btns .set-btn:disabled { opacity: .45; cursor: default; }
+#pmListModal { z-index: 70; }
+#pmViewModal { z-index: 76; }
+#pmlBody { max-height: 58vh; overflow-y: auto; }
+.pml-row { padding: 9px 14px; border-bottom: 1px solid #e3ebf5; cursor: pointer; }
+.pml-row.sel { background: linear-gradient(180deg, #7d9bdb, #4a68b8); color: #fff; }
+.pml-head { font-size: 14.5px; }
+.pml-time { float: right; color: #7a8ea6; font-size: 12px; }
+.pml-row.sel .pml-time { color: #dceaff; }
+.pml-prev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; margin-top: 2px; }
+#pmvBody { max-height: 52vh; overflow-y: auto; }
 .qp-btns #qpSend, .qp-btns #sentOk { background: linear-gradient(180deg, #2f7fe0, #1663c7); border-color: #0f4c9c; color: #fff; box-shadow: 0 2px 6px rgba(22,99,199,.35); }
 .qp-btns .set-btn:active { transform: translateY(1px); }
 #forgotModal .set-btn:active, #forgotModal .set-btn.busy, #registerModal .set-btn:active, #registerModal .set-btn.busy, #gmailModal .set-btn:active, #gmailModal .set-btn.busy { background: linear-gradient(180deg, #6d79f7, #3f4fe0); color: #fff; border-color: #2c3ab0; }

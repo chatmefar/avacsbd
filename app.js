@@ -1702,44 +1702,62 @@ $("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCas
 $("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room"){ if ($("usersPanel").hidden) renderUsers(lastMembers || []); $("usersPanel").hidden = !$("usersPanel").hidden; } };
 
 function pairKey(a, b){ return [keyOf(a), keyOf(b)].sort().join("__"); }
-let pmDlgUser = null, pmDlgMsgs = [], pmDlgIdx = -1;
+let pmDlgUser = null, pmDlgMsgs = [], pmDlgKeys = [], pmSel = -1, pmViewKey = null;
 async function openPmDialog(otherName){
-  pmDlgUser = otherName; pmDlgMsgs = []; pmDlgIdx = -1;
-  $("pmvTitle").textContent = "✉️ " + otherName;
-  $("pmvBody").innerHTML = "<div class='rs-note'>Loading…</div>";
-  $("pmvOlder").disabled = true; $("pmvNewer").disabled = true;
-  $("pmViewModal").hidden = false;
+  pmDlgUser = otherName; pmDlgMsgs = []; pmDlgKeys = []; pmSel = -1; pmViewKey = null;
+  $("pmlTitle").textContent = otherName;
+  $("pmlBody").innerHTML = "<div class='rs-note' style='padding:10px 14px'>Loading…</div>";
+  $("pmListModal").hidden = false;
   set(ref(db, "avacsbd/inbox/" + keyOf(me.username) + "/" + keyOf(otherName) + "/unread"), 0);
   await loadPmDlg(true);
 }
-async function loadPmDlg(goLatest){
+async function loadPmDlg(first){
   if (!pmDlgUser) return;
   const pk = pairKey(me.username, pmDlgUser);
-  const snap = await get(query(ref(db, "avacsbd/pm/" + pk), orderByKey(), limitToLast(200))).catch(() => null);
+  const snap = await get(query(ref(db, "avacsbd/pm/" + pk), orderByKey(), limitToLast(1000))).catch(() => null);
   const val = (snap && snap.val()) || {};
   const cut = Date.now() - PM_KEEP_MS;
-  pmDlgMsgs = Object.keys(val).sort().map(k => val[k]).filter(m => m && (!m.t || m.t >= cut));
-  if (goLatest || pmDlgIdx >= pmDlgMsgs.length) pmDlgIdx = pmDlgMsgs.length - 1;
-  if (pmDlgIdx < 0 && pmDlgMsgs.length) pmDlgIdx = 0;
-  renderPmDlg();
+  pmDlgKeys = Object.keys(val).sort().filter(k => { const m = val[k]; return m && (!m.t || m.t >= cut); });
+  pmDlgMsgs = pmDlgKeys.map(k => val[k]);
+  if (pmSel >= pmDlgMsgs.length) pmSel = pmDlgMsgs.length - 1;
+  renderPmList(!!first);
+  if (pmViewKey){ const i = pmDlgKeys.indexOf(pmViewKey); if (i >= 0) renderPmView(i); }
 }
-function renderPmDlg(){
-  const b = $("pmvBody"); if (!b) return;
-  if (!pmDlgMsgs.length){ b.innerHTML = "<div class='rs-note'>No messages yet. Tap Reply to write the first one.</div>"; }
-  else {
-    const m = pmDlgMsgs[pmDlgIdx];
-    const time = m.t ? new Date(m.t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+function renderPmList(toBottom){
+  const b = $("pmlBody"); if (!b) return;
+  const prevTop = b.scrollTop, wasBottom = (b.scrollHeight - b.scrollTop - b.clientHeight) < 60;
+  if (!pmDlgMsgs.length){ b.innerHTML = "<div class='rs-note' style='padding:10px 14px'>No messages yet.</div>"; return; }
+  b.innerHTML = "";
+  pmDlgMsgs.forEach((m, i) => {
+    const row = document.createElement("div");
+    row.className = "pml-row" + (i === pmSel ? " sel" : ""); row.dataset.i = i;
     const col = m.color || "#1663c7";
-    const tc = m.tc ? " style=\"color:" + m.tc + "\"" : "";
-    b.innerHTML = "<div style=\"margin-bottom:6px\">" + iconHtml(m) + " <b style=\"color:" + col + "\">" + esc(m.u) + "</b> <span style=\"color:#7a8ea6;font-size:12.5px\">" + time + "</span></div><div" + tc + " style=\"font-size:16px;white-space:pre-wrap;word-break:break-word\">" + esc(m.text) + "</div><div style=\"margin-top:8px;color:#7a8ea6;font-size:12.5px\">" + (pmDlgIdx + 1) + " of " + pmDlgMsgs.length + "</div>";
-  }
-  $("pmvOlder").disabled = pmDlgIdx <= 0;
-  $("pmvNewer").disabled = pmDlgIdx >= pmDlgMsgs.length - 1;
+    const time = m.t ? new Date(m.t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    row.innerHTML = "<div class=\"pml-head\">" + iconHtml(m) + " <b style=\"color:" + col + "\">" + esc(m.u) + "</b><span class=\"pml-time\">" + time + "</span></div><div class=\"pml-prev\">" + esc(m.text || "") + "</div>";
+    row.onclick = () => { if (pmSel === i) openPmView(i); else { pmSel = i; b.querySelectorAll(".pml-row").forEach(r => r.classList.toggle("sel", +r.dataset.i === i)); } };
+    b.appendChild(row);
+  });
+  b.scrollTop = (toBottom || wasBottom) ? b.scrollHeight : prevTop;
 }
-$("pmvClose").onclick = () => { $("pmViewModal").hidden = true; pmDlgUser = null; };
-$("pmvOlder").onclick = () => { if (pmDlgIdx > 0){ pmDlgIdx--; renderPmDlg(); } };
-$("pmvNewer").onclick = () => { if (pmDlgIdx < pmDlgMsgs.length - 1){ pmDlgIdx++; renderPmDlg(); } };
-$("pmvReply").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = true; pmDlgUser = null; if (u) openQuickPm(u); };
+function openPmView(i){
+  if (i < 0 || i >= pmDlgMsgs.length) return;
+  pmViewKey = pmDlgKeys[i];
+  renderPmView(i);
+  $("pmViewModal").hidden = false;
+}
+function renderPmView(i){
+  const m = pmDlgMsgs[i]; if (!m) return;
+  $("pmvTitle").textContent = "✉️ " + pmDlgUser;
+  const time = m.t ? new Date(m.t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const col = m.color || "#1663c7";
+  const tc = m.tc ? " style=\"color:" + m.tc + "\"" : "";
+  $("pmvBody").innerHTML = "<div style=\"margin-bottom:6px\">" + iconHtml(m) + " <b style=\"color:" + col + "\">" + esc(m.u) + "</b> <span style=\"color:#7a8ea6;font-size:12.5px\">" + time + "</span></div><div" + tc + " style=\"font-size:16px;white-space:pre-wrap;word-break:break-word\">" + esc(m.text) + "</div>";
+}
+$("pmlClose").onclick = () => { $("pmListModal").hidden = true; if ($("pmViewModal").hidden) pmDlgUser = null; };
+$("pmlChoose").onclick = () => { if (pmSel >= 0) openPmView(pmSel); else toast("Select a message first"); };
+$("pmvClose").onclick = () => { $("pmViewModal").hidden = true; pmViewKey = null; if ($("pmListModal").hidden) pmDlgUser = null; };
+$("pmvAbout").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = true; $("pmListModal").hidden = true; pmViewKey = null; pmDlgUser = null; if (u) showProfile({ u }); };
+$("pmvReply").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = true; $("pmListModal").hidden = true; pmViewKey = null; pmDlgUser = null; if (u) openQuickPm(u); };
 function leaveChat(){
   clearListeners();
   if (chatMode && chatMode.type === "room" && me) remove(ref(db, "avacsbd/members/" + chatMode.id + "/" + keyOf(me.username)));
@@ -2407,7 +2425,7 @@ let popupFrom = null, popupTimer = null;
 function maybePopup(v){
   if (isIgnored(v.u)) return;
   if (chatMode && chatMode.type === "pm" && chatMode.other === v.u) return;
-  if (pmDlgUser && pmDlgUser === v.u && !$("pmViewModal").hidden){ const wasLatest = pmDlgIdx >= pmDlgMsgs.length - 1; loadPmDlg(wasLatest); return; }
+  if (pmDlgUser && pmDlgUser === v.u && (!$("pmListModal").hidden || !$("pmViewModal").hidden)){ loadPmDlg(false); return; }
   notifyAlert();
   popupFrom = v.u;
   $("pmPopupFrom").innerHTML = `✉️ New message from <span style="color:#1663c7">${esc(v.u)}</span>`;
