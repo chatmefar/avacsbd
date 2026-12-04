@@ -1644,8 +1644,8 @@ function openRoom(room){
   update(ref(db, "avacsbd/profiles/" + myKey), { room: room.name });
   if (prevRoom){
     push(ref(db, "avacsbd/chat/" + prevRoom.id), { u: "System", sys: 1, text: "\uD83D\uDEB6 " + me.username + " went to " + room.name, goRoom: room.id, goName: room.name, goUser: me.username, t: Date.now() }).catch(() => {});
-    push(ref(db, "avacsbd/chat/" + room.id), { u: "System", sys: 1, text: "\uD83D\uDEB6 " + me.username + " came from " + prevRoom.name, goRoom: prevRoom.id, goName: prevRoom.name, goUser: me.username, t: Date.now() }).catch(() => {});
   }
+  push(ref(db, "avacsbd/chat/" + room.id), { u: "System", sys: 1, text: "\uD83D\uDEAA " + me.username + " joined this room", goUser: me.username, t: Date.now() }).catch(() => {});
   const seat = ref(db, "avacsbd/members/" + room.id + "/" + myKey);
   set(seat, { u: me.username, color: me.color, icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", inv: !!me.inv, t: Date.now() });
   onDisconnect(seat).remove();
@@ -1677,7 +1677,6 @@ function openRoom(room){
   get(query(ref(db, "avacsbd/chat/" + room.id), limitToLast(PAGE))).then(() => finishInitialLoad()).catch(() => finishInitialLoad());
   trimRoomMsgs(room.id);
   pushChatState();
-  sysMsg("You joined " + room.name + " 👋");
 }
 function renderUsers(members){
   const p = $("usersPanel"); p.innerHTML = "";
