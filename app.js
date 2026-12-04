@@ -1081,7 +1081,7 @@ function openRoom(room){
     prevMembers = nowNames;
   }));
   roomSettings = {};
-  lastRoomMsgText = "";
+  lastRoomMsgText = ""; floodTimes = []; floodBlockUntil = 0;
   listen(onValue(ref(db, "avacsbd/roomsettings/" + room.id), (s) => {
     roomSettings = s.exists() ? s.val() : {};
     applyRoomBg();
@@ -1648,6 +1648,7 @@ $("btnSend").onclick = send;
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
 let lastRoomSendAt = 0, lastRoomMsgText = "";
+let floodTimes = [], floodBlockUntil = 0;
 async function send(){
   const text = $("msgInput").value.trim();
   if (!text || !chatMode) return;
@@ -1659,6 +1660,13 @@ async function send(){
   }
   if (chatMode.type === "room"){
     if (roomSettings.readonly && roomSettings.readonly[keyOf(me.username)]){ $("msgInput").value = text; toast("\uD83D\uDD07 You are read-only in this room"); return; }
+    if (roomSettings.antiflood){
+      const fn = Date.now();
+      if (fn < floodBlockUntil){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood \u2014 you are sending messages too fast. Please wait " + Math.ceil((floodBlockUntil - fn) / 1000) + " seconds"); return; }
+      floodTimes = floodTimes.filter(t => fn - t < 8000);
+      if (floodTimes.length >= 5){ floodBlockUntil = fn + 20000; floodTimes = []; $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood \u2014 too many messages too fast! You are paused for 20 seconds"); return; }
+      floodTimes.push(fn);
+    }
     if (roomSettings.antiflood && lastRoomMsgText && text.toLowerCase() === lastRoomMsgText){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood is ON \u2014 you cannot send the same message again and again"); return; }
   }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
@@ -1709,7 +1717,7 @@ function maybePopup(v){
   popupTimer = setTimeout(() => { $("pmPopup").hidden = true; }, 9000);
 }
 $("pmPopupClose").onclick = () => { $("pmPopup").hidden = true; };
-$("pmPopupReply").onclick = () => { $("pmPopup").hidden = true; if (popupFrom) openPM(popupFrom); };
+$("pmPopupReply").onclick = () => { $("pmPopup").hidden = true; if (popupFrom){ menuUser = popupFrom; $("qpTo").textContent = popupFrom; $("qpText").value = ""; $("quickPmModal").hidden = false; setTimeout(() => $("qpText").focus(), 60); } };
 $("pmPopupProfile").onclick = () => { $("pmPopup").hidden = true; if (popupFrom) showProfile({ u: popupFrom }); };
 
 function loadInbox(){

@@ -68,7 +68,7 @@ input:focus { border-color: #2f7fe0; }
 .modal-card { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; }
 .modal-card h3 { color: #1663c7; margin-bottom: 6px; }
 .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.pm-popup { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); background: #fff; border: 1px solid #d7e6f8; border-left: 6px solid #2f7fe0; border-radius: 8px; box-shadow: 0 12px 28px rgba(0,60,140,.35); z-index: 95; padding: 10px 12px; }
+.pm-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); background: #fff; border: 1px solid #d7e6f8; border-left: 6px solid #2f7fe0; border-radius: 8px; box-shadow: 0 12px 28px rgba(0,60,140,.35); z-index: 95; padding: 10px 12px; }
 .pm-popup-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; margin-bottom: 4px; }
 .pm-popup-text { font-size: 14.5px; color: #17324f; margin-bottom: 10px; word-wrap: break-word; }
 .pm-popup-btns { display: flex; justify-content: space-between; gap: 8px; }
