@@ -871,7 +871,7 @@ onValue(ref(db, "avacsbd/presence"), (s) => { presenceSet = new Set(s.exists() ?
 
 function publishProfile(){
   if (!me) return;
-  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, email: me.email || "", city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, created: me.created || "", seen: Date.now(), albums: Object.values(myAlbums || {}).filter(al => al && al.type !== "Private").length });
+  update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { u: me.username, color: me.color || "", icon: me.icon || "", gender: me.gender || "", country: me.country || "", about: me.about || "", id: me.id || 0, hasEmail: !!me.email, email: null, city: me.city || "", fam: me.fam || "", sib: (me.sib === undefined || me.sib === null) ? "" : me.sib, created: me.created || "", seen: Date.now(), albums: Object.values(myAlbums || {}).filter(al => al && al.type !== "Private").length });
 }
 
 // ---------- Profile ----------
@@ -900,7 +900,7 @@ function profCardHTML(info, own){
   h += row("Friends count", String(info.friends != null ? info.friends : 0));
   h += row("Family status", txt(info.fam));
   h += row("Brothers/Sisters", (info.sib === "" || info.sib == null) ? "—" : String(info.sib));
-  h += row("E-mail", txt(info.email));
+  if (isOwn) h += row("E-mail", txt(info.email));
   h += row("User ID", info.id ? String(info.id) : "—");
   h += `</tbody></table>`;
   return h;
