@@ -348,3 +348,6 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 /* Info dialogs always stack above menus */
 #listModal, #shopModal, #roomInfoModal { z-index: 75; }
 #roomSettingsModal { z-index: 74; }
+
+/* Success popup always on top */
+#sentModal { z-index: 80; }
