@@ -29,7 +29,7 @@ let listeners = [];
 let customRooms = [];
 
 const keyOf = (name) => name.toLowerCase().replace(/[.#$\[\]\/]/g, "_");
-function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; setTimeout(() => t.hidden = true, 2600); }
+function toast(msg){ infoPopup("ℹ️ Notice", esc(msg)); }
 function show(view){ ["menu","login","rooms","chat"].forEach(v => $("view-" + v).hidden = v !== view); document.body.classList.toggle("in-chat", view === "chat"); document.body.classList.toggle("at-menu", view === "menu"); }
 function listen(u){ listeners.push(u); return u; }
 function clearListeners(){ listeners.forEach(u => { try{ u(); }catch(e){} }); listeners = []; }
@@ -1635,7 +1635,7 @@ $("trSend").onclick = async () => {
   if (!target) return toast("User not found");
   if (target.key === keyOf(me.username)) return toast("You cannot transfer to yourself");
   await loadBonus();
-  if (!isSuper() && (bonusCache.points || 0) < amt) return toast("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
+  if (!isSuper() && (bonusCache.points || 0) < amt) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
   if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
   await update(ref(db, "avacsbd/bonus/" + target.key), { points: increment(amt) });
   purseLog("💸 Sent 🪙 $" + amt + " to " + target.name);
@@ -1748,7 +1748,7 @@ async function openLottery(){
   openList("🎟️ Lottery", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">Ticket price: <b>🪙 $5</b><br>Tickets sold: <b>${tickets.length} / 10</b><br>Prize pool: <b>🪙 $${tickets.length * 5}</b> — the winner gets 🪙 $45 when the 10th ticket is sold<br>Your tickets: <b>${mine}</b><br>Your balance: <b>${isSuper() ? "∞ Unlimited" : "🪙 $" + (bonusCache.points || 0)}</b><br><br><button id="btnTicket" class="set-btn">🎟️ Buy a ticket (🪙 $5)</button></div>`);
   $("btnTicket").onclick = async () => {
     await loadBonus();
-    if (!isSuper() && (bonusCache.points || 0) < 5) return toast("Not enough points");
+    if (!isSuper() && (bonusCache.points || 0) < 5) return errorDialog("Not enough points");
     if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-5) });
     await push(ref(db, "avacsbd/lottery/tickets"), { u: me.username, t: Date.now() });
     purseLog("🎟️ Bought a lottery ticket (🪙 $5)");
@@ -1784,7 +1784,7 @@ $("annPost").onclick = async () => {
   const text = $("annText").value.trim();
   if (!text) return toast("Write the announcement first");
   await loadBonus();
-  if (!isSuper() && (bonusCache.points || 0) < 30) return toast("Not enough points — an announcement costs 🪙 $30");
+  if (!isSuper() && (bonusCache.points || 0) < 30) return errorDialog("Not enough points — an announcement costs 🪙 $30");
   if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-30) });
   await set(ref(db, "avacsbd/announce"), { from: me.username, text: text.slice(0, 200), t: Date.now() });
   purseLog("📣 Posted an announcement (🪙 $30)");
@@ -1898,13 +1898,13 @@ async function renderShop(){
   $("shopBody").querySelectorAll("[data-icon]").forEach(b => b.onclick = async () => {
     const e = b.dataset.icon, p = +b.dataset.price;
     await loadBonus();
-    if (!(bonusCache.owned || {})[e]){ if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["owned/" + e]: true } : { points: increment(-p), ["owned/" + e]: true }); }
+    if (!(bonusCache.owned || {})[e]){ if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["owned/" + e]: true } : { points: increment(-p), ["owned/" + e]: true }); }
     purseLog("🛒 Bought the " + e + " name icon (🪙 $" + p + ")"); me.icon = e; await api({ action: "updateprofile", user: me.username, token, icon: e }).catch(() => null); publishProfile(); toast(e + " is now your name icon"); renderShop();
   });
   $("shopBody").querySelectorAll("[data-color]").forEach(b => b.onclick = async () => {
     const c = b.dataset.color, p = +b.dataset.price;
     await loadBonus();
-    if (!(bonusCache.ownedColors || {})[c]){ if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + c]: true } : { points: increment(-p), ["ownedColors/" + c]: true }); }
+    if (!(bonusCache.ownedColors || {})[c]){ if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + c]: true } : { points: increment(-p), ["ownedColors/" + c]: true }); }
     purseLog("🛒 Bought a premium nick colour (🪙 $" + p + ")"); me.color = c; await api({ action: "updateprofile", user: me.username, token, color: c }).catch(() => null); publishProfile(); renderProfile(); toast("Nick colour changed"); renderShop();
   });
   $("shopBody").querySelectorAll("[data-gift]").forEach(b => b.onclick = async () => {
@@ -1916,7 +1916,7 @@ async function renderShop(){
     if (target.key === keyOf(me.username)) return toast("You cannot gift yourself");
     const p = +b.dataset.price;
     await loadBonus();
-    if (!isSuper() && (bonusCache.points || 0) < p) return toast("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
+    if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
     if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-p) });
     push(ref(db, "avacsbd/gifts/" + target.key), { from: me.username, gift: b.dataset.gift, name: b.dataset.gname, t: Date.now() });
     purseLog("🎁 Sent a " + b.dataset.gname + " to " + target.name + " (🪙 $" + p + ")");
