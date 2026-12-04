@@ -753,7 +753,7 @@ function commGo(){ const act = COMM[commSel].act; commAction(act); }
 $("commChoose").onclick = commGo;
 $("commClose").onclick = () => { $("communityModal").hidden = true; };
 function goHomeTo(fn){ setTimeout(fn, 60); }
-function openProfileDlg(){ profileEditing = false; renderProfile(); const b = $("profileBox"); if (b) b.hidden = false; $("profileDlg").hidden = false; }
+function openProfileDlg(){ profileEditing = false; const esx = $("editSection"); if (esx) esx.hidden = true; renderProfile(); const b = $("profileBox"); if (b) b.hidden = false; $("profileDlg").hidden = false; }
 $("profileDlgClose").onclick = () => { $("profileDlg").hidden = true; };
 $("btnLogout2").onclick = () => { localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); location.reload(); };
 function openList(title, html){ $("listTitle").textContent = title; $("listBody").innerHTML = html; $("listModal").hidden = false; }
@@ -807,7 +807,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "editProfileModal", "giftModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "newUserModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "bonusModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -1091,19 +1091,20 @@ function openEditProfile(){
     `<div class="pin-row"><input id="myPin" inputmode="numeric" maxlength="6" placeholder="Recovery PIN (4-6 digits)"><button id="btnSetPin" class="mini-btn blue">Save PIN</button></div>` +
     `<div class="pin-row"><input id="myNewPass" type="password" maxlength="40" placeholder="New password (min 6 characters)"><button id="btnSetPass" class="mini-btn blue">Change password</button></div>` +
     `<p style="margin:8px 0 4px;font-size:12.5px;color:#7a8ea6">Set a recovery PIN so you can reset your password from the login page if you forget it. Your info is saved in your BD Live Chat account.</p>`;
-  $("editProfileModal").hidden = false;
+  $("editSection").hidden = false;
+  setTimeout(() => { const es = $("editSection"); if (es) es.scrollIntoView({ block: "start" }); }, 60);
   const bpm = $("btnPhotoMenu"); if (bpm) bpm.onclick = () => openPhotoMenu();
   box.querySelectorAll(".cdot").forEach(d => d.onclick = () => { editColor = d.dataset.c; box.querySelectorAll(".cdot").forEach(x => x.classList.toggle("sel", x === d)); });
   const handlePhotoInput = (inp) => { if (!inp) return; inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 4 * 1024 * 1024){ inp.value = ""; return toast("Photo is bigger than 4 MB \u2014 choose a smaller one"); } const img = new Image(); img.onload = () => { const data = shrinkPhoto(img); URL.revokeObjectURL(img.src); savePhotoData(data); }; img.onerror = () => toast("Could not read that photo"); img.src = URL.createObjectURL(f); inp.value = ""; }; };
   handlePhotoInput($("edPhotoFile")); handlePhotoInput($("edPhotoCam"));
   const dp = $("btnDelPhoto");
-  if (dp) dp.onclick = () => { update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: null }).then(() => { me.photo = ""; renderProfile(); if (!$("editProfileModal").hidden) openEditProfile(); toast("Photo removed"); }).catch(() => toast("Failed")); };
+  if (dp) dp.onclick = () => { update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { photo: null }).then(() => { me.photo = ""; renderProfile(); if (!$("editSection").hidden) openEditProfile(); toast("Photo removed"); }).catch(() => toast("Failed")); };
   $("btnSaveProfile").onclick = async () => {
     const btn = $("btnSaveProfile"); btn.disabled = true; btn.textContent = "⏳ Saving…";
     const data = { action: "updateprofile", user: me.username, token, color: editColor, gender: $("edGender").value, country: $("edCountry").value.trim(), city: $("edCity").value.trim(), about: $("edAbout").value.trim(), icon: $("edIcon").value.trim(), fam: $("edFam").value, sib: $("edSib").value };
     const r = await api(data).catch(() => null);
     btn.disabled = false; btn.textContent = "💾 Save profile";
-    if (r && r.ok){ const photo = me.photo; const byEl = $("edByear"); const by = byEl && byEl.value ? +byEl.value : null; me = { ...me, ...r.profile }; me.photo = photo; me.byear = by; update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { byear: by }); publishProfile(); $("editProfileModal").hidden = true; renderProfile(); toast("Profile saved ✅"); }
+    if (r && r.ok){ const photo = me.photo; const byEl = $("edByear"); const by = byEl && byEl.value ? +byEl.value : null; me = { ...me, ...r.profile }; me.photo = photo; me.byear = by; update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { byear: by }); publishProfile(); $("editSection").hidden = true; renderProfile(); toast("Profile saved ✅"); }
     else errorDialog(r ? r.error : "Server problem — try again");
   };
   $("btnSetEmail").onclick = async () => {
@@ -1125,7 +1126,6 @@ function openEditProfile(){
     if (r && r.ok){ $("myNewPass").value = ""; toast("Password changed ✅"); } else errorDialog(r ? r.error : "Server problem — try again");
   };
 }
-$("epClose").onclick = () => { $("editProfileModal").hidden = true; };
 $("btnProfile").onclick = () => openProfileDlg();
 
 // ---------- Rooms ----------
@@ -1193,7 +1193,7 @@ function esc(t){ const d = document.createElement("div"); d.textContent = t ?? "
 function todayStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
 const PM_KEEP_MS = 7 * 24 * 3600 * 1000; // private messages live 7 days, then auto-remove
 function freshMsg(s, since){ const m = s.val(); if (!m) return null; const cut = since != null ? since : todayStart(); if (m.t && m.t < cut){ remove(s.ref); return null; } return m; }
-function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; $("messages").appendChild(d); $("messages").scrollTop = $("messages").scrollHeight; }
+function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; (typeof msgBatch !== "undefined" && msgBatch ? msgBatch : $("messages")).appendChild(d); if (!(typeof msgBatch !== "undefined" && msgBatch)) $("messages").scrollTop = $("messages").scrollHeight; }
 const NICK_ICONS = ["⭐", "😊", "🌹", "💎", "🔥", "🎵", "⚡", "🦋", "🍀", "😎"];
 function nickIcon(name){ let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return NICK_ICONS[h % NICK_ICONS.length]; }
 const RANKS = [
@@ -1213,12 +1213,14 @@ function iconHtml(m){
   if (ic === "👑") ic = "⭐";
   return esc(ic);
 }
+let msgBatch = null;
+function flushMsgBatch(){ if (!msgBatch) return; const b = $("messages"); b.appendChild(msgBatch); msgBatch = null; while (b.children.length > 300) b.removeChild(b.firstElementChild); }
 function addMsg(m){
   const box = $("messages");
   const nearBottom = chatLive && (box.scrollHeight - box.scrollTop - box.clientHeight < 180);
   const own = me && m.u === me.username;
   if (!own && isIgnored(m.u)) return;
-  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); box.appendChild(sd); while (box.children.length > 300) box.removeChild(box.firstElementChild); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
+  if (m.sys){ const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); (msgBatch || box).appendChild(sd); if (!msgBatch) while (box.children.length > 300) box.removeChild(box.firstElementChild); if (nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
   const d = document.createElement("div"); d.className = "msg";
   const col = m.color || "#1663c7";
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1228,8 +1230,8 @@ function addMsg(m){
   const nickEl = d.querySelector(".nick");
   if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (m.u !== me.username) openChatMenu(m.u); };
   else nickEl.style.cursor = "default";
-  box.appendChild(d);
-  while (box.children.length > 300) box.removeChild(box.firstElementChild);
+  (msgBatch || box).appendChild(d);
+  if (!msgBatch) while (box.children.length > 300) box.removeChild(box.firstElementChild);
   if (chatMode && chatMode.type === "room" && !own && chatLive && m.t && Date.now() - m.t < 60000) playRoomSound();
   if (chatLive && (own || nearBottom)){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
 }
@@ -1319,8 +1321,9 @@ function openRoom(room){
     if (!$("roomSettingsModal").hidden) renderRoomSettings();
   }));
   chatLive = false;
+  msgBatch = document.createDocumentFragment();
   listen(onChildAdded(ref(db, "avacsbd/chat/" + room.id), (s) => { const m = freshMsg(s); if (m) addMsg(m); }));
-  get(ref(db, "avacsbd/chat/" + room.id)).then(() => { chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { chatLive = true; });
+  get(ref(db, "avacsbd/chat/" + room.id)).then(() => { flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { flushMsgBatch(); chatLive = true; });
   pushChatState();
   sysMsg("You joined " + room.name + " 👋");
 }
@@ -1401,8 +1404,9 @@ function openPM(otherName){
   $("messages").innerHTML = "";
   show("chat");
   chatLive = false;
+  msgBatch = document.createDocumentFragment();
   listen(onChildAdded(ref(db, "avacsbd/pm/" + pk), (s) => { const m = freshMsg(s, Date.now() - PM_KEEP_MS); if (m) addMsg(m); }));
-  get(ref(db, "avacsbd/pm/" + pk)).then(() => { chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { chatLive = true; });
+  get(ref(db, "avacsbd/pm/" + pk)).then(() => { flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { flushMsgBatch(); chatLive = true; });
   pushChatState();
   set(ref(db, "avacsbd/inbox/" + keyOf(me.username) + "/" + keyOf(otherName) + "/unread"), 0);
   sysMsg("Private chat with " + otherName + " 🔒");

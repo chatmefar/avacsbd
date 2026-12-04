@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style.css?v=75">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -180,14 +180,12 @@
   <div class="modal-card cp-card">
     <div class="cp-title"><span>📝 Profile</span><button id="profileDlgClose" class="users-close">✕</button></div>
     <div id="profileBox" class="profile-box"></div>
+    <div id="editSection" hidden>
+      <div class="cp-title" style="margin-top:10px"><span>✏️ Edit profile</span></div>
+      <div id="editBox" style="padding:4px 14px 10px"></div>
+      <div class="set-btns"><button id="btnSaveProfile" class="set-btn" style="width:100%">💾 Save profile</button></div>
+    </div>
     <button id="btnLogout2" class="mini-btn" style="width:100%;margin-top:10px">Logout</button>
-  </div>
-</div>
-<div id="editProfileModal" class="modal" hidden>
-  <div class="modal-card cp-card">
-    <div class="cp-title"><span>✏️ Edit profile</span><button id="epClose" class="users-close">✕</button></div>
-    <div id="editBox" style="padding:4px 14px 10px"></div>
-    <div class="set-btns"><button id="btnSaveProfile" class="set-btn" style="width:100%">💾 Save profile</button></div>
   </div>
 </div>
 <div id="profileModal" class="modal" hidden>
@@ -295,7 +293,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=122"></script>
+<script type="module" src="app.js?v=123"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
