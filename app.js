@@ -1621,7 +1621,11 @@ async function spinRoulette(bet){
   await loadBonus();
   if (!isSuper() && (bonusCache.points || 0) < amt){ renderRoulette("Not enough points — you have 🪙 " + (bonusCache.points || 0)); return; }
   roulBusy = true;
-  if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
+  if (!isSuper()){
+    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-amt) });
+    await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(amt) });
+    push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette bet from " + me.username + " — 🪙 " + amt, t: Date.now() });
+  }
   const n = Math.floor(Math.random() * 15);
   const col = n === 0 ? "green" : (n % 2 === 0 ? "red" : "black");
   let i = 0;
