@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -201,7 +201,7 @@
 
 <!-- ===== New private message popup ===== -->
 <div id="pursePopup" class="pm-popup" hidden>
-  <div class="pm-popup-head"><span>💸 Purse received</span><button id="ppClose" class="users-close">✕</button></div>
+  <div class="pm-popup-head"><span id="ppTitle">💸 Purse received</span><button id="ppClose" class="users-close">✕</button></div>
   <div id="ppText" class="pm-popup-text"></div>
   <div class="pm-popup-btns">
     <button id="ppOk" class="mini-btn blue" style="flex:1">OK</button>
@@ -283,7 +283,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=78"></script>
+<script type="module" src="app.js?v=79"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

@@ -658,7 +658,7 @@ function watchInvites(){
   const myK = keyOf(me.username);
   let ready = false; const seen = new Set();
   get(ref(db, "avacsbd/invites/" + myK)).then(s => { if (s && s.val()) Object.keys(s.val()).forEach(k => seen.add(k)); ready = true; }).catch(() => { ready = true; });
-  listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; toast("✉️ " + (v.from || "Someone") + " invited you to '" + (v.roomName || "a room") + "' — Community → Invitations to rooms"); }));
+  listenGlobal(onChildAdded(ref(db, "avacsbd/invites/" + myK), (s) => { if (!ready || seen.has(s.key)) return; seen.add(s.key); const v = s.val() || {}; notifyPopup("✉️ Room invitation", "<b>" + esc(v.from || "Someone") + "</b> invited you to '<b>" + esc(v.roomName || "a room") + "</b>' — Community \u2192 Invitations to rooms"); }));
 }
 async function openInvites(){
   const s = await get(ref(db, "avacsbd/invites/" + keyOf(me.username))).catch(() => null);
@@ -1466,7 +1466,7 @@ $("annPost").onclick = async () => {
 function watchAnnounce(){
   let lastT = 0;
   get(ref(db, "avacsbd/announce")).then(s => { if (s && s.exists()) lastT = s.val().t || 0; }).catch(() => {});
-  listenGlobal(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; toast("📣 " + an.from + ": " + an.text); } }));
+  listenGlobal(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (an.t && an.t > lastT && an.from !== me.username){ lastT = an.t; notifyPopup("📣 Announcement", "<b>" + esc(an.from) + "</b>: " + esc(an.text)); } }));
 }
 async function openAddNews(){
   if (!isSuper()) return toast("Only the admin (Faruk8) can add news");
@@ -1564,17 +1564,30 @@ async function renderShop(){
     renderShop();
   });
 }
-let ppTimer = null;
-function showPursePopup(from, amt, text){
-  if (!$("pursePopup")){ toast("💸 " + (text || "Purse received")); return; }
-  if (!$("pmPopup").hidden){ setTimeout(() => showPursePopup(from, amt, text), 3500); return; }
-  $("ppText").innerHTML = (from && amt) ? ("<b>" + esc(from) + "</b> sent you <b>🪙 " + amt + "</b> points") : esc(text || "");
+let ppTimer = null, notifQ = [], notifBusy = false;
+function notifyPopup(title, html){
+  notifQ.push({ title, html });
+  if (!notifBusy) nextNotif();
+}
+function nextNotif(){
+  const n = notifQ[0];
+  if (!n){ notifBusy = false; return; }
+  notifBusy = true;
+  if (!$("pursePopup")){ notifQ.shift(); toast(n.title + " — " + String(n.html).replace(/<[^>]+>/g, "")); notifBusy = false; nextNotif(); return; }
+  if (!$("pmPopup").hidden){ setTimeout(nextNotif, 1500); return; }
+  notifQ.shift();
+  $("ppTitle").textContent = n.title;
+  $("ppText").innerHTML = n.html;
   $("pursePopup").hidden = false;
   notifyAlert();
-  clearTimeout(ppTimer); ppTimer = setTimeout(() => { $("pursePopup").hidden = true; }, 10000);
+  clearTimeout(ppTimer); ppTimer = setTimeout(closeNotif, 10000);
 }
-if ($("ppClose")) $("ppClose").onclick = () => { $("pursePopup").hidden = true; };
-if ($("ppOk")) $("ppOk").onclick = () => { $("pursePopup").hidden = true; };
+function closeNotif(){ clearTimeout(ppTimer); if ($("pursePopup")) $("pursePopup").hidden = true; notifBusy = false; nextNotif(); }
+if ($("ppClose")) $("ppClose").onclick = closeNotif;
+if ($("ppOk")) $("ppOk").onclick = closeNotif;
+function showPursePopup(from, amt, text){
+  notifyPopup("💸 Purse received", (from && amt) ? ("<b>" + esc(from) + "</b> sent you <b>🪙 " + amt + "</b> points") : esc(text || ""));
+}
 function watchPurse(){
   const myKey = keyOf(me.username);
   let ready = false;
@@ -1591,7 +1604,7 @@ function watchGifts(){
   const myKey = keyOf(me.username);
   let ready = false;
   get(ref(db, "avacsbd/gifts/" + myKey)).then(() => { ready = true; }).catch(() => { ready = true; });
-  listenGlobal(onChildAdded(ref(db, "avacsbd/gifts/" + myKey), (s) => { if (!ready) return; const g = s.val(); if (g && Date.now() - g.t < 60000) toast("🎁 " + g.from + " sent you a " + g.gift + " " + (g.name || "")); }));
+  listenGlobal(onChildAdded(ref(db, "avacsbd/gifts/" + myKey), (s) => { if (!ready) return; const g = s.val(); if (g && Date.now() - g.t < 60000) notifyPopup("🎁 Gift received", "<b>" + esc(g.from) + "</b> sent you a " + g.gift + " " + esc(g.name || "")); }));
 }
 let tipTimer = null;
 document.querySelectorAll(".cicon").forEach(b => b.addEventListener("click", () => {
