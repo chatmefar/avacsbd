@@ -306,8 +306,8 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 
 /* Opening splash (original AVACS first screen) */
 #splash { position: fixed; inset: 0; background: linear-gradient(180deg, #013cbc, #060d41); z-index: 200; display: flex; align-items: center; justify-content: center; }
-#splash img { width: 100%; height: 100%; object-fit: cover; animation: splashGrow .9s ease-out both; }
-@keyframes splashGrow { from { clip-path: inset(34% 34%); } to { clip-path: inset(0 0); } }
+#splash img { width: 100%; height: 100%; object-fit: cover; animation: splashGrow 1.4s ease-out both; }
+@keyframes splashGrow { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
 #splash.hide { opacity: 0; transition: opacity .4s; pointer-events: none; }
 
 /* Shop */
