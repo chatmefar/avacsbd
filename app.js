@@ -2414,7 +2414,9 @@ function renderMarket(){
   if (mkPage > pages) mkPage = pages;
   const rows = mkAds.slice((mkPage - 1) * MK_PAGE, mkPage * MK_PAGE);
   if (!rows.length){ box.innerHTML = `<div class="list-empty">No ads yet — add yours!</div>`; return; }
-  box.innerHTML = `<table class="mk-table"><tbody>${rows.map(a => `<tr class="mk-row${mkSel === a.id ? " sel" : ""}" data-id="${a.id}"><td>${esc(a.text)}<br><small>by <b>${esc(a.u || "")}</b></small></td><td class="mk-price">🪙 $${a.price}</td><td class="mk-date">${mkDate(a.t)}</td></tr>`).join("")}</tbody></table>`;
+  box.innerHTML = `<table class="mk-table"><tbody>${rows.map(a => `<tr class="mk-row${mkSel === a.id ? " sel" : ""}" data-id="${a.id}"><td><div class="mk-adtext"><span>${esc(a.text)}</span></div><small>by <b>${esc(a.u || "")}</b></small></td><td class="mk-price">🪙 $${a.price}</td><td class="mk-date">${mkDate(a.t)}</td></tr>`).join("")}</tbody></table>`;
+  // Long ads slide side to side like the news banner; short ones stay still.
+  box.querySelectorAll(".mk-adtext").forEach(w => { const sp = w.querySelector("span"); const over = sp.scrollWidth - w.clientWidth; if (over > 4){ w.classList.add("scroll"); sp.style.setProperty("--mkshift", -over + "px"); sp.style.setProperty("--mkdur", Math.max(3, over / 40) + "s"); } });
   box.querySelectorAll(".mk-row").forEach(r => r.onclick = () => { if (mkSel === r.dataset.id) chooseAd(); else { mkSel = r.dataset.id; renderMarket(); } });
 }
 function chooseAd(){

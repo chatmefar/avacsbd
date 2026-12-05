@@ -110,6 +110,10 @@ body.in-chat:not(.compose-open) .input-bar { display: none; }
 .mk-price { text-align: right; white-space: nowrap; font-weight: 700; }
 .mk-date { text-align: right; white-space: nowrap; color: #666; font-size: 12.5px; }
 .mk-row.sel .mk-date { color: #dceaff; }
+.mk-adtext { overflow: hidden; white-space: nowrap; max-width: 44vw; }
+.mk-adtext span { display: inline-block; white-space: nowrap; }
+.mk-adtext.scroll span { animation: mkShift var(--mkdur, 6s) ease-in-out infinite alternate; }
+@keyframes mkShift { from { transform: translateX(0); } to { transform: translateX(var(--mkshift, 0)); } }
 .mk-input { width: 100%; font-size: 15px; padding: 8px; border: 1.5px solid #aeb9c4; border-radius: 6px; box-sizing: border-box; }
 .top3-head { padding: 9px 12px 3px; font-size: 13px; font-weight: 700; color: #8a6d00; letter-spacing: .3px; }
 .smiley-btn { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #d7e6f8; background: #f2f8ff; font-size: 22px; line-height: 1; cursor: pointer; padding: 0; }
