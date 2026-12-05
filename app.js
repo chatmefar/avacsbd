@@ -583,7 +583,7 @@ async function cmActivate(){
   else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openGiftDialog(u); }; }
   else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
   else if (act === "gift") openGiftDialog(u);
-  else if (act === "readonly"){ const k = keyOf(u); if (k === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be set read-only"); return; } const on = roomSettings.readonly && roomSettings.readonly[k];
+  else if (act === "readonly"){ const k = keyOf(u); if (k === "administrator"){ toast("\uD83D\uDC51 Administrator is the main admin \u2014 he cannot be set read-only"); return; } const on = roomSettings.readonly && roomSettings.readonly[k];
     if (on){ await remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k)); toast("\uD83D\uDD0A " + u + " can write in this room again"); }
     else { await set(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/readonly/" + k), { u, t: Date.now() }); toast("\uD83D\uDD07 " + u + " is now read-only in this room"); }
     await push(ref(db, "avacsbd/notify/" + k), { kind: on ? "readwrite" : "readonly", room: chatMode.name, from: me.username, t: Date.now() }).catch(() => {});
@@ -752,7 +752,7 @@ $("sentClose").onclick = () => { $("sentModal").hidden = true; };
 $("qpSend").onclick = async () => {
   const text = $("qpText").value.trim(); if (!text || !menuUser) return;
   const other = menuUser;
-  const blocked = keyOf(me.username) === "faruk8" ? null : await get(ref(db, "avacsbd/ignores/" + keyOf(other) + "/" + keyOf(me.username))).catch(() => null);
+  const blocked = keyOf(me.username) === "administrator" ? null : await get(ref(db, "avacsbd/ignores/" + keyOf(other) + "/" + keyOf(me.username))).catch(() => null);
   if (blocked && blocked.exists()){ toast("🚫 You cannot send private messages to " + other); return; }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
   if (me.pmcolor) m.tc = me.pmcolor;
@@ -811,7 +811,7 @@ async function openCbMenu(u){
     ["status", "Status - " + (presenceSet.has(keyOf(u)) ? "online" : "offline")],
     ["delcontact", "Delete from Contacts book"]
   ];
-  if (String(u).toLowerCase() === "faruk8") cbmItems.push(["supermod", u + " - SuperModerator!"]);
+  if (String(u).toLowerCase() === "administrator") cbmItems.push(["supermod", u + " - SuperModerator!"]);
   cbmItems.push(["send", "Send ..."]);
   cbmItems.push(["transfer", "Transfer from purse"]);
   cbmItems.push(["gift", "Make gift"]);
@@ -830,7 +830,7 @@ async function openCbMenu(u){
 $("cbmClose").onclick = () => { $("cbMenuModal").hidden = true; };
 $("cbmChoose").onclick = () => cbmActivate();
 $("cbmInfo").onclick = () => { if (!cbmUser) return; showProfile({ u: cbmUser }, true); };
-$("cbmIgnore").onclick = () => { if (!cbmUser) return; if (cbmUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(cbmUser); setIgnore(cbmUser, on); toast(on ? ("🚫 " + cbmUser + " is now ignored") : ("✅ " + cbmUser + " is no longer ignored")); };
+$("cbmIgnore").onclick = () => { if (!cbmUser) return; if (cbmUser.toLowerCase() === "administrator"){ toast("\uD83D\uDC51 Administrator is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(cbmUser); setIgnore(cbmUser, on); toast(on ? ("🚫 " + cbmUser + " is now ignored") : ("✅ " + cbmUser + " is no longer ignored")); };
 async function cbmActivate(){
   if (!cbmUser) return;
   const act = cbmItems[cbmSel][0]; const u = cbmUser;
@@ -1595,7 +1595,7 @@ function rankOf(total){ for (const r of RANKS) if (total >= r.min) return r; ret
 function statsOf(name){ const s = statsCache[keyOf(name)] || {}; const room = Number(s.room) || 0, pm = Number(s.pm) || 0; return { room, pm, total: room + pm }; }
 async function primeStats(u){ const k = keyOf(u); if (statsCache[k]) return statsOf(u); const s = await get(ref(db, "avacsbd/stats/" + k)).catch(() => null); statsCache[k] = (s && s.val()) || {}; return statsOf(u); }
 function iconHtml(m, roomCtx){
-  if (m.u && m.u.toLowerCase() === "faruk8") return '<span class="admin-crown">👑</span>';
+  if (m.u && m.u.toLowerCase() === "administrator") return '<span class="admin-crown">👑</span>';
   if (roomCtx && m.u && roomAdminName() === m.u) return '<span class="room-crown">👑</span>';
   let ic = m.icon || nickIcon(m.u);
   if (ic === "👑") ic = "⭐";
@@ -1794,7 +1794,7 @@ async function showProfile(mb, fromContacts){
 $("profClose").onclick = () => { $("profileModal").hidden = true; };
 $("profMsg").onclick = () => { if (!profUser) return; $("profileModal").hidden = true; if (profFromContacts){ $("usersPanel").hidden = true; openPmDialog(profUser); } else openQuickPm(profUser); };
 $("profAdd").onclick = async () => { if (!profUser) return; if ($("profAdd").dataset.contact){ await removeContact(profUser); $("profAdd").textContent = "➕ Contact"; $("profAdd").dataset.contact = ""; } else { addContact(profUser); $("profAdd").textContent = "\uD83D\uDDD1\uFE0F Remove"; $("profAdd").dataset.contact = "1"; } };
-$("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
+$("profIgnore").onclick = () => { if (!profUser) return; if (profUser.toLowerCase() === "administrator"){ toast("\uD83D\uDC51 Administrator is the main admin \u2014 he cannot be blocked"); return; } const on = !isIgnored(profUser); setIgnore(profUser, on); $("profIgnore").textContent = on ? "✅ Unignore" : "🚫 Ignore"; toast(on ? ("🚫 " + profUser + " is now ignored") : ("✅ " + profUser + " is no longer ignored")); };
 
 $("btnUsers").onclick = () => { if (chatMode && chatMode.type === "room"){ if ($("usersPanel").hidden) renderUsers(lastMembers || []); $("usersPanel").hidden = !$("usersPanel").hidden; } };
 
@@ -2069,14 +2069,14 @@ async function purseActivate(){
   else if (act === "roulette") openRoulette();
   else if (act === "lottery") openLottery();
   else if (act === "bonusolizator") openBonusolizator();
-  else if (act === "announce"){ if (!isSuper()) return errorDialog("Only Faruk8 can post announcements"); $("annText").value = ""; $("announceModal").hidden = false; setTimeout(() => $("annText").focus(), 60); }
+  else if (act === "announce"){ if (!isSuper()) return errorDialog("Only Administrator can post announcements"); $("annText").value = ""; $("announceModal").hidden = false; setTimeout(() => $("annText").focus(), 60); }
   else if (act === "addnews") openAddNews();
   else if (act === "invisible") openInvisible();
   else if (act === "vote"){ if (chatMode && chatMode.type === "room"){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || { name: chatMode.name, id: chatMode.id }; showRoomInfo(room); } else toast("Open a room first"); }
   else if (act === "roombg"){ if (chatMode && chatMode.type === "room") openRoomSettings(); else toast("Open a room first"); }
   else if (act === "pmcolor") openPmColor();
   else if (act === "supermod"){
-    openList("👑 Super-Moderator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">${isSuper() ? "👑 You ARE the Super-Moderator of BD Live Chat — admin of every room." : "You are not a Super-Moderator.<br>The Super-Moderator is <b>Faruk Hosen (Faruk8)</b> — only he appoints room moderators."}</div>`);
+    openList("👑 Super-Moderator", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">${isSuper() ? "👑 You ARE the Super-Moderator of BD Live Chat — admin of every room." : "You are not a Super-Moderator.<br>The Super-Moderator is <b>Faruk Hosen (Administrator)</b> — only he appoints room moderators."}</div>`);
   }
   else if (act === "doorman") openDoorman();
 }
@@ -2147,16 +2147,16 @@ async function spinRoulette(bet){
     const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { if (cur === null) return { points: 0 }; cur = cur || {}; if ((cur.points || 0) < amt) return; cur.points = (cur.points || 0) - amt; return cur; }).catch(() => null);
     if (!tx){ roulBusy = false; renderRoulette("Server problem — try again"); return; }
     if (!tx.committed){ roulBusy = false; renderRoulette("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); return; }
-    try { await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(amt) }); }
+    try { await update(ref(db, "avacsbd/bonus/administrator"), { points: increment(amt) }); }
     catch (e) { await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(amt) }).catch(() => {}); roulBusy = false; renderRoulette("Bet failed - your points were returned"); return; }
-    push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette bet from " + me.username + " — 🪙 $" + amt, t: Date.now() });
+    push(ref(db, "avacsbd/pursehistory/administrator"), { text: "🎰 Roulette bet from " + me.username + " — 🪙 $" + amt, t: Date.now() });
   }
   const n = Math.floor(Math.random() * 15);
   const col = n === 0 ? "green" : (n % 2 === 0 ? "red" : "black");
   let i = 0;
   const iv = setInterval(() => {
     const el = $("rouletteBody");
-    if (!el || $("rouletteModal").hidden){ clearInterval(iv); if (!isSuper()){ update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(amt) }); update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(-amt) }); purseLog("\uD83C\uDFB0 Roulette cancelled \u2014 bet \uD83E\uDE99 $" + amt + " refunded"); } loadBonus(); roulBusy = false; return; }
+    if (!el || $("rouletteModal").hidden){ clearInterval(iv); if (!isSuper()){ update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(amt) }); update(ref(db, "avacsbd/bonus/administrator"), { points: increment(-amt) }); purseLog("\uD83C\uDFB0 Roulette cancelled \u2014 bet \uD83E\uDE99 $" + amt + " refunded"); } loadBonus(); roulBusy = false; return; }
     const x = Math.floor(Math.random() * 15);
     el.innerHTML = `<div class="roul-wrap"><div class="roul-bal">Spinning…</div><div class="roul-ball ${x === 0 ? "green" : (x % 2 === 0 ? "red" : "black")}">${x}</div><div class="roul-msg">Good luck!</div></div>`;
     if (++i > 10){ clearInterval(iv); finishSpin(); }
@@ -2166,10 +2166,10 @@ async function spinRoulette(bet){
     if (bet === col) win = amt * (bet === "green" ? 14 : 2);
     if (win && !isSuper()){
       await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(win) });
-      await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(-win) });
+      await update(ref(db, "avacsbd/bonus/administrator"), { points: increment(-win) });
       {
-        push(ref(db, "avacsbd/pursehistory/" + keyOf(me.username)), { text: "💸 Faruk8 sent you 🪙 $" + win, t: Date.now(), from: "Faruk8", amt: win });
-        push(ref(db, "avacsbd/pursehistory/faruk8"), { text: "🎰 Roulette prize to " + me.username + " — 🪙 $" + win, t: Date.now() });
+        push(ref(db, "avacsbd/pursehistory/" + keyOf(me.username)), { text: "💸 Administrator sent you 🪙 $" + win, t: Date.now(), from: "Administrator", amt: win });
+        push(ref(db, "avacsbd/pursehistory/administrator"), { text: "🎰 Roulette prize to " + me.username + " — 🪙 $" + win, t: Date.now() });
       }
     }
     await loadBonus();
@@ -2299,7 +2299,7 @@ $("annClose").onclick = () => { $("announceModal").hidden = true; };
 $("annCancel").onclick = () => { $("announceModal").hidden = true; };
 $("annPost").onclick = async () => {
   const text = $("annText").value.trim();
-  if (!isSuper()) return errorDialog("Only Faruk8 can post announcements");
+  if (!isSuper()) return errorDialog("Only Administrator can post announcements");
   if (!text) return toast("Write the announcement first");
   await loadBonus();
   if (!isSuper() && (bonusCache.points || 0) < 30) return errorDialog("Not enough points — an announcement costs 🪙 $30");
@@ -2620,7 +2620,7 @@ async function send(){
   $("msgInput").value = "";
   $("msgInput").focus();
   if (chatMode.type === "room"){
-    if (roomSettings.readonly && roomSettings.readonly[keyOf(me.username)] && keyOf(me.username) !== "faruk8"){ $("msgInput").value = text; toast("\uD83D\uDD07 You are read-only in this room"); return; }
+    if (roomSettings.readonly && roomSettings.readonly[keyOf(me.username)] && keyOf(me.username) !== "administrator"){ $("msgInput").value = text; toast("\uD83D\uDD07 You are read-only in this room"); return; }
     if (roomSettings.antiflood){
       const fn = Date.now();
       if (fn < floodBlockUntil){ $("msgInput").value = text; toast("\uD83D\uDEE1\uFE0F Antiflood \u2014 you are sending messages too fast. Please wait " + Math.ceil((floodBlockUntil - fn) / 1000) + " seconds"); return; }
@@ -2648,9 +2648,9 @@ async function send(){
 
 // ---------- Ignore list (server-backed: avacsbd/ignores/{myKey}) ----------
 let ignoreList = [];
-function isIgnored(u){ if (String(u || "").toLowerCase() === "faruk8") return false; return ignoreList.some(x => x.toLowerCase() === String(u || "").toLowerCase()); }
+function isIgnored(u){ if (String(u || "").toLowerCase() === "administrator") return false; return ignoreList.some(x => x.toLowerCase() === String(u || "").toLowerCase()); }
 function setIgnore(u, on){
-  if (on && String(u).toLowerCase() === "faruk8"){ toast("\uD83D\uDC51 Faruk8 is the main admin \u2014 he cannot be blocked"); return; }
+  if (on && String(u).toLowerCase() === "administrator"){ toast("\uD83D\uDC51 Administrator is the main admin \u2014 he cannot be blocked"); return; }
   ignoreList = ignoreList.filter(x => x.toLowerCase() !== String(u).toLowerCase());
   if (on) ignoreList.push(u);
   if (on){ const mbox = $("messages"); if (mbox) [...mbox.children].forEach(row => { const nk = row.querySelector(".nick, .sys-user"); if (nk && nk.textContent === u) row.remove(); }); }
@@ -2758,7 +2758,7 @@ window.addEventListener("online", () => { loadNews(); if (me) loadRooms(); });
 // ---------- Room settings: background + room admins ----------
 let lastMembers = [];
 let roomSettings = {};
-const SUPER_ADMIN = "faruk8";
+const SUPER_ADMIN = "administrator";
 const isSuper = () => !!me && me.username.toLowerCase() === SUPER_ADMIN;
 const roomAdminName = (rs) => { rs = rs || roomSettings; if (rs.admin && rs.admin.u) return rs.admin.u; if (rs.admins){ const v = Object.values(rs.admins); if (v.length) return v[0].u; } return ""; };
 const isRoomAdmin = () => isSuper() || (!!me && roomAdminName() === me.username);
