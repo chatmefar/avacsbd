@@ -1281,6 +1281,12 @@ function openPhotoMenu(target){
   photoTarget = target || { kind: "profile" };
   photoMode = "make";
   $("photoUrlRow").hidden = true; $("photoUrlIn").value = "";
+  const oldView = $("pmViewItem"); if (oldView) oldView.remove();
+  if (photoTarget.kind === "profile" && typeof me !== "undefined" && me && safePhoto(me.photo)){
+    const vd = document.createElement("div");
+    vd.className = "comm-item"; vd.id = "pmViewItem"; vd.dataset.pm = "view"; vd.textContent = "\uD83D\uDCF7 View photo";
+    $("photoMenuList").appendChild(vd); wirePhotoItem(vd);
+  }
   $("photoMenuList").querySelectorAll(".comm-item").forEach((it, i) => it.classList.toggle("sel", i === 0));
   $("photoMenuModal").hidden = false;
 }
@@ -2173,7 +2179,8 @@ async function spinRoulette(bet){
   }
 }
 $("rouletteClose").onclick = () => { $("rouletteModal").hidden = true; };
-$("photoMenuList").querySelectorAll(".comm-item").forEach(it => it.onclick = () => { if (it.classList.contains("sel")){ $("photoMenuOk").click(); return; } photoMode = it.dataset.pm; $("photoMenuList").querySelectorAll(".comm-item").forEach(x => x.classList.toggle("sel", x === it)); $("photoUrlRow").hidden = photoMode !== "url"; if (photoMode === "url") setTimeout(() => $("photoUrlIn").focus(), 60); });
+function wirePhotoItem(it){ it.onclick = () => { if (it.classList.contains("sel")){ $("photoMenuOk").click(); return; } photoMode = it.dataset.pm; $("photoMenuList").querySelectorAll(".comm-item").forEach(x => x.classList.toggle("sel", x === it)); $("photoUrlRow").hidden = photoMode !== "url"; if (photoMode === "url") setTimeout(() => $("photoUrlIn").focus(), 60); }; }
+$("photoMenuList").querySelectorAll(".comm-item").forEach(wirePhotoItem);
 $("photoMenuClose").onclick = () => { $("photoMenuModal").hidden = true; };
 $("noAlbumsClose").onclick = () => { $("noAlbumsModal").hidden = true; };
 $("noAlbumsCreate").onclick = () => { $("noAlbumsModal").hidden = true; openAlbumName("Enter new album name", "", (name) => createAlbum(name)); };
@@ -2213,6 +2220,11 @@ $("albumMenuChoose").onclick = async () => {
   else if (act === "info") openList("ℹ️ Album information", `<table class="cp-table"><tbody><tr><td class="cp-k">Name</td><td class="cp-v">${esc(al.name)}</td></tr><tr><td class="cp-k">Type</td><td class="cp-v">${esc(al.type || "Public")}</td></tr><tr><td class="cp-k">Photos</td><td class="cp-v">${albumPhotoCount(al)}</td></tr><tr><td class="cp-k">Created</td><td class="cp-v">${albumDate(al.created)}</td></tr></tbody></table>`);
 };
 $("photoMenuOk").onclick = () => {
+  if (photoMode === "view"){
+    $("photoMenuModal").hidden = true;
+    openList("\uD83D\uDCF7 Photo of " + me.username, `<div style="padding:10px;text-align:center"><img src="${safePhoto(me.photo)}" style="max-width:100%;border-radius:8px" alt="photo"></div>`);
+    return;
+  }
   if (photoMode === "make" || photoMode === "file"){
     $("photoMenuModal").hidden = true;
     if (window.AvPhotoBridge){ try { AvPhotoBridge.setCapture(photoMode === "make"); } catch (e) {} return; }
