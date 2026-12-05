@@ -2517,15 +2517,19 @@ function closeCompose(){ document.body.classList.remove("compose-open"); }
 $("penBtn").onclick = () => openCompose();
 $("messages").addEventListener("click", () => { if (document.body.classList.contains("compose-open")) closeCompose(); else showPen(); });
 // ---------- Smiley picker (classic AVACS "Choose smiley") ----------
-let smileySel = "", smileyList = null, smileyLoading = false;
+let smileySel = [], smileyList = null, smileyLoading = false;
 function insertSmiley(){
   const inp = $("msgInput");
-  if (smileySel){
+  if (smileySel.length){
+    const add = smileySel.join("");
     const a = inp.selectionStart != null ? inp.selectionStart : inp.value.length, z = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
-    inp.value = inp.value.slice(0, a) + smileySel + inp.value.slice(z);
-    const p = a + smileySel.length; try { inp.setSelectionRange(p, p); } catch (e) {}
+    inp.value = inp.value.slice(0, a) + add + inp.value.slice(z);
+    const p = a + add.length; try { inp.setSelectionRange(p, p); } catch (e) {}
+    smileySel = [];
+    [...$("smileyGrid").children].forEach(x => x.classList.remove("sel"));
   }
-  $("smileyModal").hidden = true; inp.focus();
+  // The picker STAYS OPEN so many smileys can be inserted one after
+  // another; it closes only with the ✕ (or by sending the message).
 }
 function buildSmileys(){
   const g = $("smileyGrid");
@@ -2544,9 +2548,9 @@ function buildSmileys(){
     }).catch(() => { smileyLoading = false; g.innerHTML = `<div class="list-empty" style="grid-column:1/-1">Smileys could not be loaded.</div>`; });
     return;
   }
-  smileyList.forEach(e => { const b = document.createElement("button"); b.type = "button"; b.textContent = e; b.onclick = () => { if (b.classList.contains("sel")){ insertSmiley(); return; } smileySel = e; [...g.children].forEach(x => x.classList.toggle("sel", x === b)); }; g.appendChild(b); });
+  smileyList.forEach(e => { const b = document.createElement("button"); b.type = "button"; b.textContent = e; b.onclick = () => { const i = smileySel.indexOf(e); if (i >= 0){ smileySel.splice(i, 1); b.classList.remove("sel"); } else { smileySel.push(e); b.classList.add("sel"); } }; g.appendChild(b); });
 }
-$("btnSmiley").onclick = () => { buildSmileys(); $("smileyModal").hidden = false; };
+$("btnSmiley").onclick = () => { smileySel = []; buildSmileys(); [...$("smileyGrid").children].forEach(x => x.classList.remove("sel")); $("smileyModal").hidden = false; };
 $("smileyClose").onclick = () => { $("smileyModal").hidden = true; };
 $("smileyInsert").onclick = () => insertSmiley();
 $("smileyRemove").onclick = () => { const inp = $("msgInput"); const chars = Array.from(inp.value); if (chars.length){ chars.pop(); inp.value = chars.join(""); } };
