@@ -1167,6 +1167,7 @@ function profCardHTML(info, own){
   const txt = (v) => esc(v || "—");
   let h = `<table class="cp-table"><tbody>`;
   h += row("Nick", `<b style="color:${cssColor(info.color)}">${esc(info.u)}</b>`);
+  h += row("User ID", info.id ? esc(String(info.id)) : "—");
   if (isOwn) h += row("Password", "********");
   h += row("Photo", safePhoto(info.photo) ? "Available" : "No photo");
   h += row("📷 Photoalbums", esc(String(info.albums != null ? info.albums : 0)));
@@ -1182,7 +1183,6 @@ function profCardHTML(info, own){
   h += row("Family status", txt(info.fam));
   h += row("Brothers/Sisters", (info.sib === "" || info.sib == null) ? "—" : esc(String(info.sib)));
   if (isOwn) h += row("E-mail", txt(info.email));
-  h += row("User ID", info.id ? esc(String(info.id)) : "—");
   h += `</tbody></table>`;
   return h;
 }
@@ -1353,8 +1353,8 @@ function wireOwnRows(box){
     tr.addEventListener("click", () => {
       const wasSel = tr.classList.contains("sel");
       box.querySelectorAll(".cp-table tr").forEach(x => x.classList.toggle("sel", x === tr));
-      if (i === 2){ openPhotoMenu(); return; }
-      if (i === 3){ openAlbums(me.username, true); return; }
+      if (i === 3){ openPhotoMenu(); return; }
+      if (i === 4){ openAlbums(me.username, true); return; }
       if (wasSel) openRowEditor(i);
     });
   });
@@ -1364,8 +1364,8 @@ function changeSelectedRow(){
   const rows = [...box.querySelectorAll(".cp-table tr")];
   const i = rows.findIndex(x => x.classList.contains("sel"));
   if (i < 0){ infoPopup("\u2139\uFE0F Notice", "Select a row first, then tap Change"); return; }
-  if (i === 2){ openPhotoMenu(); return; }
-  if (i === 3){ openAlbums(me.username, true); return; }
+  if (i === 3){ openPhotoMenu(); return; }
+  if (i === 4){ openAlbums(me.username, true); return; }
   openRowEditor(i);
 }
 let feState = null;
@@ -1425,15 +1425,15 @@ async function feSaveProfile(patch, okMsg){
 }
 function openRowEditor(i){
   if (!me) return;
-  const fixed = { 0: "Nick", 11: "Record type", 12: "Friends count", 16: "User ID" };
+  const fixed = { 0: "Nick", 1: "User ID", 12: "Record type", 13: "Friends count" };
   if (fixed[i]){ infoPopup("\u2139\uFE0F Notice", "<b>" + fixed[i] + "</b> cannot be changed"); return; }
-  if (i === 1){
+  if (i === 2){
     feState = { kind: "pass" };
     feOpen("\uD83D\uDD10 Password", `<input id="feInput" type="password" maxlength="40" placeholder="New password (min 6 characters)" style="width:100%">`);
     return;
   }
-  if (i === 4 || i === 13){
-    const isGender = i === 4;
+  if (i === 5 || i === 14){
+    const isGender = i === 5;
     const opts = isGender ? ["Male", "Female", "Secret"] : ["", "Single", "Married", "In a relationship", "Secret"];
     const cur = isGender ? (me.gender || "Secret") : (me.fam || "");
     feState = { kind: "choice", field: isGender ? "gender" : "fam", value: cur };
@@ -1445,7 +1445,7 @@ function openRowEditor(i){
     });
     return;
   }
-  if (i === 5){
+  if (i === 6){
     const AVATARS = ["\uD83D\uDC31", "\uD83D\uDC3C", "\uD83E\uDD8A", "\uD83D\uDC0A", "\uD83D\uDC25", "\uD83E\uDD89", "\uD83E\uDD8B", "\uD83C\uDF52"];
     feState = { kind: "choice", field: "icon", value: me.icon || "" };
     feOpen("Avatar", `<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:6px 2px">` + AVATARS.map(e => `<button type="button" class="avatar-pick${e === feState.value ? " sel" : ""}" data-v="${e}">${e}</button>`).join("") + `</div><div class="comm-item${feState.value === "" ? " sel" : ""}" data-v="" style="text-align:center">Not chosen</div>`);
@@ -1456,7 +1456,7 @@ function openRowEditor(i){
     });
     return;
   }
-  if (i === 6){
+  if (i === 7){
     const owned = (typeof bonusCache !== "undefined" && bonusCache && bonusCache.ownedColors) ? Object.keys(bonusCache.ownedColors).map(k => "#" + k) : [];
     const all = [...COLORS, ...owned.filter(c => !COLORS.includes(c))];
     feState = { kind: "choice", field: "color", value: me.color || COLORS[0] };
@@ -1471,7 +1471,7 @@ function openRowEditor(i){
     wireRgbBoard($("feBody"), (hex) => { feState.value = hex; $("feBody").querySelectorAll(".cdot").forEach(x => x.classList.remove("sel")); });
     return;
   }
-  if (i === 7){
+  if (i === 8){
     const ROOM_COLORS = COLORS;
     feState = { kind: "roomcolor", value: me.roombg || "" };
     const curC = me.roombg && !ROOM_COLORS.includes(me.roombg) ? me.roombg : "#1663c7";
@@ -1484,7 +1484,7 @@ function openRowEditor(i){
     wireRgbBoard($("feBody"), (hex) => { feState.value = hex; $("feBody").querySelectorAll("[data-v]").forEach(x => x.classList.remove("sel")); });
     return;
   }
-  const textFields = { 8: ["Personal", "about", me.about || "", "text", 120], 9: ["City", "city", me.city || "", "text", 40], 10: ["Country/region", "country", me.country || "", "text", 40], 14: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 15: ["E-mail", "email", me.email || "", "email", 60] };
+  const textFields = { 9: ["Personal", "about", me.about || "", "text", 120], 10: ["City", "city", me.city || "", "text", 40], 11: ["Country/region", "country", me.country || "", "text", 40], 15: ["Brothers/Sisters", "sib", (me.sib == null ? "" : String(me.sib)), "number", 3], 16: ["E-mail", "email", me.email || "", "email", 60] };
   const tf = textFields[i];
   if (tf){
     feState = { kind: "text", field: tf[1] };
