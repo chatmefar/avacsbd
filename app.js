@@ -2385,8 +2385,15 @@ $("mkPost").onclick = async () => {
   if (!text) return errorDialog("Write your ad text");
   if (!price || price < 1) return errorDialog("Write a correct price");
   if (mkAds.filter(a => a.u === me.username).length >= 5) return errorDialog("You already have 5 ads — remove one first.");
+  await loadBonus();
+  if (!isSuper() && (bonusCache.points || 0) < 0.5) return errorDialog("Not enough points — posting an ad costs 🪙 \$0.50 (you have 🪙 \$" + (bonusCache.points || 0) + ")");
   const btn = $("mkPost"); setBusy(btn, true);
-  await push(ref(db, "avacsbd/market"), { u: me.username, text: text.slice(0, 80), price, t: Date.now() }).catch(() => null);
+  const posted = await push(ref(db, "avacsbd/market"), { u: me.username, text: text.slice(0, 80), price, t: Date.now() }).catch(() => null);
+  if (posted && !isSuper()){
+    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-0.5) }).catch(() => {});
+    bonusCache.points = Math.round(((bonusCache.points || 0) - 0.5) * 100) / 100;
+    purseLog("📢 Posted a Market ad (🪙 \$0.50)");
+  }
   setBusy(btn, false); $("mkAddModal").hidden = true; toast("✔ Ad posted"); mkPage = 1; loadMarket();
 };
 let ppTimer = null, notifQ = [], notifBusy = false;
