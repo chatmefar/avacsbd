@@ -30,7 +30,7 @@ let customRooms = [];
 
 const keyOf = (name) => name.toLowerCase().replace(/[.#$\[\]\/]/g, "_");
 function toast(msg){ infoPopup("ℹ️ Notice", esc(msg)); }
-function show(view){ ["menu","login","rooms","chat"].forEach(v => $("view-" + v).hidden = v !== view); document.body.classList.toggle("in-chat", view === "chat"); document.body.classList.toggle("at-menu", view === "menu"); }
+function show(view){ ["menu","rooms","chat"].forEach(v => $("view-" + v).hidden = v !== view); document.body.classList.toggle("in-chat", view === "chat"); document.body.classList.toggle("at-menu", view === "menu"); }
 function listen(u){ listeners.push(u); return u; }
 function clearListeners(){ listeners.forEach(u => { try{ u(); }catch(e){} }); listeners = []; }
 let globalListeners = [];
@@ -60,53 +60,16 @@ const fb = initializeApp(window.AVACS_FIREBASE_CONFIG);
 const auth = getAuth(fb);
 const db = getDatabase(fb);
 
-// ---------- Login / register UI ----------
-COLORS.forEach((c, i) => {
-  const d = document.createElement("button");
-  d.className = "color-dot" + (i === 0 ? " sel" : ""); d.style.background = c; d.type = "button";
-  d.onclick = () => { selColor = c; document.querySelectorAll(".color-dot").forEach(x => x.classList.remove("sel")); d.classList.add("sel"); };
-  $("colorRow").appendChild(d);
-});
-document.querySelectorAll(".gbtn").forEach(b => b.onclick = () => { selGender = b.dataset.g; document.querySelectorAll(".gbtn").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); });
-$("tabLogin").onclick = () => { $("tabLogin").classList.add("sel"); $("tabRegister").classList.remove("sel"); $("formLogin").hidden = false; $("formRegister").hidden = true; };
-$("tabRegister").onclick = () => { $("tabRegister").classList.add("sel"); $("tabLogin").classList.remove("sel"); $("formRegister").hidden = false; $("formLogin").hidden = true; };
-
 function errorDialog(msg){ infoPopup("\u26A0\uFE0F Problem", esc(msg)); }
 function setBusy(btn, busy){
   if (busy){ btn.dataset.label = btn.textContent; btn.disabled = true; btn.textContent = "⏳ Processing…"; }
   else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; }
 }
-$("btnRegister").onclick = async () => {
-  const user = $("regUser").value.trim(), pass = $("regPass").value;
-  if (!user || !pass) return errorDialog("Username and password needed");
-  const btn = $("btnRegister"); setBusy(btn, true);
-  const icon = [...$("regIcon").value.trim()].slice(0, 2).join("");
-  const pin = $("regPin").value.trim();
-  if (pin && !/^\d{4,6}$/.test(pin)){ setBusy(btn, false); return errorDialog("Recovery PIN must be 4-6 digits"); }
-  const email = $("regEmail").value.trim();
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ setBusy(btn, false); return errorDialog("Gmail address looks wrong"); }
-  const r = await api({ action: "register", user, pass, color: selColor, gender: selGender, country: $("regCountry").value.trim(), about: $("regAbout").value.trim(), icon, pin, email }).catch(() => null);
-  if (!r){ setBusy(btn, false); return errorDialog("Server problem — try again"); }
-  if (!r.ok){ setBusy(btn, false); return errorDialog(r.error); }
-  justRegistered = true;
-  startSession(r.profile, r.token);
-  toast("Account created — welcome, " + r.profile.username + "! 🎉");
-};
 function noAccountDialog(user){
   openList("\u26A0\uFE0F Problem", `<div style="padding:12px 14px">There is no account with the username <b>${esc(user)}</b>.<br>Please register first.<br><br><button id="nfReg" class="set-btn">Registration</button> <button id="nfClose" class="set-btn">Close</button></div>`);
   $("nfClose").onclick = () => { $("listModal").hidden = true; };
   $("nfReg").onclick = () => { $("listModal").hidden = true; $("connectModal").hidden = true; $("rg2User").value = user; $("rg2Pass").value = ""; $("rg2Pass2").value = ""; $("registerModal").hidden = false; };
 }
-$("btnLogin").onclick = async () => {
-  const user = $("loginUser").value.trim(), pass = $("loginPass").value;
-  if (!user || !pass) return errorDialog("Username and password needed");
-  const btn = $("btnLogin"); setBusy(btn, true);
-  const r = await api({ action: "login", user, pass }).catch(() => null);
-  if (!r){ setBusy(btn, false); return errorDialog("Server problem — try again"); }
-  if (!r.ok){ setBusy(btn, false); if (r.error === "User not found") return noAccountDialog(user); return errorDialog(r.error); }
-  startSession(r.profile, r.token);
-  toast("Welcome back, " + r.profile.username + "! 👋");
-};
 $("btnLogout").onclick = () => { localStorage.removeItem("avacsbd_session"); localStorage.removeItem("avacsbd_place"); location.reload(); };
 
 async function startSession(profile, tok){
@@ -227,7 +190,6 @@ function menuSelect(act){
   menuSel = act;
   document.querySelectorAll(".menu-item:not(.mm2-item)").forEach(b => b.classList.toggle("sel", b.dataset.act === act));
 }
-function enterApp(){ show("login"); }
 function exitApp(){
   document.querySelectorAll(".modal,.smodal,.pm-popup").forEach(m => m.hidden = true);
   $("exitScreen").hidden = false;
@@ -385,7 +347,7 @@ async function startGuestPreview(){
   get(query(ref(db, "avacsbd/chat/" + home.id), limitToLast(PAGE))).then(() => { if (me) return; flushMsgBatch(); chatLive = true; const b = $("messages"); b.scrollTop = b.scrollHeight; }).catch(() => { if (me) return; flushMsgBatch(); chatLive = true; });
 }
 if (!localStorage.getItem("avacsbd_session")){ enterEntry(); $("connectModal").hidden = false; }
-else show("login");
+else show("chat");
 
 // restore session: returning (already logged-in) users go straight in — no menu.
 // Only new / logged-out users see the Main menu first.
@@ -1042,7 +1004,7 @@ async function autoLogin(){
   if (!saved || !saved.username || !saved.token) return;
   if (BACKEND.indexOf("http") !== 0) return;
   for (let attempt = 1; attempt <= 3; attempt++){
-    const r = await api({ action: "checksession", user: saved.username, token: saved.token }).catch(() => null);
+    const r = await Promise.race([api({ action: "checksession", user: saved.username, token: saved.token }).catch(() => null), new Promise(res => setTimeout(() => res(null), 12000))]);
     if (r && r.ok){ startSession(r.profile, saved.token); return; }
     if (r && !r.ok){
       // Server rejected the token (e.g. the password was reset, which
@@ -1608,7 +1570,7 @@ function addMsg(m, target){
   d.innerHTML = `${iconHtml(m, true)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   const nickEl = d.querySelector(".nick");
-  if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (me && m.u !== me.username) openChatMenu(m.u); };
+  if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (me) openChatMenu(m.u); };
   else nickEl.style.cursor = "default";
   (target || msgBatch || box).appendChild(d);
   if (!target && !msgBatch) trimMsgs(box);
@@ -1640,7 +1602,7 @@ function sysFragment(m){
   const t = m.text || "";
   if (m.goUser && t.indexOf(m.goUser) >= 0){
     const parts = t.split(m.goUser);
-    parts.forEach((p, i) => { addText(p, frag); if (i < parts.length - 1){ const us = document.createElement("span"); us.className = "sys-user"; us.textContent = m.goUser; us.onclick = () => { if (!me) return; if (m.goUser === me.username) showProfile({ u: me.username }); else openChatMenu(m.goUser); }; frag.appendChild(us); } });
+    parts.forEach((p, i) => { addText(p, frag); if (i < parts.length - 1){ const us = document.createElement("span"); us.className = "sys-user"; us.textContent = m.goUser; us.onclick = () => { if (!me) return; openChatMenu(m.goUser); }; frag.appendChild(us); } });
   } else addText(t, frag);
   return frag;
 }
@@ -1719,7 +1681,7 @@ function renderUsers(members){
     const nm = document.createElement("span");
     nm.style.cssText = `color:${cssColor(mb.color)};font-weight:700;cursor:pointer;text-decoration:underline dotted`;
     nm.textContent = mb.u; nm.title = "Options";
-    nm.onclick = () => { if (mb.u === me.username) showProfile(mb); else openChatMenu(mb.u); };
+    nm.onclick = () => { openChatMenu(mb.u); };
     row.appendChild(nm);
     if (mb.u !== me.username){
       const b = document.createElement("button"); b.className = "mini-btn blue"; b.textContent = "✉️ Private";
@@ -2735,33 +2697,6 @@ $("rsFile").addEventListener("change", () => {
 });
 
 // ---------- Registration emoji picker ----------
-document.querySelectorAll(".echip").forEach(b => b.addEventListener("click", () => { $("regIcon").value = b.textContent.trim(); }));
-
-// ---------- Forgot password ----------
-$("btnForgot").onclick = () => { $("forgotBox").hidden = !$("forgotBox").hidden; if (!$("forgotBox").hidden) $("fgUser").value = $("loginUser").value.trim(); };
-$("btnSendCode").onclick = async () => {
-  const user = $("fgUser").value.trim();
-  if (!user) return errorDialog("Write your username first");
-  const btn = $("btnSendCode"); btn.disabled = true; btn.textContent = "⏳ Sending…";
-  const r = await api({ action: "sendreset", user }).catch(() => null);
-  btn.disabled = false; btn.textContent = "📧 Send code";
-  if (!r) return errorDialog("Server problem — try again");
-  if (!r.ok) return errorDialog(r.error);
-  toast("Code sent to " + (r.hint || "your Gmail") + " 📧 — check your inbox");
-};
-$("btnResetPass").onclick = async () => {
-  const user = $("fgUser").value.trim(), pin = $("fgPin").value.trim(), code = $("fgCode").value.trim(), newpass = $("fgPass").value;
-  if (!user || (!pin && !code) || !newpass) return errorDialog("Fill username, PIN or Gmail code, and new password");
-  const btn = $("btnResetPass"); setBusy(btn, true);
-  const r = await api({ action: "resetpass", user, pin, code, newpass }).catch(() => null);
-  setBusy(btn, false);
-  if (!r) return errorDialog("Server problem — try again");
-  if (!r.ok) return errorDialog(r.error);
-  $("forgotBox").hidden = true;
-  $("loginUser").value = user; $("loginPass").value = "";
-  toast("Password changed ✅ — now login with your new password");
-};
-
 // Keyboard access: selectable rows are focusable and Enter/Space activates them.
 (function(){
   const SEL = ".rrow, .comm-item, .set-row, .cb-row, .pml-row, .list-row, .room-row, .pm-row";

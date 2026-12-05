@@ -40,75 +40,6 @@
   </div>
 </main>
 
-<!-- ===== LOGIN / REGISTER VIEW ===== -->
-<main id="view-login" class="view" hidden>
-  <div class="welcome-card">
-    <div class="welcome-title" data-i18n="wtitle">Welcome to BD Live Chat 👋</div>
-    <p class="welcome-sub" data-i18n="wsub">Chat rooms, private messages and friends — just like the real AVACS. Your account and profile stay saved; room messages clear every night at 12, private messages stay 5 days.</p>
-    <div class="tab-row">
-      <button id="tabLogin" class="tab-btn sel" data-i18n="login">🔑 Login</button>
-      <button id="tabRegister" class="tab-btn" data-i18n="register">📝 Register</button>
-    </div>
-
-    <div id="formLogin">
-      <label class="fld-label" data-i18n="username">Username</label>
-      <input id="loginUser" maxlength="20" placeholder="Your username" autocomplete="username">
-      <label class="fld-label" data-i18n="password">Password</label>
-      <input id="loginPass" type="password" maxlength="64" placeholder="Your password" autocomplete="current-password">
-      <button id="btnLogin" class="big-btn" data-i18n="login2">🚀 Login</button>
-      <button id="btnForgot" class="link-btn" type="button" data-i18n="forgot">Forgot password?</button>
-      <div id="forgotBox" hidden>
-        <label class="fld-label">Username</label>
-        <input id="fgUser" maxlength="20" placeholder="Your username" autocomplete="off">
-        <label class="fld-label">Recovery PIN</label>
-        <input id="fgPin" inputmode="numeric" maxlength="6" placeholder="4-6 digit PIN" autocomplete="off">
-        <label class="fld-label">…or Gmail code</label>
-        <div class="pin-row" style="margin-top:0">
-          <input id="fgCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="off">
-          <button id="btnSendCode" class="mini-btn blue" type="button">📧 Send code</button>
-        </div>
-        <label class="fld-label">New password</label>
-        <input id="fgPass" type="password" maxlength="64" placeholder="New password (min 6)" autocomplete="new-password">
-        <button id="btnResetPass" class="big-btn">🔑 Reset password</button>
-        <p class="rs-note">Use your recovery PIN, or get a code on the Gmail you saved at registration / in your profile. Neither set? Ask the admin (Faruk8) for help.</p>
-      </div>
-    </div>
-
-    <div id="formRegister" hidden>
-      <label class="fld-label" data-i18n="chooseuser">Choose a username</label>
-      <input id="regUser" maxlength="20" placeholder="e.g. FarukBD" autocomplete="off">
-      <label class="fld-label" data-i18n="choosepass">Choose a password (min 6 characters)</label>
-      <input id="regPass" type="password" maxlength="64" placeholder="Password" autocomplete="new-password">
-      <label class="fld-label" data-i18n="nickcolor">Nickname colour</label>
-      <div class="color-row" id="colorRow"></div>
-      <label class="fld-label" data-i18n="iam">I am</label>
-      <div class="gender-row">
-        <button class="gbtn sel" data-g="Male" data-i18n="male">👨 Male</button>
-        <button class="gbtn" data-g="Female" data-i18n="female">👩 Female</button>
-        <button class="gbtn" data-g="Secret" data-i18n="secret">🤫 Secret</button>
-      </div>
-      <label class="fld-label" data-i18n="country">Country</label>
-      <input id="regCountry" maxlength="30" placeholder="e.g. Bangladesh" autocomplete="off">
-      <label class="fld-label" data-i18n="gmailid">Gmail ID (for password recovery)</label>
-      <input id="regEmail" type="email" maxlength="60" placeholder="yourname@gmail.com" autocomplete="email">
-      <label class="fld-label" data-i18n="aboutme">About me (optional)</label>
-      <input id="regAbout" maxlength="80" placeholder="One line about you" autocomplete="off">
-      <label class="fld-label" data-i18n="emoji">Emoji beside your name</label>
-      <div class="emoji-row">
-        <input id="regIcon" class="emoji-input" maxlength="4" placeholder="😊" autocomplete="off">
-        <span class="emoji-chips">
-          <button type="button" class="echip">😊</button><button type="button" class="echip">😎</button><button type="button" class="echip">⭐</button><button type="button" class="echip">🌹</button><button type="button" class="echip">💎</button><button type="button" class="echip">🔥</button><button type="button" class="echip">🎵</button><button type="button" class="echip">🦋</button>
-        </span>
-      </div>
-      <label class="fld-label" data-i18n="recpin">Recovery PIN (optional — for password reset)</label>
-      <input id="regPin" inputmode="numeric" maxlength="6" placeholder="4-6 digits, remember it!" autocomplete="off">
-      <button id="btnRegister" class="big-btn" data-i18n="createacc">✅ Create my account</button>
-    </div>
-    <p class="age-note">By entering you confirm you are 18+ and agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
-    <p class="owner-line">👑 Website Owner: <strong>Faruk Hosen</strong></p>
-  </div>
-</main>
-
 <!-- ===== ROOMS VIEW ===== -->
 <main id="view-rooms" class="view" hidden>
   <div class="rooms-head">
@@ -340,7 +271,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=172"></script>
+<script type="module" src="app.js?v=174"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
