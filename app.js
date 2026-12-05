@@ -564,7 +564,7 @@ async function cmActivate(){
   else if (act === "rating"){ const st = await primeStats(u); openList("⭐ Rating", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>Messages sent: ${st.total}<br>Rank: ${(rankOf(st.total) || {}).name || "—"}</div>`); }
   else if (act === "status"){ const p = await cmProfileOf(u); openList("💭 Status", `<div class="rs-note" style="padding:12px 14px;line-height:1.7"><b>${esc(u)}</b><br>${esc(p.about || "No status written.")}</div>`); }
   else if (act === "link"){ const room = (chatMode && chatMode.type === "room") ? ([...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id) || {}) : {}; if (room.id && room.serial === undefined) assignSerials(); openList("🔗 Link to chat", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Room: <b>${esc(room.name || "—")}</b> (ID: ${room.serial != null ? room.serial : "—"})<br>Link: https://chatmefar.github.io/avacsbd/start.html</div>`); }
-  else if (act === "tochat"){ $("chatMenuModal").hidden = true; const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
+  else if (act === "tochat"){ $("chatMenuModal").hidden = true; openCompose(); const inp = $("msgInput"); inp.value = "@" + u + " "; inp.focus(); }
   else if (act === "send"){ openList("📤 Send to " + u, `<div style="padding:12px 14px;line-height:2">What do you want to send to <b>${esc(u)}</b>?<br><button id="sendPts" class="set-btn">💸 Send points</button> <button id="sendGiftBtn" class="set-btn">🎁 Send a gift</button></div>`); $("sendPts").onclick = () => { $("listModal").hidden = true; openTransfer(u); }; $("sendGiftBtn").onclick = () => { $("listModal").hidden = true; openGiftDialog(u); }; }
   else if (act === "distance"){ openList("📍 Distance", `<div class="rs-note" style="padding:12px 14px;line-height:1.7">Distance is not available.<br>BD Live Chat does not collect or share users' locations, so the distance to <b>${esc(u)}</b> cannot be shown.</div>`); }
   else if (act === "gift") openGiftDialog(u);
@@ -1633,6 +1633,7 @@ function openRoom(room){
   $("chatTitle").textContent = room.name;
   $("messages").innerHTML = "";
   show("chat");
+  closeCompose(); startPenCycle();
   const myKey = keyOf(me.username);
   me.lastRoom = room.name;
   update(ref(db, "avacsbd/profiles/" + myKey), { room: room.name });
@@ -1799,6 +1800,7 @@ $("pmvAbout").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = t
 $("pmvReply").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = true; $("pmListModal").hidden = true; pmViewKey = null; pmDlgUser = null; if (u) openQuickPm(u); };
 function leaveChat(){
   clearListeners();
+  stopPenCycle(); closeCompose();
   if (chatMode && chatMode.type === "room" && me) remove(ref(db, "avacsbd/members/" + chatMode.id + "/" + keyOf(me.username)));
   chatMode = null;
   $("usersPanel").hidden = true;
@@ -2440,6 +2442,19 @@ $("messages").addEventListener("scroll", () => {
   scrollIdleTimer = setTimeout(() => document.body.classList.remove("scrolling"), 160);
 }, { passive: true });
 $("btnSend").addEventListener("pointerdown", (e) => e.preventDefault());
+// ---------- Floating pen: no fixed message box in a room. The pen floats up
+// for 2 seconds when the room is tapped, and again every 5 seconds; tapping
+// the pen opens the message box, and sending closes it again. ----------
+let penTimer = null, penCycle = null;
+function penAllowed(){ return !!me && chatMode && chatMode.type === "room" && !document.body.classList.contains("compose-open") && !document.querySelector(".modal:not([hidden]), .smodal:not([hidden])"); }
+function showPen(){ if (!penAllowed()) return; const b = $("penBtn"); b.hidden = false; requestAnimationFrame(() => b.classList.add("show")); clearTimeout(penTimer); penTimer = setTimeout(hidePen, 2000); }
+function hidePen(){ const b = $("penBtn"); if (!b) return; b.classList.remove("show"); clearTimeout(penTimer); penTimer = setTimeout(() => { b.hidden = true; }, 300); }
+function startPenCycle(){ stopPenCycle(); penCycle = setInterval(showPen, 5000); showPen(); }
+function stopPenCycle(){ if (penCycle) clearInterval(penCycle); penCycle = null; hidePen(); }
+function openCompose(){ document.body.classList.add("compose-open"); hidePen(); setTimeout(() => $("msgInput").focus(), 60); }
+function closeCompose(){ document.body.classList.remove("compose-open"); }
+$("penBtn").onclick = () => openCompose();
+$("messages").addEventListener("click", () => { if (document.body.classList.contains("compose-open")) closeCompose(); else showPen(); });
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
 let lastRoomSendAt = 0, lastRoomMsgText = "";
 let floodTimes = [], floodBlockUntil = 0;
@@ -2472,6 +2487,7 @@ async function send(){
     update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });
     update(ref(db, "avacsbd/roomstats/" + roomId), { total: increment(1) });
     trimRoomMsgs(roomId);
+    closeCompose();
   }
 }
 
