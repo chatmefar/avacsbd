@@ -2392,7 +2392,7 @@ $("giftPurse").onclick = async () => {
 $("tbCart").onclick = () => openMarket();
 // ---------- Market ads (replaces the old Shop) ----------
 let mkAds = [], mkPage = 1, mkSel = null;
-const MK_PAGE = 8;
+const MK_PAGE = 5;
 function mkDate(t){ const d = new Date(t || Date.now()); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 async function openMarket(){ mkPage = 1; mkSel = null; $("marketModal").hidden = false; $("mkList").innerHTML = `<div class="list-empty">Loading…</div>`; await loadMarket(); }
 const MK_KEEP_MS = 24 * 60 * 60 * 1000;
