@@ -102,7 +102,7 @@ body.in-chat:not(.compose-open) .input-bar { display: none; }
 .pen-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .pen-btn svg { width: 100%; height: 100%; display: block; }
 .mk-addbar { background: linear-gradient(180deg, #6d79f7, #3f4fe0); color: #fff; font-weight: 700; font-size: 15px; padding: 7px 10px; overflow: hidden; white-space: nowrap; cursor: pointer; }
-.mk-addbar span { display: inline-block; padding-left: 100%; animation: newsScroll 10s linear infinite; }
+.mk-addbar span { display: inline-block; }
 .mk-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .mk-table td { padding: 7px 8px; border-bottom: 1px solid #e2e2e2; vertical-align: top; }
 .mk-row { cursor: pointer; background: #fff; }
