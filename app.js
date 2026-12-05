@@ -982,7 +982,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal", "goRoomModal", "inviteModal", "pmListModal", "pmViewModal", "smileyModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "marketModal", "mkAddModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal", "goRoomModal", "inviteModal", "pmListModal", "pmViewModal", "smileyModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -1978,7 +1978,7 @@ const PURSE_ITEMS = [
   ["stats", "Statistics", ""],
   ["transfer", "Transfers to/from user", ""],
   ["history", "Purse services history", ""],
-  ["merchants", "Merchants", ""],
+  ["merchants", "Market", ""],
   ["amount", "Amount in purse", "bal"],
   ["roulette", "Roulette", "Choose"],
   ["lottery", "Lottery", "Choose"],
@@ -2020,7 +2020,7 @@ async function purseActivate(){
   const act = PURSE_ITEMS[purseSel][0];
   if (act === "amount"){ await loadBonus(); openList("🪙 Amount in purse", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Amount in purse: <b>${isSuper() ? "∞ Unlimited" : "🪙 $" + (bonusCache.points || 0)}</b></div>`); }
   else if (act === "stats"){ const st = statsOf(me.username); openList("📊 Statistics", `<div class="rs-note" style="padding:12px 14px;line-height:1.8"><b>${esc(me.username)}</b><br>Room messages: ${st.room}<br>Private messages: ${st.pm}<br>Total messages: ${st.total}<br>Rank: ${(rankOf(st.total) || {}).name || "—"}<br>🪙 $Purse: ${purseText()}</div>`); }
-  else if (act === "merchants") openShop();
+  else if (act === "merchants") openMarket();
   else if (act === "gifts"){
     const gs = await get(ref(db, "avacsbd/gifts/" + keyOf(me.username))).catch(() => null);
     const g = gs && gs.val() ? Object.values(gs.val()).sort((x, y) => y.t - x.t).slice(0, 20) : [];
@@ -2308,9 +2308,6 @@ function doormanGreet(room, name){
   const text = (cfg.text || "Welcome {name}! 👋").split("{name}").join(name).slice(0, 300);
   push(ref(db, "avacsbd/chat/" + room.id), { u: me.username, color: me.color, icon: "🛎️", text, t: Date.now() });
 }
-let giftTo = "";
-let shopGiftSel = -1;
-function openShop(toUser){ giftTo = toUser || ""; renderShop(); $("shopModal").hidden = false; }
 let giftSel = 0, giftTarget = "";
 function openGiftDialog(toUser){
   giftTarget = toUser || ""; giftSel = 0;
@@ -2342,74 +2339,49 @@ $("giftPurse").onclick = async () => {
   toast("\uD83C\uDF81 " + e + " " + n + " sent to " + target.name);
   } finally { window.__giftBusy = false; }
 };
-$("tbCart").onclick = () => openShop();
-$("shopClose").onclick = () => { $("shopModal").hidden = true; };
-async function renderShop(){
-  await loadBonus();
-  const owned = bonusCache.owned || {};
-  const ownedC = bonusCache.ownedColors || {};
-  const pts = bonusCache.points || 0;
-  let h = `<div style="line-height:1.7">Balance: <b>🪙 $${purseText()}</b></div>`;
-  h += `<div class="fld-label" style="margin-top:8px">Name icons</div><div class="shop-grid">`;
-  SHOP_ICONS.forEach(([e, p]) => { const has = !!owned[e]; h += `<button class="shop-item" data-icon="${e}" data-price="${p}">${e}<br><small>${has ? (me.icon === e ? "✔ On" : "Use") : "🪙 $" + p}</small></button>`; });
-  h += `</div><div class="fld-label" style="margin-top:10px">Premium nick colours</div><div class="shop-grid">`;
-  SHOP_COLORS.forEach(([c, n, p]) => { const has = !!ownedC[colKey(c)]; h += `<button class="shop-item" data-color="${c}" data-price="${p}"><span style="color:${c};font-weight:900">Aa</span><br><small>${has ? (me.color === c ? "✔ On" : n) : n + " · 🪙 $" + p}</small></button>`; });
-  h += `</div><div class="fld-label" style="margin-top:10px">Send a gift</div>`;
-  h += `<input id="giftUser" maxlength="20" placeholder="Username or User ID" value="${esc(giftTo)}" style="width:100%;margin-bottom:6px">`;
-  h += `<div class="shop-grid">`;
-  SHOP_GIFTS.forEach(([e, n, p], gi) => { h += `<button class="shop-item${gi === shopGiftSel ? " sel" : ""}" data-gift="${e}" data-gname="${n}" data-price="${p}" data-gi="${gi}">${e}<br><small>${n} · 🪙 $${p}</small></button>`; });
-  h += `</div><button id="shopGiftSend" class="set-btn" style="width:100%;margin-top:8px">🎁 Send gift</button><div class="fld-label" style="margin-top:10px">🎁 Gifts I received</div><div id="myGifts" class="rs-note">Loading…</div>`;
-  $("shopBody").innerHTML = h;
-  get(ref(db, "avacsbd/gifts/" + keyOf(me.username))).then(sn => {
-    const g = sn && sn.val() ? Object.values(sn.val()).sort((x, y) => y.t - x.t).slice(0, 12) : [];
-    const el = $("myGifts"); if (el) el.innerHTML = g.length ? g.map(x => `${esc(x.gift || "")} ${esc(x.name || "")} — from <b>${esc(x.from)}</b>`).join("<br>") : "No gifts yet.";
-  }).catch(() => {});
-  $("shopBody").querySelectorAll("[data-icon]").forEach(b => b.onclick = async () => {
-    if (window.__shopBusy) return; window.__shopBusy = true;
-    try {
-    const e = b.dataset.icon, p = +b.dataset.price;
-    await loadBonus();
-    if (!(bonusCache.owned || {})[e]){ if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["owned/" + e]: true } : { points: increment(-p), ["owned/" + e]: true }); }
-    purseLog("🛒 Bought the " + e + " name icon (🪙 $" + p + ")"); me.icon = e; await api({ action: "updateprofile", user: me.username, token, icon: e }).catch(() => null); publishProfile(); toast(e + " is now your name icon"); renderShop();
-    } finally { window.__shopBusy = false; }
-  });
-  $("shopBody").querySelectorAll("[data-color]").forEach(b => b.onclick = async () => {
-    if (window.__shopBusy) return; window.__shopBusy = true;
-    try {
-    const c = b.dataset.color, p = +b.dataset.price;
-    await loadBonus();
-    if (!(bonusCache.ownedColors || {})[colKey(c)]){ if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), isSuper() ? { ["ownedColors/" + colKey(c)]: true } : { points: increment(-p), ["ownedColors/" + colKey(c)]: true }); }
-    purseLog("🛒 Bought a premium nick colour (🪙 $" + p + ")"); me.color = c; await api({ action: "updateprofile", user: me.username, token, color: c }).catch(() => null); publishProfile(); renderProfile(); toast("Nick colour changed"); renderShop();
-    } finally { window.__shopBusy = false; }
-  });
-  $("shopBody").querySelectorAll("[data-gift]").forEach(b => b.onclick = () => {
-    const gi = +b.dataset.gi;
-    if (shopGiftSel === gi){ const s = $("shopGiftSend"); if (s) s.click(); return; }
-    shopGiftSel = gi;
-    $("shopBody").querySelectorAll("[data-gift]").forEach(x => x.classList.toggle("sel", +x.dataset.gi === gi));
-  });
-  $("shopGiftSend").onclick = async () => {
-    if (window.__shopBusy) return; window.__shopBusy = true;
-    try {
-    if (shopGiftSel < 0) return toast("Choose a gift first");
-    const [ge, gn, p] = SHOP_GIFTS[shopGiftSel];
-    const to = $("giftUser").value.trim();
-    if (!to) return toast("Write the username or user ID first");
-    if (to.toLowerCase() === me.username.toLowerCase()) return toast("You cannot gift yourself");
-    const target = await resolveUser(to);
-    if (!target) return toast("User not found");
-    if (target.key === keyOf(me.username)) return toast("You cannot gift yourself");
-    await loadBonus();
-    if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points \u2014 you have \uD83E\uDE99 $" + (bonusCache.points || 0));
-    if (!isSuper()) await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-p) });
-    push(ref(db, "avacsbd/gifts/" + target.key), { from: me.username, gift: ge, name: gn, t: Date.now() });
-    purseLog("\uD83C\uDF81 Sent a " + gn + " to " + target.name + " (\uD83E\uDE99 $" + p + ")");
-    toast("\uD83C\uDF81 " + ge + " " + gn + " sent to " + target.name);
-    renderShop();
-    } finally { window.__shopBusy = false; }
-  };
+$("tbCart").onclick = () => openMarket();
+// ---------- Market ads (replaces the old Shop) ----------
+let mkAds = [], mkPage = 1, mkSel = null;
+const MK_PAGE = 8;
+function mkDate(t){ const d = new Date(t || Date.now()); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+async function openMarket(){ mkPage = 1; mkSel = null; $("marketModal").hidden = false; $("mkList").innerHTML = `<div class="list-empty">Loading…</div>`; await loadMarket(); }
+async function loadMarket(){
+  const sn = await get(ref(db, "avacsbd/market")).catch(() => null);
+  const v = sn && sn.exists() ? sn.val() : {};
+  mkAds = Object.entries(v || {}).map(([id, a]) => ({ id, ...(a || {}) })).filter(a => a.text).sort((a, b) => (b.t || 0) - (a.t || 0));
+  renderMarket();
 }
-
+function renderMarket(){
+  const box = $("mkList");
+  const pages = Math.max(1, Math.ceil(mkAds.length / MK_PAGE));
+  if (mkPage > pages) mkPage = pages;
+  const rows = mkAds.slice((mkPage - 1) * MK_PAGE, mkPage * MK_PAGE);
+  if (!rows.length){ box.innerHTML = `<div class="list-empty">No ads yet — add yours!</div>`; return; }
+  box.innerHTML = `<table class="mk-table"><tbody>${rows.map(a => `<tr class="mk-row${mkSel === a.id ? " sel" : ""}" data-id="${a.id}"><td>${esc(a.text)}<br><small>by <b>${esc(a.u || "")}</b></small></td><td class="mk-price">🪙 $${a.price}</td><td class="mk-date">${mkDate(a.t)}</td></tr>`).join("")}</tbody></table>`;
+  box.querySelectorAll(".mk-row").forEach(r => r.onclick = () => { if (mkSel === r.dataset.id) chooseAd(); else { mkSel = r.dataset.id; renderMarket(); } });
+}
+function chooseAd(){
+  const a = mkAds.find(x => x.id === mkSel); if (!a) return;
+  const mine = !!me && a.u === me.username;
+  openList("📢 Advertisement", `<div class="rs-note" style="padding:12px 14px;line-height:1.8">${esc(a.text)}<br>Price: <b>🪙 $${a.price}</b><br>Seller: <b>${esc(a.u || "")}</b><br>Date: ${mkDate(a.t)}</div><div style="padding:0 14px 12px;display:flex;gap:8px;flex-wrap:wrap"><button id="mkAbout" class="set-btn">👤 About user</button><button id="mkPm" class="set-btn">✉️ Private message</button>${mine ? '<button id="mkDel" class="set-btn">🗑 Remove ad</button>' : ""}</div>`);
+  $("mkAbout").onclick = () => { $("listModal").hidden = true; showProfile(a.u); };
+  $("mkPm").onclick = () => { $("listModal").hidden = true; $("marketModal").hidden = true; openQuickPm(a.u); };
+  if (mine){ const d = $("mkDel"); if (d) d.onclick = async () => { await remove(ref(db, "avacsbd/market/" + a.id)).catch(() => {}); $("listModal").hidden = true; toast("Ad removed"); loadMarket(); }; }
+}
+$("mkClose").onclick = () => { $("marketModal").hidden = true; };
+$("mkChoose").onclick = () => { if (mkSel) chooseAd(); else toast("Choose an ad first"); };
+$("mkNext").onclick = () => { const pages = Math.max(1, Math.ceil(mkAds.length / MK_PAGE)); mkPage = mkPage >= pages ? 1 : mkPage + 1; mkSel = null; renderMarket(); };
+$("mkAddBar").onclick = () => { $("mkText").value = ""; $("mkPrice").value = ""; $("mkAddModal").hidden = false; };
+$("mkAddClose").onclick = () => { $("mkAddModal").hidden = true; };
+$("mkPost").onclick = async () => {
+  const text = $("mkText").value.trim(), price = parseInt($("mkPrice").value, 10);
+  if (!text) return errorDialog("Write your ad text");
+  if (!price || price < 1) return errorDialog("Write a correct price");
+  if (mkAds.filter(a => a.u === me.username).length >= 5) return errorDialog("You already have 5 ads — remove one first.");
+  const btn = $("mkPost"); setBusy(btn, true);
+  await push(ref(db, "avacsbd/market"), { u: me.username, text: text.slice(0, 80), price, t: Date.now() }).catch(() => null);
+  setBusy(btn, false); $("mkAddModal").hidden = true; toast("✔ Ad posted"); mkPage = 1; loadMarket();
+};
 let ppTimer = null, notifQ = [], notifBusy = false;
 function notifyPopup(title, html){
   notifQ.push({ title, html });
