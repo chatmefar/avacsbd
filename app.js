@@ -1119,7 +1119,7 @@ function profCardHTML(info, own){
   let h = `<table class="cp-table"><tbody>`;
   h += row("Nick", `<b style="color:${cssColor(info.color)}">${esc(info.u)}</b>`);
   if (isOwn) h += row("Password", "********");
-  h += row("Photo", safePhoto(info.photo) ? `<img class="cp-photo" src="${safePhoto(info.photo)}" alt="photo">` : "Not available");
+  h += row("Photo", safePhoto(info.photo) ? "Available" : "No photo");
   h += row("📷 Photoalbums", String(info.albums != null ? info.albums : 0));
   h += row("Gender", txt(info.gender));
   h += row("Avatar", info.icon ? esc(info.icon) : "Not chosen");
@@ -1749,7 +1749,7 @@ async function showProfile(mb, fromContacts){
   profUser = info.u;
   $("profBody").innerHTML = profCardHTML(info, false);
   const vrows = $("profBody").querySelectorAll(".cp-table tr");
-  if (vrows[1] && info.photo){ vrows[1].style.cursor = "pointer"; vrows[1].onclick = () => openList("\uD83D\uDCF7 Photo of " + info.u, `<div style="padding:10px;text-align:center"><img src="${safePhoto(info.photo)}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); }
+  if (vrows[1] && info.photo){ vrows[1].style.cursor = "pointer"; vrows[1].onclick = () => { openList("\uD83D\uDCF7 Photo of " + info.u, `<div class="comm-item" id="vpBtn">\uD83D\uDCF7 View photo</div>`); const vb = $("vpBtn"); if (vb) vb.onclick = () => openList("\uD83D\uDCF7 Photo of " + info.u, `<div style="padding:10px;text-align:center"><img src="${safePhoto(info.photo)}" style="max-width:100%;border-radius:8px" alt="photo"></div>`); }; }
   if (vrows[2]){ vrows[2].style.cursor = "pointer"; vrows[2].onclick = () => openAlbums(info.u, false); }
   wireProfileSelection($("profBody"));
   $("profMsg").style.display = info.u === me.username ? "none" : "";
