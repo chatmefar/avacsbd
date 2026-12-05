@@ -11,6 +11,8 @@ const $ = (id) => document.getElementById(id);
 (function(){ const hideSplash = () => { const sp = $("splash"); if (!sp || sp.dataset.done) return; sp.dataset.done = 1; sp.classList.add("hide"); setTimeout(() => sp.remove(), 450); };
   setTimeout(hideSplash, 1500); document.addEventListener("DOMContentLoaded", () => { const sp = $("splash"); if (sp) sp.addEventListener("click", hideSplash); }); })();
 const BACKEND = window.AVACS_BACKEND_URL;
+function setConn(on){ const c = $("connecting"); if (c) c.hidden = !on; }
+try { if (localStorage.getItem("avacsbd_session")) setConn(true); } catch (e) {}
 const COLORS = ["#1663c7", "#e0342b", "#177245", "#a259d9", "#f08c00", "#e0218a", "#00838f", "#5d4037"];
 let DEFAULT_ROOMS = [
   { id: "bangladesh", name: "🇧🇩 Bangladesh", topic: "Bangladeshi adda — sobai welcome" },
@@ -115,6 +117,7 @@ async function startSession(profile, tok){
     else if (place && place.type === "room" && place.id && place.name) openRoom({ id: place.id, name: place.name, topic: place.topic || "" });
     else openRoom(homeRoom);
   }
+  setConn(false);
 }
 
 // ---------- App settings (classic AVACS dialog) ----------
@@ -219,13 +222,15 @@ $("regEnter").onclick = async () => {
   const user = $("regNick").value.trim(), pass = $("regPass2").value;
   if (!user || !pass) return errorDialog("Nick and password needed");
   const btn = $("regEnter"); setBusy(btn, true);
+  $("connectModal").hidden = true; setConn(true);
   const r = await api({ action: "login", user, pass }).catch(() => null);
   if (r && r.ok){
-    setBusy(btn, false); $("connectModal").hidden = true;
+    setBusy(btn, false);
     startSession(r.profile, r.token);
     toast("Welcome back, " + r.profile.username + "! 👋");
     return;
   }
+  setConn(false); $("connectModal").hidden = false;
   if (r && !r.ok && r.error === "User not found"){
     setBusy(btn, false);
     noAccountDialog(user);
@@ -315,6 +320,7 @@ $("aboutClose").onclick = () => $("aboutModal").hidden = true;
 $("aboutOk").onclick = () => $("aboutModal").hidden = true;
 $("exitBack").onclick = () => { location.reload(); };
 function enterEntry(){
+  setConn(false);
   document.body.classList.add("at-entry");
   startGuestPreview();
 }
