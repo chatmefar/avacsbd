@@ -85,7 +85,7 @@ async function startSession(profile, tok){
   set(pres, { u: me.username, t: serverTimestamp() });
   publishProfile();
   loadIgnores();
-  const profP = get(ref(db, "avacsbd/profiles/" + myKey)); profP.then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; me.inv = !!v.inv; me.pmcolor = v.pmcolor || ""; if (v.roombg) me.roombg = v.roombg; if (typeof applyRoomBg === "function") applyRoomBg(); renderProfile(); } }).catch(() => {});
+  const profP = get(ref(db, "avacsbd/profiles/" + myKey)); profP.then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; me.inv = !!v.inv; me.pmcolor = v.pmcolor || ""; if (v.roombg) me.roombg = v.roombg; renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
@@ -1130,7 +1130,7 @@ function profCardHTML(info, own){
   h += row("Gender", txt(info.gender));
   h += row("Avatar", info.icon ? esc(info.icon) : "Not chosen");
   h += row("Nick color", info.color ? esc(String(info.color).toUpperCase()) : "\u2014");
-  if (isOwn) h += row("\uD83C\uDFA8 Chat room color", info.roombg ? `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #9db4cc;vertical-align:-2px;background:${cssColor(info.roombg, "transparent")}"></span> ${esc(String(info.roombg).toUpperCase())}` : "Default");
+  if (isOwn) h += row("\uD83C\uDFA8 Message text color", info.roombg ? `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #9db4cc;vertical-align:-2px;background:${cssColor(info.roombg, "transparent")}"></span> ${esc(String(info.roombg).toUpperCase())}` : "Default");
   h += row("Personal", txt(info.about));
   h += row("City", txt(info.city));
   h += row("Country/region", txt(info.country ? String(info.country).toUpperCase() : ""));
@@ -1423,10 +1423,10 @@ function openRowEditor(i){
     return;
   }
   if (i === 7){
-    const ROOM_COLORS = ["#bcc9c0", "#dceeff", "#ffffff", "#fff3cd", "#ffe3ec", "#d9f2d9", "#e6e0ff", "#cfd8dc"];
+    const ROOM_COLORS = COLORS;
     feState = { kind: "roomcolor", value: me.roombg || "" };
-    const curC = me.roombg && !ROOM_COLORS.includes(me.roombg) ? me.roombg : "#8ecae6";
-    feOpen("\uD83C\uDFA8 Chat room color", `<div class="comm-item${feState.value === "" ? " sel" : ""}" data-v="" style="text-align:center">Default (room\u2019s own colour)</div><div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 2px 4px">` + ROOM_COLORS.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-v="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div><div style="margin-top:8px;border-top:1px solid #dfe7f5;padding-top:10px"><div style="font-weight:700;margin-bottom:6px">Custom color (RGB) \u2014 free</div>` + rgbBoardHTML(curC) + `</div>`);
+    const curC = me.roombg && !ROOM_COLORS.includes(me.roombg) ? me.roombg : "#1663c7";
+    feOpen("\uD83C\uDFA8 Message text color", `<div class="comm-item${feState.value === "" ? " sel" : ""}" data-v="" style="text-align:center">Default</div><div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 2px 4px">` + ROOM_COLORS.map(c => `<button type="button" class="cdot${c === feState.value ? " sel" : ""}" data-v="${c}" style="background:${c}" aria-label="colour"></button>`).join("") + `</div><div style="margin-top:8px;border-top:1px solid #dfe7f5;padding-top:10px"><div style="font-weight:700;margin-bottom:6px">Custom color (RGB) \u2014 free</div>` + rgbBoardHTML(curC) + `</div>`);
     $("feBody").querySelectorAll("[data-v]").forEach(el => el.onclick = () => {
       if (el.classList.contains("sel")){ $("feOk").click(); return; }
       feState.value = el.dataset.v;
@@ -1446,8 +1446,8 @@ async function feSaveRoomColor(){
   const v = feState.value || "";
   me.roombg = v || null;
   await update(ref(db, "avacsbd/profiles/" + keyOf(me.username)), { roombg: v || null }).catch(() => {});
-  applyRoomBg(); renderProfile(); feClose();
-  toast("\uD83C\uDFA8 Chat room color saved");
+  renderProfile(); feClose();
+  toast("\uD83C\uDFA8 Message text color saved");
 }
 async function feSaveColor(){
   const v = feState.value;
@@ -1621,7 +1621,8 @@ function addMsg(m, target){
   const d = document.createElement("div"); d.className = "msg";
   const col = cssColor(m.color);
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  d.innerHTML = `${iconHtml(m, true)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${col}">${esc(m.text)}</span><span class="time">${time}</span>`;
+  const tcCol = m.tc ? cssColor(m.tc, col) : col;
+  d.innerHTML = `${iconHtml(m, true)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${tcCol}">${esc(m.text)}</span><span class="time">${time}</span>`;
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   const nickEl = d.querySelector(".nick");
   if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (me) openChatMenu(m.u); };
@@ -2567,7 +2568,7 @@ async function send(){
     }
   }
   const m = { u: me.username, color: me.color, icon: me.icon || "", text, t: Date.now() };
-  if (me.pmcolor) m.tc = me.pmcolor;
+  if (me.roombg) m.tc = me.roombg;
   const statInc = { u: me.username, room: increment(1) };
   if (chatMode.type === "room"){
     const roomId = chatMode.id;
@@ -2704,7 +2705,6 @@ const canModerate = () => isSuper() || isRoomAdmin() || isModerator();
 function rsRef(){ return ref(db, "avacsbd/roomsettings/" + chatMode.id); }
 function applyRoomBg(){
   const box = $("messages");
-  if (me && me.roombg){ box.style.backgroundImage = ""; box.style.backgroundColor = me.roombg; return; }
   if (roomSettings.img){
     box.style.backgroundImage = "url(" + roomSettings.img + ")";
     box.style.backgroundSize = "cover";
