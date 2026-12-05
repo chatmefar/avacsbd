@@ -2631,7 +2631,6 @@ async function send(){
     update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(1) });
     update(ref(db, "avacsbd/roomstats/" + roomId), { total: increment(1) });
     trimRoomMsgs(roomId);
-    closeCompose();
   }
 }
 
