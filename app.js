@@ -639,6 +639,7 @@ async function showRoomInfo(room){
     + row("Online now", "👥 " + online)
     + row("Messages today", todayMsgs)
     + `</tbody></table>`
+    + ((isSuper() || (!!me && roomAdminName(rsVal) === me.username)) && chatMode && chatMode.type === "room" && chatMode.id === room.id ? `<div style="padding:4px 0 8px"><button id="riSettings" class="set-btn" style="width:100%">\u2699\uFE0F Room settings</button></div>` : ``)
     + `<div style="padding:4px 0 8px"><button id="riMods" class="set-btn" style="width:100%">\uD83D\uDEE1\uFE0F Moderator list</button></div>`
     + `<div style="padding:0 0 8px"><button id="riFav" class="set-btn" style="width:100%">${favRooms[room.id] ? "\u2B50 Remove from favourites" : "\u2B50 Add to favourites"}</button></div>`
     + (isSuper() ? `<div style="padding:0 0 8px"><button id="riAdmin" class="set-btn" style="width:100%">\uD83D\uDC51 Make room admin</button></div>` : ``)
@@ -647,6 +648,7 @@ async function showRoomInfo(room){
   $("riBody").innerHTML = html;
   const raBtn = $("riAdmin"); if (raBtn) raBtn.onclick = () => openMakeAdmin(window.__riRoom, window.__riRs);
   const rdBtn = $("riDelete"); if (rdBtn) rdBtn.onclick = () => confirmDeleteRoom(room);
+  const rsBtn2 = $("riSettings"); if (rsBtn2) rsBtn2.onclick = () => { $("roomInfoModal").hidden = true; openRoomSettings(); };
   const rmBtn = $("riMods"); if (rmBtn) rmBtn.onclick = () => openModList(window.__riRoom, window.__riRs);
   const rfBtn = $("riFav"); if (rfBtn) rfBtn.onclick = async () => { const k = keyOf(me.username); if (favRooms[room.id]){ delete favRooms[room.id]; await remove(ref(db, "avacsbd/favourites/" + k + "/" + room.id)).catch(() => {}); rfBtn.textContent = "\u2B50 Add to favourites"; toast("Removed from favourites"); } else { favRooms[room.id] = { name: room.name }; await set(ref(db, "avacsbd/favourites/" + k + "/" + room.id), { name: room.name }).catch(() => {}); rfBtn.textContent = "\u2B50 Remove from favourites"; toast("\u2B50 Added to favourites"); } };
   $("riVote").textContent = myVote ? "Voted ✔" : "Vote!";
