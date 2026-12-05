@@ -1737,7 +1737,7 @@ async function openRoom(room){
     const hasAcc = !!(chk[0] && chk[0].exists());
     const hasInv = !!(chk[1] && chk[1].exists());
     if (!hasAcc && !hasInv){ errorDialog("\uD83D\uDD12 This is a private room \u2014 you can enter only with an invitation from the room owner."); return; }
-    if (!hasAcc && hasInv) set(ref(db, "avacsbd/roomsettings/" + room.id + "/access/" + myK2), { u: me.username, t: Date.now() }).catch(() => {});
+    if (!hasAcc && hasInv){ set(ref(db, "avacsbd/roomsettings/" + room.id + "/access/" + myK2), { u: me.username, t: Date.now() }).catch(() => {}); remove(ref(db, "avacsbd/invites/" + myK2 + "/" + room.id)).catch(() => {}); }
   }
   const prevRoom = (chatMode && chatMode.type === "room" && chatMode.id !== room.id) ? { id: chatMode.id, name: chatMode.name } : null;
   leaveChat();
@@ -1915,7 +1915,12 @@ $("pmvReply").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = t
 function leaveChat(){
   clearListeners();
   stopPenCycle(); closeCompose();
-  if (chatMode && chatMode.type === "room" && me) remove(ref(db, "avacsbd/members/" + chatMode.id + "/" + keyOf(me.username)));
+  if (chatMode && chatMode.type === "room" && me){
+    remove(ref(db, "avacsbd/members/" + chatMode.id + "/" + keyOf(me.username)));
+    const leavingRoom = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === chatMode.id);
+    if (leavingRoom && leavingRoom.priv && !isSuper() && (leavingRoom.owner || "").toLowerCase() !== me.username.toLowerCase())
+      remove(ref(db, "avacsbd/roomsettings/" + chatMode.id + "/access/" + keyOf(me.username))).catch(() => {});
+  }
   chatMode = null;
   $("usersPanel").hidden = true;
 }

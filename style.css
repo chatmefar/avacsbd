@@ -146,7 +146,7 @@ body.scrolling .news-scroll span { animation-play-state: paused; }
 .rs-row input[type="color"] { width: 52px; height: 36px; border: 1px solid #c8dcf2; border-radius: 8px; background: #fff; padding: 2px; cursor: pointer; }
 .rs-note { color: #54687e; font-size: 12.5px; margin-top: 6px; }
 .rs-admin-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #eef4fb; font-size: 14px; }
-.admin-crown { display: inline-block; animation: crownGlow 1.1s ease-in-out infinite; }
+.admin-crown { display: inline-block; }
 @keyframes crownGlow { 0%, 100% { filter: drop-shadow(0 0 1px #ffd700); transform: scale(1); } 50% { filter: drop-shadow(0 0 7px #ffd700); transform: scale(1.3) rotate(-6deg); } }
 .room-crown { display: inline-block; filter: grayscale(100%); opacity: .55; font-size: .85em; }
 .rank-crown { display: inline-block; }
