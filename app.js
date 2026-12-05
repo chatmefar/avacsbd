@@ -407,12 +407,12 @@ function dlgRoomRow(room){
 function catRow(label, key){
   const row = document.createElement("div"); row.className = "rrow cat" + (dlgCatSel === key ? " sel" : "");
   row.innerHTML = `<span class="rrow-name">${label}</span>`;
-  row.onclick = () => { dlgSelType = "cat"; if (dlgCatSel === key){ if (dlgFilter !== key){ dlgFilter = key; dlgPage = 1; renderRoomsDlg(); } else renderRoomsDlg(); } else { dlgCatSel = key; renderRoomsDlg(); } };
+  row.onclick = () => { dlgSelType = "cat"; if (key === "private" && dlgCatSel === "private"){ openPrivateDlg(); return; } if (dlgCatSel === key){ if (dlgFilter !== key){ dlgFilter = key; dlgPage = 1; renderRoomsDlg(); } else renderRoomsDlg(); } else { dlgCatSel = key; renderRoomsDlg(); } };
   return row;
 }
 function renderRoomsDlg(){
   const box = $("roomsListDlg"); box.innerHTML = "";
-  const all = [...DEFAULT_ROOMS, ...customRooms];
+  const all = [...DEFAULT_ROOMS, ...customRooms].filter(r => !r.priv);
   if (dlgFilter === "public" && dlgPage === 1 && !dlgSearch){
     const top3 = [...all].sort((a, b) => (roomTotalCount[b.id] || 0) - (roomTotalCount[a.id] || 0)).filter(r => (roomTotalCount[r.id] || 0) > 0).slice(0, 3);
     if (top3.length){
@@ -433,7 +433,7 @@ function renderRoomsDlg(){
   else if (dlgFilter === "owner") list = all.filter(r => adminRooms[r.id] || (r.owner || "").toLowerCase() === me.username.toLowerCase());
   else if (dlgFilter === "created") list = customRooms.filter(r => (r.owner || "").toLowerCase() === me.username.toLowerCase());
   else if (dlgFilter === "mod") list = all.filter(r => modRooms[r.id]);
-  else if (dlgFilter === "private") list = [];
+  else if (dlgFilter === "private") list = customRooms.filter(r => r.priv && (r.owner || "").toLowerCase() === me.username.toLowerCase());
   else list = all;
   if (dlgSearch){ const q = dlgSearch.toLowerCase(); list = list.filter(r => r.name.toLowerCase().includes(q) || String(r.serial) === q || r.id.toLowerCase().includes(q)); }
   list = [...list].sort(byMsgCount);
@@ -458,8 +458,48 @@ function renderRoomsDlg(){
   box.appendChild(f);
 }
 function enterDlgRoom(room){ $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true; if (!(chatMode && chatMode.type === "room" && chatMode.id === room.id)) openRoom(room); }
+// ---------- Private rooms dialog (create + my private rooms) ----------
+let privSel = null, privListCache = [], privInvCache = {};
+function renderPrivList(){
+  const box = $("privList"); box.innerHTML = "";
+  if (!privListCache.length){ box.innerHTML = '<div class="rs-note" style="padding:10px 12px">No private rooms yet. Create one \u2014 only people you invite can enter it.</div>'; return; }
+  privListCache.forEach(r => {
+    const row = document.createElement("div"); row.className = "rrow" + (privSel === r.id ? " sel" : "");
+    const tag = (r.owner || "").toLowerCase() === me.username.toLowerCase() ? " \u00B7 your room" : (privInvCache[r.id] ? " \u00B7 invited by " + (privInvCache[r.id].from || "someone") : "");
+    row.innerHTML = `<span class="rrow-name">\uD83D\uDD12 ${esc(r.name)} <span class="rrow-id">ID: ${r.serial}${esc(tag)}</span></span><span class="rrow-count" id="pdc-${r.id}">\u2026</span>`;
+    row.onclick = () => { if (privSel === r.id) enterPrivRoom(r); else { privSel = r.id; renderPrivList(); } };
+    box.appendChild(row);
+    get(ref(db, "avacsbd/members/" + r.id)).then(s2 => { const el = $("pdc-" + r.id); if (el) el.textContent = "\uD83D\uDC65 " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
+  });
+}
+async function openPrivateDlg(){
+  privSel = null;
+  $("privList").innerHTML = '<div class="rs-note" style="padding:10px 12px">Loading\u2026</div>';
+  $("privModal").hidden = false;
+  await loadRooms();
+  const myK = keyOf(me.username);
+  const pr = await Promise.all([
+    get(ref(db, "avacsbd/roomsettings")).catch(() => null),
+    get(ref(db, "avacsbd/invites/" + myK)).catch(() => null)
+  ]);
+  const rsAll = (pr[0] && pr[0].val()) || {};
+  privInvCache = (pr[1] && pr[1].val()) || {};
+  privListCache = customRooms.filter(r => r.priv).filter(r =>
+    isSuper() ||
+    (r.owner || "").toLowerCase() === me.username.toLowerCase() ||
+    (rsAll[r.id] && rsAll[r.id].access && rsAll[r.id].access[myK]) ||
+    privInvCache[r.id]
+  ).sort(byMsgCount);
+  renderPrivList();
+}
+function enterPrivRoom(r){ $("privModal").hidden = true; $("roomsModal").hidden = true; if (!(chatMode && chatMode.type === "room" && chatMode.id === r.id)) openRoom(r); }
+$("privClose").onclick = () => { $("privModal").hidden = true; };
+$("privCloseBtn").onclick = () => { $("privModal").hidden = true; };
+$("privEnter").onclick = () => { const r = privListCache.find(x => x.id === privSel); if (r) enterPrivRoom(r); else toast("Select a room first"); };
+$("privCreate").onclick = () => { openCreateRoom(true); };
 $("dlgSearchIn").addEventListener("input", () => { dlgSearch = $("dlgSearchIn").value; dlgPage = 1; renderRoomsDlg(); });
 $("rmEnter").onclick = () => {
+  if (dlgSelType === "cat" && dlgCatSel === "private"){ openPrivateDlg(); return; }
   if (dlgSelType === "room" && dlgSelRoom){ const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === dlgSelRoom); if (room){ enterDlgRoom(room); return; } }
   if (dlgFilter !== dlgCatSel){ dlgFilter = dlgCatSel; dlgPage = 1; renderRoomsDlg(); }
   else toast("Select a room first");
@@ -479,7 +519,7 @@ $("rmmOk").onclick = () => { if (rmmSel) rmmActivate(rmmSel); };
 function rmmActivate(act){
   const all = [...DEFAULT_ROOMS, ...customRooms];
   const sel = all.find(r => r.id === dlgSelRoom);
-  if (act === "create"){ $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true; $("roomModal").hidden = false; }
+  if (act === "create"){ $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true; openCreateRoom(false); }
   else if (act === "next"){ $("roomsMenuModal").hidden = true; dlgPage++; renderRoomsDlg(); }
   else if (act === "fav"){
     if (!sel) return toast("Select a room first");
@@ -875,8 +915,9 @@ function showNextInvite(){
 $("invGo").onclick = async () => {
   const cur = invCurrent; invCurrent = null; $("inviteModal").hidden = true;
   if (cur){
-    await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + cur.key)).catch(() => {});
     const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === cur.v.roomId);
+    if (room && room.priv) await set(ref(db, "avacsbd/roomsettings/" + room.id + "/access/" + keyOf(me.username)), { u: me.username, t: Date.now() }).catch(() => {});
+    await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + cur.key)).catch(() => {});
     if (!room) toast("That room no longer exists");
     else if (chatMode && chatMode.type === "room" && chatMode.id === room.id) toast("You are already in this room");
     else openRoom(room);
@@ -901,7 +942,7 @@ async function openInvites(){
   const inv = (s && s.val() ? Object.entries(s.val()) : []).filter(([k, v]) => { if (v && v.t && v.t < cutI){ remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + k)).catch(() => {}); return false; } return true; });
   if (!inv.length){ openList("✉️ Invitations to rooms", "<div class='list-empty'>No invitations right now.</div>"); return; }
   openList("✉️ Invitations to rooms", inv.map(([k, v]) => `<div class="cb-row"><span class="cb-name">✉️ <b>${esc(v.from || "")}</b> invited you to '${esc(v.roomName || "")}'</span><span><button class="mini-btn blue" data-join="${k}">Join</button> <button class="mini-btn" data-dis="${k}">✕</button></span></div>`).join(""));
-  $("listBody").querySelectorAll("[data-join]").forEach(b => b.onclick = async () => { const foundJ = inv.find(x => x[0] === b.dataset.join); if (!foundJ) return; const v = foundJ[1]; await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.join)); $("listModal").hidden = true; const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === v.roomId); if (room) openRoom(room); else toast("That room no longer exists"); });
+  $("listBody").querySelectorAll("[data-join]").forEach(b => b.onclick = async () => { const foundJ = inv.find(x => x[0] === b.dataset.join); if (!foundJ) return; const v = foundJ[1]; const room = [...DEFAULT_ROOMS, ...customRooms].find(r => r.id === v.roomId); if (room && room.priv) await set(ref(db, "avacsbd/roomsettings/" + room.id + "/access/" + keyOf(me.username)), { u: me.username, t: Date.now() }).catch(() => {}); await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.join)); $("listModal").hidden = true; if (room) openRoom(room); else toast("That room no longer exists"); });
   $("listBody").querySelectorAll("[data-dis]").forEach(b => b.onclick = async () => { await remove(ref(db, "avacsbd/invites/" + keyOf(me.username) + "/" + b.dataset.dis)); openInvites(); });
 }
 $("cbInfo").onclick = cbInfo;
@@ -1551,7 +1592,7 @@ function renderRooms(){
     rows.sort((x, y) => (roomMsgCount[y.dataset.rid] || 0) - (roomMsgCount[x.dataset.rid] || 0));
     rows.forEach(r => { list.appendChild(r); const el = r.querySelector(".room-topic"); if (el && !el.dataset.done){ el.dataset.done = 1; el.textContent += " · 💬 " + (roomMsgCount[r.dataset.rid] || 0); } });
   });
-  [...DEFAULT_ROOMS, ...customRooms].forEach(room => {
+  [...DEFAULT_ROOMS, ...customRooms.filter(r => !r.priv)].forEach(room => {
     const row = document.createElement("div"); row.className = "room-row"; row.dataset.rid = room.id;
     row.innerHTML = `<div><div class="room-name">${esc(room.name)}</div><div class="room-topic">${esc(room.topic || "")} · ID: ${room.serial}</div></div><div class="room-count" id="rc-${room.id}">…</div>`;
     row.onclick = () => openRoom(room);
@@ -1559,13 +1600,16 @@ function renderRooms(){
     get(ref(db, "avacsbd/members/" + room.id)).then(s2 => { const el = $("rc-" + room.id); if (el) el.textContent = "\u{1F465} " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {});
   });
 }
-$("btnCreateRoom").onclick = () => $("roomModal").hidden = false;
+let creatingPrivate = false;
+function openCreateRoom(priv){ creatingPrivate = !!priv; document.querySelector("#roomModal h3").textContent = priv ? "\uD83D\uDD12 Create private room" : "\u2795 Create your room"; $("roomModal").hidden = false; }
+$("btnCreateRoom").onclick = () => openCreateRoom(false);
 $("btnRoomCancel").onclick = () => $("roomModal").hidden = true;
 $("btnRoomCreate").onclick = async () => {
   const name = $("newRoomName").value.trim(); if (!name) return toast("Room name needed");
-  const r = await api({ action: "createroom", user: me.username, token, name, topic: $("newRoomTopic").value.trim() }).catch(() => null);
+  const r = await api({ action: "createroom", user: me.username, token, name, topic: $("newRoomTopic").value.trim(), priv: creatingPrivate ? "1" : "" }).catch(() => null);
   if (!r || !r.ok) return toast(r ? r.error : "Server problem");
-  $("roomModal").hidden = true; $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true;
+  $("roomModal").hidden = true; $("roomsModal").hidden = true; $("roomsMenuModal").hidden = true; $("privModal").hidden = true;
+  if (creatingPrivate) r.room.priv = true;
   set(ref(db, "avacsbd/roommeta/" + r.room.id), { lang: $("newRoomLang").value, created: Date.now() });
   customRooms.push(r.room); assignSerials(); renderRooms();
   openRoom(r.room);
@@ -1682,8 +1726,19 @@ window.addEventListener("popstate", () => {
   }
   history.pushState({ av: "chat" }, ""); chatPushed = true;
 });
-function openRoom(room){
+async function openRoom(room){
   if (deletedRooms[room.id]){ room = DEFAULT_ROOMS[0] || customRooms[0]; if (!room){ toast("No rooms available"); return; } }
+  if (room.priv && me && !isSuper() && (room.owner || "").toLowerCase() !== me.username.toLowerCase()){
+    const myK2 = keyOf(me.username);
+    const chk = await Promise.all([
+      get(ref(db, "avacsbd/roomsettings/" + room.id + "/access/" + myK2)).catch(() => null),
+      get(ref(db, "avacsbd/invites/" + myK2 + "/" + room.id)).catch(() => null)
+    ]);
+    const hasAcc = !!(chk[0] && chk[0].exists());
+    const hasInv = !!(chk[1] && chk[1].exists());
+    if (!hasAcc && !hasInv){ errorDialog("\uD83D\uDD12 This is a private room \u2014 you can enter only with an invitation from the room owner."); return; }
+    if (!hasAcc && hasInv) set(ref(db, "avacsbd/roomsettings/" + room.id + "/access/" + myK2), { u: me.username, t: Date.now() }).catch(() => {});
+  }
   const prevRoom = (chatMode && chatMode.type === "room" && chatMode.id !== room.id) ? { id: chatMode.id, name: chatMode.name } : null;
   leaveChat();
   localStorage.setItem("avacsbd_place", JSON.stringify({ type: "room", id: room.id, name: room.name, topic: room.topic || "" }));

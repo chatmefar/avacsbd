@@ -277,7 +277,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=195"></script>
+<script type="module" src="app.js?v=196"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -385,6 +385,16 @@
     <div id="dlgSearchRow" class="dlg-search" hidden><input id="dlgSearchIn" placeholder="🔎 Filter by name…"></div>
     <div id="roomsListDlg" class="rooms-list"></div>
     <div class="set-btns"><button id="rmEnter" class="set-btn">Choose</button><button id="rmMenu" class="set-btn">Menu</button></div>
+  </div>
+</div>
+
+<!-- ===== Private rooms dialog ===== -->
+<div id="privModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>🔒 Private rooms</span><button id="privClose" class="set-x" type="button">✕</button></div>
+    <div style="padding:10px 12px 0"><button id="privCreate" class="set-btn" type="button" style="width:100%">➕ Create private room</button></div>
+    <div id="privList" class="rooms-list"></div>
+    <div class="set-btns"><button id="privEnter" class="set-btn" type="button">Enter in room</button><button id="privCloseBtn" class="set-btn" type="button">Close</button></div>
   </div>
 </div>
 
