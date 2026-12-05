@@ -83,7 +83,7 @@ async function startSession(profile, tok){
   set(pres, { u: me.username, t: serverTimestamp() });
   publishProfile();
   loadIgnores();
-  get(ref(db, "avacsbd/profiles/" + myKey)).then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; me.inv = !!v.inv; me.pmcolor = v.pmcolor || ""; if (v.roombg) me.roombg = v.roombg; if (typeof applyRoomBg === "function") applyRoomBg(); renderProfile(); } }).catch(() => {});
+  const profP = get(ref(db, "avacsbd/profiles/" + myKey)); profP.then((sn) => { if (sn.exists()){ const v = sn.val(); if (v.photo) me.photo = v.photo; if (v.byear) me.byear = v.byear; me.inv = !!v.inv; me.pmcolor = v.pmcolor || ""; if (v.roombg) me.roombg = v.roombg; if (typeof applyRoomBg === "function") applyRoomBg(); renderProfile(); } }).catch(() => {});
   onDisconnect(pres).remove();
   onDisconnect(ref(db, "avacsbd/profiles/" + myKey)).update({ seen: serverTimestamp() });
   $("meNick").textContent = me.username;
@@ -108,8 +108,13 @@ async function startSession(profile, tok){
   let place = null;
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
   if (justRegistered){ justRegistered = false; openRoom(homeRoom); if (!me.email) setTimeout(askGmailPopup, 5000); }
-  else if (place && place.type === "room" && place.id && place.name) openRoom({ id: place.id, name: place.name, topic: place.topic || "" });
-  else openRoom(homeRoom);
+  else {
+    let srvRoom = null;
+    try { const sn = await profP; if (sn && sn.exists()){ const rn = (sn.val() || {}).room || ""; if (rn){ await Promise.race([loadRooms().catch(() => {}), new Promise(res => setTimeout(res, 8000))]); srvRoom = DEFAULT_ROOMS.find(x => x.name === rn) || customRooms.find(x => x.name === rn) || null; } } } catch (e) {}
+    if (srvRoom) openRoom(srvRoom);
+    else if (place && place.type === "room" && place.id && place.name) openRoom({ id: place.id, name: place.name, topic: place.topic || "" });
+    else openRoom(homeRoom);
+  }
 }
 
 // ---------- App settings (classic AVACS dialog) ----------
