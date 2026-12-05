@@ -383,6 +383,7 @@ async function openRoomsDlg(){
   if (rsS && rsS.val()) Object.entries(rsS.val()).forEach(([rid, rs]) => { if (!rs) return; if ((rs.admins && rs.admins[myKey]) || (rs.admin && rs.admin.u && keyOf(rs.admin.u) === myKey)) adminRooms[rid] = true; if (rs.moderators && rs.moderators[myKey]) modRooms[rid] = true; });
   dlgCatSel = dlgFilter;
   await fetchRoomMsgCounts();
+  await fetchRoomTotals();
   dlgSelRoom = (chatMode && chatMode.type === "room") ? chatMode.id : null;
   dlgSelType = "cat";
   dlgFindOpen = false; dlgPage = 1; dlgSearch = ""; $("dlgSearchIn").value = ""; $("dlgSearchRow").hidden = true;
@@ -406,6 +407,14 @@ function catRow(label, key){
 function renderRoomsDlg(){
   const box = $("roomsListDlg"); box.innerHTML = "";
   const all = [...DEFAULT_ROOMS, ...customRooms];
+  if (dlgFilter === "public" && dlgPage === 1 && !dlgSearch){
+    const top3 = [...all].sort((a, b) => (roomTotalCount[b.id] || 0) - (roomTotalCount[a.id] || 0)).filter(r => (roomTotalCount[r.id] || 0) > 0).slice(0, 3);
+    if (top3.length){
+      const hd = document.createElement("div"); hd.className = "top3-head"; hd.textContent = "\u{1F3C6} Top rooms"; box.appendChild(hd);
+      const medals = ["\u{1F947}", "\u{1F948}", "\u{1F949}"];
+      top3.forEach((r, i) => { const row = dlgRoomRow(r); const nm = row.querySelector(".rrow-name"); if (nm) nm.insertAdjacentHTML("afterbegin", medals[i] + " "); const idEl = row.querySelector(".rrow-id"); if (idEl) idEl.textContent = "ID: " + r.serial; const cnt = row.querySelector(".rrow-count"); if (cnt){ cnt.id = "rdcT-" + r.id; get(ref(db, "avacsbd/members/" + r.id)).then(s2 => { cnt.textContent = "\u{1F465} " + (s2.exists() ? Object.keys(s2.val()).length : 0); }).catch(() => {}); } box.appendChild(row); });
+    }
+  }
   if (dlgFilter === "public" && dlgPage === 1 && !dlgSearch) all.filter(r => favRooms[r.id]).forEach(r => box.appendChild(dlgRoomRow(r)));
   box.appendChild(catRow("⭐ Favourites rooms", "fav"));
   box.appendChild(catRow("👑 Where I am owner", "owner"));
@@ -967,7 +976,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal", "goRoomModal", "inviteModal", "pmListModal", "pmViewModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "shopModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal", "goRoomModal", "inviteModal", "pmListModal", "pmViewModal", "smileyModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -1454,6 +1463,16 @@ $("feOk").onclick = async () => {
 $("btnProfile").onclick = () => openProfileDlg();
 
 // ---------- Rooms ----------
+let roomTotalCount = {}, totalsCacheAt = 0, totalsInflight = null;
+function fetchRoomTotals(){
+  if (Date.now() - totalsCacheAt < 60000 && Object.keys(roomTotalCount).length) return Promise.resolve(roomTotalCount);
+  if (totalsInflight) return totalsInflight;
+  totalsInflight = (async () => {
+    try { const sn = await get(ref(db, "avacsbd/roomstats")); const v = sn && sn.exists() ? sn.val() : {}; const out = {}; Object.entries(v || {}).forEach(([k, x]) => { out[k] = (x && x.total) || 0; }); roomTotalCount = out; totalsCacheAt = Date.now(); } catch (e) {}
+    totalsInflight = null; return roomTotalCount;
+  })();
+  return totalsInflight;
+}
 let roomMsgCount = {};
 let countsCacheAt = 0, countsInflight = null;
 async function fetchRoomMsgCounts(){
@@ -2455,6 +2474,40 @@ function openCompose(){ document.body.classList.add("compose-open"); hidePen(); 
 function closeCompose(){ document.body.classList.remove("compose-open"); }
 $("penBtn").onclick = () => openCompose();
 $("messages").addEventListener("click", () => { if (document.body.classList.contains("compose-open")) closeCompose(); else showPen(); });
+// ---------- Smiley picker (classic AVACS "Choose smiley") ----------
+let smileySel = "", smileyList = null, smileyLoading = false;
+function insertSmiley(){
+  const inp = $("msgInput");
+  if (smileySel){
+    const a = inp.selectionStart != null ? inp.selectionStart : inp.value.length, z = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+    inp.value = inp.value.slice(0, a) + smileySel + inp.value.slice(z);
+    const p = a + smileySel.length; try { inp.setSelectionRange(p, p); } catch (e) {}
+  }
+  $("smileyModal").hidden = true; inp.focus();
+}
+function buildSmileys(){
+  const g = $("smileyGrid");
+  if (smileyList){ if (g.children.length) return; }
+  else {
+    if (smileyLoading) return;
+    smileyLoading = true;
+    g.innerHTML = `<div class="list-empty" style="grid-column:1/-1">Loading smileys…</div>`;
+    get(ref(db, "avacsbd/smileys")).then(sn => {
+      smileyLoading = false;
+      const v = sn && sn.exists() ? sn.val() : null;
+      smileyList = v ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]).filter(x => typeof x === "string" && x) : [];
+      g.innerHTML = "";
+      if (!smileyList.length){ g.innerHTML = `<div class="list-empty" style="grid-column:1/-1">Smileys could not be loaded.</div>`; return; }
+      buildSmileys();
+    }).catch(() => { smileyLoading = false; g.innerHTML = `<div class="list-empty" style="grid-column:1/-1">Smileys could not be loaded.</div>`; });
+    return;
+  }
+  smileyList.forEach(e => { const b = document.createElement("button"); b.type = "button"; b.textContent = e; b.onclick = () => { if (b.classList.contains("sel")){ insertSmiley(); return; } smileySel = e; [...g.children].forEach(x => x.classList.toggle("sel", x === b)); }; g.appendChild(b); });
+}
+$("btnSmiley").onclick = () => { buildSmileys(); $("smileyModal").hidden = false; };
+$("smileyClose").onclick = () => { $("smileyModal").hidden = true; };
+$("smileyInsert").onclick = () => insertSmiley();
+$("smileyRemove").onclick = () => { const inp = $("msgInput"); const chars = Array.from(inp.value); if (chars.length){ chars.pop(); inp.value = chars.join(""); } };
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
 let lastRoomSendAt = 0, lastRoomMsgText = "";
 let floodTimes = [], floodBlockUntil = 0;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD Live Chat — Live Chat Rooms</title>
 <meta name="description" content="BD Live Chat: free live chat rooms, private messages and friends — like the classic AVACS. Register with a username and password, your profile and messages stay saved. 18+ only.">
-<link rel="stylesheet" href="style.css?v=100">
+<link rel="stylesheet" href="style.css?v=103">
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="BD Live Chat"></div>
@@ -88,6 +88,7 @@
   <div id="typingLine" class="typing-line"></div>
   <div class="input-bar" id="inputBar">
     <input id="msgInput" maxlength="500" placeholder="Type a message…" autocomplete="off" data-i18n-ph="typemsg">
+    <button id="btnSmiley" class="smiley-btn" type="button" aria-label="Smileys">😊</button>
     <button id="btnSend" class="send-btn" data-i18n="send">Send ➤</button>
   </div>
   <button id="penBtn" class="pen-btn" hidden aria-label="Write a message"><svg viewBox="37 76 114 114" xmlns="http://www.w3.org/2000/svg"><circle cx="94" cy="133" r="57" fill="#7bd6f1"/><polygon points="67,156 85.3,151 74,138.3" fill="#e9fafe"/><polygon points="85.3,151 116,123.8 104.7,111.1 74,138.3" fill="#e9fafe"/><polygon points="118.2,121.8 124.7,116 124.5,109.9 119.5,104.1 113.4,103.3 106.9,109.1" fill="#e9fafe"/><line x1="68.1" y1="155" x2="74.5" y2="149.3" stroke="#7bd6f1" stroke-width="2.6" stroke-linecap="round"/><line x1="84.2" y1="140.7" x2="105.8" y2="121.4" stroke="#7bd6f1" stroke-width="3.2" stroke-linecap="round"/></svg></button>
@@ -272,7 +273,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=176"></script>
+<script type="module" src="app.js?v=178"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -330,6 +331,13 @@
       <textarea id="qpText" rows="3" maxlength="500" placeholder="Type your message…"></textarea>
     </div>
     <div class="set-btns qp-btns"><button id="qpCancel" class="set-btn">Cancel</button><button id="qpSend" class="set-btn">Send</button></div>
+  </div>
+</div>
+<div id="smileyModal" class="smodal" hidden>
+  <div class="settings-dialog comm-dialog">
+    <div class="settings-title"><span>Choose smiley</span><button id="smileyClose" class="set-x" type="button">✕</button></div>
+    <div id="smileyGrid" class="smiley-grid"></div>
+    <div class="set-btns"><button id="smileyRemove" class="set-btn" type="button">⌫ Remove</button><button id="smileyInsert" class="set-btn" type="button">Insert</button></div>
   </div>
 </div>
 <div id="inviteModal" class="smodal" hidden>

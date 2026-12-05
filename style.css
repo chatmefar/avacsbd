@@ -101,6 +101,11 @@ body.in-chat:not(.compose-open) .input-bar { display: none; }
 .pen-btn { position: fixed; right: 16px; bottom: 18px; width: 58px; height: 58px; padding: 0; border: none; background: none; cursor: pointer; z-index: 41; filter: drop-shadow(0 3px 7px rgba(0,60,110,.35)); opacity: 0; pointer-events: none; transform: translateY(12px); transition: opacity .25s ease, transform .25s ease; }
 .pen-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .pen-btn svg { width: 100%; height: 100%; display: block; }
+.top3-head { padding: 9px 12px 3px; font-size: 13px; font-weight: 700; color: #8a6d00; letter-spacing: .3px; }
+.smiley-btn { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #d7e6f8; background: #f2f8ff; font-size: 22px; line-height: 1; cursor: pointer; padding: 0; }
+.smiley-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 10px; }
+.smiley-grid button { font-size: 23px; line-height: 1.2; padding: 5px 0; background: none; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
+.smiley-grid button.sel { border-color: #1663c7; background: #e3efff; }
 body.guest #barWrap { display: none !important; }
 .chat-view .icon-bar { display: none; }
 #mfCount { position: absolute; top: 6px; right: 8px; z-index: 6; box-shadow: 0 1px 4px rgba(20,40,80,.35); }
@@ -148,7 +153,7 @@ body.at-menu .top-stack { display: none; }
 .menu-dialog { background: #f7f7f7; border: 1px solid #4c4c4c; width: min(430px, 94%); margin: 30px auto 0; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .menu-title { background: linear-gradient(180deg, #d3d7f9, #a3abf0); color: #fff; font-size: 21px; font-weight: 700; padding: 7px 12px; text-shadow: 0 1px 2px rgba(40,40,120,.55); border-bottom: 1px solid #8f97e8; }
 .menu-items { display: flex; flex-direction: column; }
-.menu-item { background: #fff; border: none; border-bottom: 1px solid #e2e2e2; text-align: left; font-family: Georgia, "Times New Roman", serif; font-size: 21px; color: #111; padding: 9px 12px; cursor: pointer; }
+.menu-item { width: 100%; box-sizing: border-box; background: #fff; border: none; border-bottom: 1px solid #e2e2e2; text-align: left; font-family: Georgia, "Times New Roman", serif; font-size: 21px; color: #111; padding: 9px 12px; cursor: pointer; }
 .menu-item.sel { background: linear-gradient(180deg, #6d79f7, #3f4fe0); color: #fff; font-weight: 700; }
 .menu-btns { display: flex; justify-content: space-between; background: #e7e7e7; padding: 10px 14px; border-top: 1px solid #c9c9c9; }
 .menu-btn { min-width: 96px; padding: 7px 0; font-size: 18px; color: #111; background: linear-gradient(180deg, #fdfdfd, #d6d6d6); border: 1px solid #767676; border-radius: 3px; cursor: pointer; }
@@ -301,7 +306,8 @@ body[data-fface="Proportional"] { font-family: Arial, Helvetica, sans-serif; }
 
 /* Opening splash (original AVACS first screen) */
 #splash { position: fixed; inset: 0; background: linear-gradient(180deg, #013cbc, #060d41); z-index: 200; display: flex; align-items: center; justify-content: center; }
-#splash img { width: 100%; height: 100%; object-fit: contain; }
+#splash img { width: 100%; height: 100%; object-fit: cover; animation: splashIn 2.2s ease-out both; }
+@keyframes splashIn { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: scale(1); } }
 #splash.hide { opacity: 0; transition: opacity .4s; pointer-events: none; }
 
 /* Shop */
