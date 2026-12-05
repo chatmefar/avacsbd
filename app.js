@@ -2609,6 +2609,7 @@ function buildSmileys(){
 }
 $("btnSmiley").onclick = () => { smileySel = []; buildSmileys(); [...$("smileyGrid").children].forEach(x => x.classList.remove("sel")); $("smileyModal").hidden = false; };
 $("smileyClose").onclick = () => { $("smileyModal").hidden = true; };
+$("smileyCloseBtn").onclick = () => { $("smileyModal").hidden = true; };
 $("smileyInsert").onclick = () => insertSmiley();
 $("smileyRemove").onclick = () => { const inp = $("msgInput"); const chars = Array.from(inp.value); if (chars.length){ chars.pop(); inp.value = chars.join(""); } };
 $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
