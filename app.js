@@ -2345,10 +2345,17 @@ let mkAds = [], mkPage = 1, mkSel = null;
 const MK_PAGE = 8;
 function mkDate(t){ const d = new Date(t || Date.now()); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 async function openMarket(){ mkPage = 1; mkSel = null; $("marketModal").hidden = false; $("mkList").innerHTML = `<div class="list-empty">Loading…</div>`; await loadMarket(); }
+const MK_KEEP_MS = 24 * 60 * 60 * 1000;
 async function loadMarket(){
   const sn = await get(ref(db, "avacsbd/market")).catch(() => null);
   const v = sn && sn.exists() ? sn.val() : {};
+  const cut = Date.now() - MK_KEEP_MS;
   mkAds = Object.entries(v || {}).map(([id, a]) => ({ id, ...(a || {}) })).filter(a => a.text).sort((a, b) => (b.t || 0) - (a.t || 0));
+  // Ads live 24 hours only: expired ones never show, and opening the
+  // Market deletes them from the server.
+  const dead = mkAds.filter(a => (a.t || 0) < cut);
+  if (dead.length){ const up = {}; dead.forEach(a => { up[a.id] = null; }); update(ref(db, "avacsbd/market"), up).catch(() => {}); }
+  mkAds = mkAds.filter(a => (a.t || 0) >= cut);
   renderMarket();
 }
 function renderMarket(){
