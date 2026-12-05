@@ -1462,7 +1462,7 @@ async function feSaveColor(){
     } else {
       const ck = colKey(v);
       const prePts = (bonusCache && bonusCache.points) || 0;
-      const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if (cur.ownedColors && cur.ownedColors[ck]) return cur; if ((cur.points || 0) < 10) return; cur.points = (cur.points || 0) - 10; if (!cur.ownedColors) cur.ownedColors = {}; cur.ownedColors[ck] = true; return cur; }).catch(() => null);
+      const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { if (cur === null) return { points: 0 }; cur = cur || {}; if (cur.ownedColors && cur.ownedColors[ck]) return cur; if ((cur.points || 0) < 10) return; cur.points = (cur.points || 0) - 10; if (!cur.ownedColors) cur.ownedColors = {}; cur.ownedColors[ck] = true; return cur; }).catch(() => null);
       if (!tx) return errorDialog("Server problem \u2014 try again");
       if (!tx.committed) return errorDialog("Not enough points \u2014 a custom nick color costs \uD83E\uDE99 $10");
       const snapC = (tx.snapshot && tx.snapshot.val()) || {};
@@ -2105,7 +2105,7 @@ $("trSend").onclick = async () => {
   await loadBonus();
   if (!isSuper() && (bonusCache.points || 0) < amt) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
   if (!isSuper()){
-    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if ((cur.points || 0) < amt) return; cur.points = (cur.points || 0) - amt; return cur; }).catch(() => null);
+    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { if (cur === null) return { points: 0 }; cur = cur || {}; if ((cur.points || 0) < amt) return; cur.points = (cur.points || 0) - amt; return cur; }).catch(() => null);
     if (!tx) return errorDialog("Server problem — try again");
     if (!tx.committed) return errorDialog("Not enough points — you have 🪙 $" + (bonusCache.points || 0));
     bonusCache.points = (bonusCache.points || 0) - amt;
@@ -2138,7 +2138,7 @@ async function spinRoulette(bet){
   if (!isSuper() && (bonusCache.points || 0) < amt){ renderRoulette("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); return; }
   roulBusy = true;
   if (!isSuper()){
-    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if ((cur.points || 0) < amt) return; cur.points = (cur.points || 0) - amt; return cur; }).catch(() => null);
+    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { if (cur === null) return { points: 0 }; cur = cur || {}; if ((cur.points || 0) < amt) return; cur.points = (cur.points || 0) - amt; return cur; }).catch(() => null);
     if (!tx){ roulBusy = false; renderRoulette("Server problem — try again"); return; }
     if (!tx.committed){ roulBusy = false; renderRoulette("Not enough points — you have 🪙 $" + (bonusCache.points || 0)); return; }
     try { await update(ref(db, "avacsbd/bonus/faruk8"), { points: increment(amt) }); }
@@ -2235,7 +2235,7 @@ async function openLottery(){
     if (!isSuper() && (bonusCache.points || 0) < 5) return errorDialog("Not enough points");
     let lotDebited = false;
     if (!isSuper()){
-      const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if ((cur.points || 0) < 5) return; cur.points = (cur.points || 0) - 5; return cur; }).catch(() => null);
+      const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { if (cur === null) return { points: 0 }; cur = cur || {}; if ((cur.points || 0) < 5) return; cur.points = (cur.points || 0) - 5; return cur; }).catch(() => null);
       if (!tx) return errorDialog("Server problem \u2014 try again");
       if (!tx.committed) return errorDialog("Not enough points");
       lotDebited = true;
@@ -2323,7 +2323,7 @@ $("unPost").onclick = async () => {
   const btn = $("unPost"); setBusy(btn, true);
   let unDebited = false;
   if (!isSuper()){
-    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if ((cur.points || 0) < 3) return; cur.points = (cur.points || 0) - 3; return cur; }).catch(() => null);
+    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { if (cur === null) return { points: 0 }; cur = cur || {}; if ((cur.points || 0) < 3) return; cur.points = (cur.points || 0) - 3; return cur; }).catch(() => null);
     if (!tx){ setBusy(btn, false); return errorDialog("Server problem — try again"); }
     if (!tx.committed){ setBusy(btn, false); return errorDialog("Not enough points — posting news costs 🪙 $3 (you have 🪙 $" + (bonusCache.points || 0) + ")"); }
     unDebited = true;
@@ -2404,7 +2404,7 @@ $("giftPurse").onclick = async () => {
   if (!isSuper() && (bonusCache.points || 0) < p) return errorDialog("Not enough points \u2014 you have 🪙 🪙 $" + (bonusCache.points || 0));
   let giftDebited = false;
   if (!isSuper()){
-    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if ((cur.points || 0) < p) return; cur.points = (cur.points || 0) - p; return cur; }).catch(() => null);
+    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { if (cur === null) return { points: 0 }; cur = cur || {}; if ((cur.points || 0) < p) return; cur.points = (cur.points || 0) - p; return cur; }).catch(() => null);
     if (!tx) return errorDialog("Server problem \u2014 try again");
     if (!tx.committed) return errorDialog("Not enough points \u2014 you have 🪙 🪙 $" + (bonusCache.points || 0));
     giftDebited = true;
@@ -2474,7 +2474,7 @@ $("mkPost").onclick = async () => {
   const btn = $("mkPost"); setBusy(btn, true);
   let mkDebited = false;
   if (!isSuper()){
-    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { cur = cur || {}; if ((cur.points || 0) < 0.5) return; cur.points = Math.round(((cur.points || 0) - 0.5) * 100) / 100; return cur; }).catch(() => null);
+    const tx = await runTransaction(ref(db, "avacsbd/bonus/" + keyOf(me.username)), (cur) => { if (cur === null) return { points: 0 }; cur = cur || {}; if ((cur.points || 0) < 0.5) return; cur.points = Math.round(((cur.points || 0) - 0.5) * 100) / 100; return cur; }).catch(() => null);
     if (!tx){ setBusy(btn, false); return errorDialog("Server problem — try again"); }
     if (!tx.committed){ setBusy(btn, false); return errorDialog("Not enough points — posting an ad costs 🪙 \$0.50 (you have 🪙 \$" + (bonusCache.points || 0) + ")"); }
     mkDebited = true;
