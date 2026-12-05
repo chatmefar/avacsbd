@@ -277,7 +277,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=182"></script>
+<script type="module" src="app.js?v=183"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">
@@ -506,6 +506,18 @@
       <div class="rs-note">This text shows on the NEWS banner for everyone. Design codes like the News app work: [b], [color=#hex], [speed=N].</div>
       <textarea id="nwText" rows="3" maxlength="600" placeholder="Write the news…" style="width:100%"></textarea>
       <div class="qp-btns"><button id="nwRemove" class="set-btn">Remove</button><button id="nwSave" class="set-btn">Save news</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="unModal" class="smodal" hidden>
+  <div class="smodal-card set-card">
+    <div class="set-title"><span>📰 Add news</span><button id="unClose" class="set-x">✕</button></div>
+    <div style="padding:12px 14px">
+      <div class="rs-note">Your news shows on the NEWS banner for everyone, one by one in turn. It stays for <b>12 hours</b>, then it is deleted automatically.<br>Cost: <b>🪙 $3</b> from your purse.</div>
+      <textarea id="unText" rows="3" maxlength="200" placeholder="Write the news…" style="width:100%"></textarea>
+      <div id="unSiteRow" style="margin-top:8px" hidden><button id="unSiteBtn" class="set-btn" style="width:100%">📰 Edit the permanent site news (admin)</button></div>
+      <div class="qp-btns"><button id="unPost" class="set-btn">Post news</button></div>
     </div>
   </div>
 </div>

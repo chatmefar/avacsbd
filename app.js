@@ -982,7 +982,7 @@ const layerObs = new MutationObserver((muts) => {
   const topNow = layerStack[layerStack.length - 1];
   if (topNow && topNow.id === "purseModal" && typeof loadBonus === "function") loadBonus().then(() => { if (!$("purseModal").hidden && typeof renderPurse === "function") renderPurse(); }).catch(() => {});
 });
-["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "marketModal", "mkAddModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal", "goRoomModal", "inviteModal", "pmListModal", "pmViewModal", "smileyModal"].forEach(id => {
+["roomModal", "profileModal", "roomSettingsModal", "aboutModal", "connectModal", "settingsModal", "usersPanel", "pmPopup", "pursePopup", "profileDlg", "communityModal", "listModal", "contactsModal", "chatMenuModal", "quickPmModal", "sentModal", "roomsModal", "roomsMenuModal", "roomInfoModal", "searchModal", "marketModal", "mkAddModal", "searchByModal", "nickSearchModal", "idSearchModal", "purseModal", "transferModal", "rouletteModal", "announceModal", "newsModal", "unModal", "doormanModal", "colorModal", "cbMenuModal", "usersRoomModal", "photoMenuModal", "giftModal", "fieldModal", "mainMenuModal", "forgotModal", "registerModal", "gmailModal", "albumsModal", "albumNameModal", "albumMenuModal", "albumViewModal", "noAlbumsModal", "goRoomModal", "inviteModal", "pmListModal", "pmViewModal", "smileyModal"].forEach(id => {
   const el = $(id); if (el) layerObs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
 });
 let lastLayerClose = 0;
@@ -1058,6 +1058,17 @@ function formatNews(t){
        .replace(/\[line=(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/line\]/gi, '<span style="text-decoration:underline;text-decoration-color:$1;text-underline-offset:3px">$2</span>');
   return s;
 }
+let newsPlaylist = [], newsIdx = 0;
+const UN_KEEP_MS = 12 * 60 * 60 * 1000;
+function showNewsItem(){
+  const el = $("newsText"); if (!el) return;
+  if (!newsPlaylist.length){ $("newsBanner").hidden = true; return; }
+  if (newsIdx >= newsPlaylist.length) newsIdx = 0;
+  const it = newsPlaylist[newsIdx];
+  el.innerHTML = it.html;
+  el.style.animationDuration = it.secs + "s";
+  $("newsBanner").hidden = false;
+}
 async function loadNews(){
   if (BACKEND.indexOf("http") !== 0) return;
   const r = await api({ action: "news" }).catch(() => null);
@@ -1065,18 +1076,31 @@ async function loadNews(){
   let txt = "";
   if (sn && sn.exists() && sn.val().text) txt = sn.val().text;
   else if (r && r.ok && r.news) txt = r.news;
+  const list = [];
   if (txt){
     let secs = 18;
     const sm = txt.match(/\[speed=(\d+)\]/);
     if (sm){ secs = Math.min(60, Math.max(4, +sm[1])); txt = txt.replace(/\[speed=\d+\]/g, ""); }
-    $("newsText").innerHTML = formatNews(txt);
-    $("newsText").style.animationDuration = secs + "s";
-    $("newsBanner").hidden = false;
+    list.push({ html: formatNews(txt), secs });
   }
-  else $("newsBanner").hidden = true;
+  // Paid user news: each item lives exactly 12 hours, then it is deleted
+  // from the server; the banner shows them one by one in turn.
+  const un = await get(ref(db, "avacsbd/usernews")).catch(() => null);
+  if (un && un.exists()){
+    const v = un.val() || {};
+    const cut = Date.now() - UN_KEEP_MS;
+    const items = Object.entries(v).map(([id, a]) => ({ id, ...(a || {}) })).filter(a => a.text).sort((a, b) => (a.t || 0) - (b.t || 0));
+    const dead = items.filter(a => (a.t || 0) < cut);
+    if (dead.length){ const up = {}; dead.forEach(a => { up[a.id] = null; }); update(ref(db, "avacsbd/usernews"), up).catch(() => {}); }
+    items.filter(a => (a.t || 0) >= cut).forEach(a => list.push({ html: esc(a.text), secs: Math.max(8, Math.min(30, Math.round(a.text.length / 3))) }));
+  }
+  newsPlaylist = list;
+  if (newsIdx >= newsPlaylist.length) newsIdx = 0;
+  showNewsItem();
 }
 loadNews();
 setInterval(loadNews, 60000);
+$("newsText").addEventListener("animationiteration", () => { if (newsPlaylist.length > 1){ newsIdx = (newsIdx + 1) % newsPlaylist.length; showNewsItem(); } });
 
 // online counter (public)
 let presenceSet = new Set();
@@ -2261,12 +2285,35 @@ function watchAnnounce(){
   get(ref(db, "avacsbd/announce")).then(s => { if (s && s.exists()) lastT = s.val().t || 0; annReady = true; annPending.forEach(showAnn); annPending.length = 0; }).catch(() => { annReady = true; annPending.forEach(showAnn); annPending.length = 0; });
   listenGlobal(onValue(ref(db, "avacsbd/announce"), (s) => { if (!s.exists()) return; const an = s.val(); if (!annReady){ annPending.push(an); return; } showAnn(an); }));
 }
-async function openAddNews(){
-  if (!isSuper()) return toast("Only the admin (Faruk8) can add news");
+function openAddNews(){
+  $("unText").value = "";
+  $("unSiteRow").hidden = !isSuper();
+  $("unModal").hidden = false;
+}
+async function openSiteNewsEditor(){
   const sn = await get(ref(db, "avacsbd/sitenews")).catch(() => null);
   $("nwText").value = sn && sn.exists() ? (sn.val().text || "") : "";
   $("newsModal").hidden = false;
 }
+$("unClose").onclick = () => { $("unModal").hidden = true; };
+$("unSiteBtn").onclick = () => { $("unModal").hidden = true; openSiteNewsEditor(); };
+$("unPost").onclick = async () => {
+  const text = $("unText").value.trim();
+  if (!text) return errorDialog("Write the news first");
+  await loadBonus();
+  if (!isSuper() && (bonusCache.points || 0) < 3) return errorDialog("Not enough points — posting news costs 🪙 $3 (you have 🪙 $" + (bonusCache.points || 0) + ")");
+  const btn = $("unPost"); setBusy(btn, true);
+  const posted = await push(ref(db, "avacsbd/usernews"), { u: me.username, text: text.slice(0, 200), t: Date.now() }).catch(() => null);
+  if (posted && !isSuper()){
+    await update(ref(db, "avacsbd/bonus/" + keyOf(me.username)), { points: increment(-3) }).catch(() => {});
+    bonusCache.points = (bonusCache.points || 0) - 3;
+    purseLog("📰 Posted news (🪙 $3)");
+  }
+  setBusy(btn, false);
+  $("unModal").hidden = true;
+  if (posted){ toast("📰 News posted — it shows in the banner for 12 hours"); loadNews(); }
+  else errorDialog("Server problem — try again");
+};
 $("nwClose").onclick = () => { $("newsModal").hidden = true; };
 $("nwSave").onclick = async () => { const t = $("nwText").value.trim(); if (!t) return toast("Write the news first"); await set(ref(db, "avacsbd/sitenews"), { text: t.slice(0, 600), by: me.username, t: Date.now() }); $("newsModal").hidden = true; toast("📰 News updated"); loadNews(); };
 $("nwRemove").onclick = async () => { await set(ref(db, "avacsbd/sitenews"), null); $("newsModal").hidden = true; toast("📰 Site news removed — the News app text will show"); loadNews(); };
