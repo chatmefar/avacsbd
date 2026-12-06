@@ -49,7 +49,7 @@
   <div class="card">
     <h2>Link / re-link a number</h2>
     <p class="note">If the bot number was logged out or banned, link a number again here. Enter the WhatsApp number, tap the button, then on that phone open <b>WhatsApp → ⋮ Menu → Linked devices → Link a device → “Link with phone number instead”</b> and enter the code shown here.</p>
-    <input id="number" type="tel" placeholder="01XXXXXXXXX" autocomplete="tel">
+    <input id="number" type="tel" placeholder="01XXXXXXXXX" autocomplete="off">
     <button id="pairBtn">🔗 Get linking code</button>
     <div id="procBox" class="proc" hidden><div class="spin"></div><span id="procText">Processing…</span></div>
     <div id="doneBox" class="done" hidden></div>
@@ -94,6 +94,7 @@ async function loadStatus(){
   msg("");
   $("stConn").innerHTML = r.online ? (r.status === "online" ? '<span class="ok">● Online</span>' : '<span class="bad">● Connecting…</span>') : '<span class="bad">● Offline</span>';
   $("stNum").textContent = r.number || "—";
+  if (r.pairNumber && !$("number").value) $("number").value = r.pairNumber.replace(/^\+880/, "0");
   if (r.pairStatus === "code" && r.pairCode && r.pairCode !== "ERROR") {
     $("pairBox").hidden = false; $("pairCode").textContent = r.pairCode;
   } else if (r.pairStatus === "code" && r.pairCode === "ERROR") {
