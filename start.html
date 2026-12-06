@@ -226,15 +226,23 @@
 <div id="connectModal" class="smodal" hidden>
   <div class="reg-dialog">
     <div class="settings-title"><span>Login</span><button id="regClose" class="set-x">✕</button></div>
-    <label class="reg-label sel" id="lblNick" for="regNick">Your nick</label>
-    <input id="regNick" class="reg-input" maxlength="20" autocomplete="username">
-    <label class="reg-label" id="lblPass" for="regPass2">Password</label>
-    <input id="regPass2" class="reg-input" type="password" maxlength="64" autocomplete="current-password">
+    <label class="reg-label sel" id="lblPhone" for="regPhone">Mobile number</label>
+    <input id="regPhone" class="reg-input" type="tel" maxlength="16" autocomplete="tel" placeholder="01XXXXXXXXX">
     <div class="reg-btns">
-      <button id="regChange" class="menu-btn">Registration</button>
-      <button id="regForgot" class="menu-btn">Forgot</button>
-      <button id="regEnter" class="menu-btn">Login</button>
+      <button id="regSendCode" class="menu-btn">Send login code</button>
     </div>
+    <div id="codeBlock" hidden>
+      <label class="reg-label" id="lblCode" for="regCode">Code from SMS</label>
+      <input id="regCode" class="reg-input" type="tel" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="6-digit code">
+      <div id="nickBlock" hidden>
+        <label class="reg-label" id="lblNick2" for="regNickNew">Choose your nick (new account)</label>
+        <input id="regNickNew" class="reg-input" maxlength="20" autocomplete="username">
+      </div>
+      <div class="reg-btns">
+        <button id="regEnter" class="menu-btn">Login</button>
+      </div>
+    </div>
+    <div id="recaptchaBox"></div>
   </div>
 </div>
 
@@ -277,7 +285,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=200"></script>
+<script type="module" src="app.js?v=201"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

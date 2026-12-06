@@ -4,7 +4,7 @@
 // Live chat transport: Firebase Realtime Database (fast).
 // ============================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInAnonymously, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, query, limitToLast, orderByKey, endBefore, set, get, push, remove, update, increment, onValue, onChildAdded, onDisconnect, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
@@ -79,7 +79,7 @@ async function startSession(profile, tok){
   clearListeners(); clearGlobalListeners();
   me = profile; token = tok;
   localStorage.setItem("avacsbd_session", JSON.stringify({ username: profile.username, token: tok }));
-  await signInAnonymously(auth).catch(() => {});
+  if (!auth.currentUser) await signInAnonymously(auth).catch(() => {});
   const myKey = keyOf(me.username);
   const pres = ref(db, "avacsbd/presence/" + myKey);
   set(pres, { u: me.username, t: serverTimestamp() });
@@ -109,7 +109,7 @@ async function startSession(profile, tok){
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
-  if (justRegistered){ justRegistered = false; openRoom(homeRoom); if (!me.email) setTimeout(askGmailPopup, 5000); }
+  if (justRegistered){ justRegistered = false; openRoom(homeRoom); if (!me.email && !phoneLoginFlow) setTimeout(askGmailPopup, 5000); }
   else {
     let srvRoom = null;
     try { const sn = await profP; if (sn && sn.exists()){ const rn = (sn.val() || {}).room || ""; if (rn){ await Promise.race([loadRooms().catch(() => {}), new Promise(res => setTimeout(res, 8000))]); srvRoom = DEFAULT_ROOMS.find(x => x.name === rn) || customRooms.find(x => x.name === rn) || null; } } } catch (e) {}
@@ -210,42 +210,78 @@ function menuGo(act){
   else if (act === "exit") exitApp();
 }
 
-// ---------- Connect dialog: Enter = login, or auto-register if the nick is new ----------
-function regFieldSel(){
-  $("lblNick").classList.toggle("sel", document.activeElement === $("regNick"));
-  $("lblPass").classList.toggle("sel", document.activeElement === $("regPass2"));
+// ---------- Connect dialog: mobile number + SMS code login (Firebase Phone Auth, free) ----------
+// The number alone logs in: an existing account opens; a new number creates
+// an account after the user picks a nick once. The backend verifies the
+// Firebase ID token server-side (phonelogin) before issuing a session.
+let confirmRes = null, phoneVerifier = null, phoneIdToken = "", phoneLoginFlow = false;
+function normPhone_(v){
+  const d = String(v || "").replace(/[\s-]/g, "");
+  if (/^01\d{9}$/.test(d)) return "+88" + d;
+  if (/^8801\d{9}$/.test(d)) return "+" + d;
+  if (/^\+\d{10,15}$/.test(d)) return d;
+  return "";
 }
-$("regNick").addEventListener("focus", regFieldSel);
-$("regPass2").addEventListener("focus", regFieldSel);
 $("regClose").onclick = () => $("connectModal").hidden = true;
+$("regSendCode").onclick = async () => {
+  const ph = normPhone_($("regPhone").value);
+  if (!ph) return errorDialog("Write a correct mobile number");
+  const btn = $("regSendCode"); setBusy(btn, true);
+  try {
+    if (!phoneVerifier) phoneVerifier = new RecaptchaVerifier(auth, "recaptchaBox", { size: "invisible" });
+    confirmRes = await signInWithPhoneNumber(auth, ph, phoneVerifier);
+    phoneIdToken = "";
+    $("codeBlock").hidden = false; $("nickBlock").hidden = true;
+    setBusy(btn, false);
+    toast("📩 Login code sent by SMS to " + ph);
+    setTimeout(() => $("regCode").focus(), 60);
+  } catch (e) {
+    setBusy(btn, false);
+    try { if (phoneVerifier) phoneVerifier.clear(); } catch (x) {}
+    phoneVerifier = null; confirmRes = null;
+    errorDialog("Could not send the code — check the number and try again");
+  }
+};
 $("regEnter").onclick = async () => {
-  const user = $("regNick").value.trim(), pass = $("regPass2").value;
-  if (!user || !pass) return errorDialog("Nick and password needed");
-  const btn = $("regEnter"); setBusy(btn, true);
-  $("connectModal").hidden = true; setConn(true);
-  const r = await api({ action: "login", user, pass }).catch(() => null);
-  if (r && r.ok){
+  const btn = $("regEnter");
+  if (!confirmRes && !phoneIdToken) return errorDialog("Tap 'Send login code' first");
+  setBusy(btn, true);
+  try {
+    if (!phoneIdToken) {
+      const code = $("regCode").value.trim();
+      if (!/^\d{4,8}$/.test(code)) { setBusy(btn, false); return errorDialog("Write the code from the SMS"); }
+      const cred = await confirmRes.confirm(code);
+      phoneIdToken = await cred.user.getIdToken();
+    } else if (auth.currentUser) {
+      phoneIdToken = await auth.currentUser.getIdToken(true);
+    }
+    const nick = $("regNickNew").value.trim();
+    $("connectModal").hidden = true; setConn(true);
+    const r = await api({ action: "phonelogin", idToken: phoneIdToken, user: nick || undefined }).catch(() => null);
+    if (r && r.ok) {
+      setBusy(btn, false);
+      phoneLoginFlow = true;
+      if (nick) justRegistered = true;
+      phoneIdToken = ""; confirmRes = null;
+      startSession(r.profile, r.token);
+      toast("Welcome, " + r.profile.username + "! 👋");
+      return;
+    }
+    setConn(false); $("connectModal").hidden = false;
     setBusy(btn, false);
-    startSession(r.profile, r.token);
-    toast("Welcome back, " + r.profile.username + "! 👋");
-    return;
-  }
-  setConn(false); $("connectModal").hidden = false;
-  if (r && !r.ok && r.error === "User not found"){
+    if (r && !r.ok && r.error === "NEED_NAME") {
+      $("nickBlock").hidden = false;
+      toast("New number — choose a nick, then tap Login again");
+      setTimeout(() => $("regNickNew").focus(), 60);
+      return;
+    }
+    errorDialog(r ? r.error : "Server problem — try again");
+  } catch (e) {
     setBusy(btn, false);
-    noAccountDialog(user);
-    return;
+    errorDialog("Wrong code — check the SMS and try again");
   }
-  setBusy(btn, false);
-  errorDialog(r ? r.error : "Server problem — try again");
 };
-$("regPass2").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
-$("regChange").onclick = () => {
-  $("connectModal").hidden = true;
-  $("rg2User").value = $("regNick").value.trim();
-  $("rg2Pass").value = ""; $("rg2Pass2").value = "";
-  $("registerModal").hidden = false;
-};
+$("regCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
 function askGmailPopup(){ if (!me || me.email) return; $("gmInput").value = ""; $("gmailModal").hidden = false; }
 $("gmX").onclick = () => { $("gmailModal").hidden = true; };
 $("gmClose").onclick = () => { $("gmailModal").hidden = true; };
@@ -281,12 +317,6 @@ $("rg2Reg").onclick = async () => {
   startSession(r.profile, r.token);
   toast("Account created \u2014 welcome, " + r.profile.username + "! \ud83c\udf89");
 };
-$("regForgot").onclick = () => {
-  $("connectModal").hidden = true;
-  $("fg2User").value = $("regNick").value.trim();
-  $("fg2Code").value = ""; $("fg2Pass").value = "";
-  $("forgotModal").hidden = false;
-};
 $("fg2Close").onclick = () => { $("forgotModal").hidden = true; if (!me) $("connectModal").hidden = false; };
 $("fg2Send").onclick = async () => {
   const user = $("fg2User").value.trim();
@@ -307,7 +337,6 @@ $("fg2Reset").onclick = async () => {
   if (!r) return errorDialog("Server problem \u2014 try again");
   if (!r.ok) return errorDialog(r.error);
   $("forgotModal").hidden = true;
-  $("regNick").value = user; $("regPass2").value = "";
   if (!me) $("connectModal").hidden = false;
   toast("Password changed \u2705 \u2014 now login with your new password");
 };
