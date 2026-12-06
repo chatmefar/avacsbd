@@ -4,7 +4,7 @@
 // Live chat transport: Firebase Realtime Database (fast).
 // ============================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, query, limitToLast, orderByKey, endBefore, set, get, push, remove, update, increment, onValue, onChildAdded, onDisconnect, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = (id) => document.getElementById(id);
@@ -210,16 +210,16 @@ function menuGo(act){
   else if (act === "exit") exitApp();
 }
 
-// ---------- Connect dialog: mobile number + SMS code login (Firebase Phone Auth, free) ----------
+// ---------- Connect dialog: mobile number + WhatsApp code login ----------
 // The number alone logs in: an existing account opens; a new number creates
-// an account after the user picks a nick once. The backend verifies the
-// Firebase ID token server-side (phonelogin) before issuing a session.
-let confirmRes = null, phoneVerifier = null, phoneIdToken = "", phoneLoginFlow = false;
+// an account after the user picks a nick once. The login code is sent on
+// WhatsApp by Faruk's own bot (spare number); the backend stores only the
+// code's hash and verifies it (warequest / waverify) before issuing a session.
+let waCodeSent = false, phoneLoginFlow = false;
 function normPhone_(v){
-  const d = String(v || "").replace(/[\s-]/g, "");
-  if (/^01\d{9}$/.test(d)) return "+88" + d;
+  const d = String(v || "").replace(/\D/g, "");
+  if (/^01\d{9}$/.test(d)) return "+880" + d.slice(1);
   if (/^8801\d{9}$/.test(d)) return "+" + d;
-  if (/^\+\d{10,15}$/.test(d)) return d;
   return "";
 }
 $("regClose").onclick = () => $("connectModal").hidden = true;
@@ -227,59 +227,44 @@ $("regSendCode").onclick = async () => {
   const ph = normPhone_($("regPhone").value);
   if (!ph) return errorDialog("Write a correct mobile number");
   const btn = $("regSendCode"); setBusy(btn, true);
-  try {
-    if (!phoneVerifier) phoneVerifier = new RecaptchaVerifier(auth, "recaptchaBox", { size: "invisible" });
-    confirmRes = await signInWithPhoneNumber(auth, ph, phoneVerifier);
-    phoneIdToken = "";
+  const r = await api({ action: "warequest", phone: ph }).catch(() => null);
+  setBusy(btn, false);
+  if (r && r.ok) {
+    waCodeSent = true;
     $("codeBlock").hidden = false; $("nickBlock").hidden = true;
-    setBusy(btn, false);
-    toast("📩 Login code sent by SMS to " + ph);
+    toast("📲 Login code is being sent on WhatsApp to " + ph);
     setTimeout(() => $("regCode").focus(), 60);
-  } catch (e) {
-    setBusy(btn, false);
-    try { if (phoneVerifier) phoneVerifier.clear(); } catch (x) {}
-    phoneVerifier = null; confirmRes = null;
-    errorDialog("Could not send the code — check the number and try again");
+  } else {
+    errorDialog(r ? r.error : "Server problem — try again");
   }
 };
 $("regEnter").onclick = async () => {
   const btn = $("regEnter");
-  if (!confirmRes && !phoneIdToken) return errorDialog("Tap 'Send login code' first");
+  if (!waCodeSent) return errorDialog("Tap 'Send code on WhatsApp' first");
+  const ph = normPhone_($("regPhone").value);
+  const code = $("regCode").value.trim();
+  if (!ph) return errorDialog("Write a correct mobile number");
+  if (!/^\d{6}$/.test(code)) return errorDialog("Write the 6-digit code from WhatsApp");
+  const nick = $("regNickNew").value.trim();
   setBusy(btn, true);
-  try {
-    if (!phoneIdToken) {
-      const code = $("regCode").value.trim();
-      if (!/^\d{4,8}$/.test(code)) { setBusy(btn, false); return errorDialog("Write the code from the SMS"); }
-      const cred = await confirmRes.confirm(code);
-      phoneIdToken = await cred.user.getIdToken();
-    } else if (auth.currentUser) {
-      phoneIdToken = await auth.currentUser.getIdToken(true);
-    }
-    const nick = $("regNickNew").value.trim();
-    $("connectModal").hidden = true; setConn(true);
-    const r = await api({ action: "phonelogin", idToken: phoneIdToken, user: nick || undefined }).catch(() => null);
-    if (r && r.ok) {
-      setBusy(btn, false);
-      phoneLoginFlow = true;
-      if (nick) justRegistered = true;
-      phoneIdToken = ""; confirmRes = null;
-      startSession(r.profile, r.token);
-      toast("Welcome, " + r.profile.username + "! 👋");
-      return;
-    }
-    setConn(false); $("connectModal").hidden = false;
-    setBusy(btn, false);
-    if (r && !r.ok && r.error === "NEED_NAME") {
-      $("nickBlock").hidden = false;
-      toast("New number — choose a nick, then tap Login again");
-      setTimeout(() => $("regNickNew").focus(), 60);
-      return;
-    }
-    errorDialog(r ? r.error : "Server problem — try again");
-  } catch (e) {
-    setBusy(btn, false);
-    errorDialog("Wrong code — check the SMS and try again");
+  const r = await api({ action: "waverify", phone: ph, code, user: nick || undefined }).catch(() => null);
+  setBusy(btn, false);
+  if (r && r.ok) {
+    waCodeSent = false;
+    phoneLoginFlow = true;
+    if (nick) justRegistered = true;
+    $("connectModal").hidden = true;
+    startSession(r.profile, r.token);
+    toast("Welcome, " + r.profile.username + "! 👋");
+    return;
   }
+  if (r && !r.ok && r.error === "NEED_NAME") {
+    $("nickBlock").hidden = false;
+    toast("New number — choose a nick, then tap Login again");
+    setTimeout(() => $("regNickNew").focus(), 60);
+    return;
+  }
+  errorDialog(r ? r.error : "Server problem — try again");
 };
 $("regCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
 function askGmailPopup(){ if (!me || me.email) return; $("gmInput").value = ""; $("gmailModal").hidden = false; }

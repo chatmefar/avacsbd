@@ -229,10 +229,10 @@
     <label class="reg-label sel" id="lblPhone" for="regPhone">Mobile number</label>
     <input id="regPhone" class="reg-input" type="tel" maxlength="16" autocomplete="tel" placeholder="01XXXXXXXXX">
     <div class="reg-btns">
-      <button id="regSendCode" class="menu-btn">Send login code</button>
+      <button id="regSendCode" class="menu-btn">📲 Send code on WhatsApp</button>
     </div>
     <div id="codeBlock" hidden>
-      <label class="reg-label" id="lblCode" for="regCode">Code from SMS</label>
+      <label class="reg-label" id="lblCode" for="regCode">Code from WhatsApp</label>
       <input id="regCode" class="reg-input" type="tel" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="6-digit code">
       <div id="nickBlock" hidden>
         <label class="reg-label" id="lblNick2" for="regNickNew">Choose your nick (new account)</label>
@@ -242,7 +242,6 @@
         <button id="regEnter" class="menu-btn">Login</button>
       </div>
     </div>
-    <div id="recaptchaBox"></div>
   </div>
 </div>
 
@@ -285,7 +284,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=203"></script>
+<script type="module" src="app.js?v=204"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

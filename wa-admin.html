@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Faruk WA Bot</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #dceeff; color: #123; padding: 14px; }
+  .card { background: #fff; border: 2px solid #9db8d2; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  h1 { font-size: 20px; text-align: center; margin: 4px 0 12px; }
+  h2 { font-size: 16px; margin-bottom: 8px; }
+  .row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #e3ecf5; font-size: 15px; }
+  .row:last-child { border-bottom: none; }
+  .ok { color: #0a7d2c; font-weight: bold; }
+  .bad { color: #c00; font-weight: bold; }
+  input { width: 100%; font-size: 17px; padding: 11px; border: 2px solid #9db8d2; border-radius: 8px; margin: 6px 0 10px; }
+  button { width: 100%; font-size: 16px; font-weight: bold; padding: 12px; border: none; border-radius: 8px; background: #1663c7; color: #fff; cursor: pointer; margin-top: 6px; }
+  button:active { background: #0d4590; }
+  button.red { background: #c0392b; }
+  .code { font-size: 40px; font-weight: bold; letter-spacing: 6px; text-align: center; color: #1663c7; padding: 10px 0; }
+  .note { font-size: 14px; color: #456; line-height: 1.5; }
+  .center { text-align: center; }
+  #msg { text-align: center; font-size: 15px; min-height: 22px; margin: 8px 0; color: #c00; }
+</style>
+</head>
+<body>
+<h1>🤖 Faruk WA Bot</h1>
+
+<div class="card" id="passCard">
+  <h2>Admin password</h2>
+  <input id="pass" type="password" placeholder="Admin password" autocomplete="current-password">
+  <button id="unlock">Open</button>
+</div>
+
+<div id="main" hidden>
+  <div class="card">
+    <h2>Bot status</h2>
+    <div class="row"><span>Connection</span><span id="stConn">…</span></div>
+    <div class="row"><span>Linked number</span><span id="stNum">…</span></div>
+    <button id="refresh">↻ Refresh status</button>
+  </div>
+
+  <div class="card">
+    <h2>Link / re-link a number</h2>
+    <p class="note">If the bot number was logged out or banned, link a number again here. Enter the WhatsApp number, tap the button, then on that phone open <b>WhatsApp → ⋮ Menu → Linked devices → Link a device → “Link with phone number instead”</b> and enter the code shown here.</p>
+    <input id="number" type="tel" placeholder="01XXXXXXXXX" autocomplete="tel">
+    <button id="pairBtn">🔗 Get linking code</button>
+    <div id="pairBox" hidden>
+      <div class="code" id="pairCode">--------</div>
+      <p class="note center">Enter this code on the phone quickly — it expires soon. Then tap Refresh status.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Danger zone</h2>
+    <button id="unlink" class="red">Unlink bot number</button>
+  </div>
+</div>
+
+<div id="msg"></div>
+
+<script src="backend-url.js"></script>
+<script>
+const BACKEND = window.AVACS_BACKEND_URL;
+const $ = (id) => document.getElementById(id);
+let PASS = "";
+function api(params){
+  return new Promise((resolve, reject) => {
+    const cb = "wacb_" + Math.random().toString(36).slice(2);
+    const qs = Object.entries({ ...params, callback: cb }).map(([k, v]) => k + "=" + encodeURIComponent(v ?? "")).join("&");
+    const s = document.createElement("script");
+    let done = false;
+    const finish = (fn, v) => { if (done) return; done = true; clearTimeout(timer); delete window[cb]; s.remove(); fn(v); };
+    window[cb] = (data) => finish(resolve, data);
+    s.onerror = () => finish(reject, new Error("Network error"));
+    const timer = setTimeout(() => finish(reject, new Error("Network timeout")), 25000);
+    s.src = BACKEND + "?" + qs;
+    document.body.appendChild(s);
+  });
+}
+function msg(t){ $("msg").textContent = t || ""; }
+async function loadStatus(){
+  const r = await api({ action: "waadmin", pass: PASS }).catch(() => null);
+  if (!r) return msg("Server problem — try again");
+  if (!r.ok) return msg(r.error);
+  msg("");
+  $("stConn").innerHTML = r.online ? (r.status === "online" ? '<span class="ok">● Online</span>' : '<span class="bad">● Connecting…</span>') : '<span class="bad">● Offline</span>';
+  $("stNum").textContent = r.number || "—";
+  if (r.pairStatus === "code" && r.pairCode && r.pairCode !== "ERROR") {
+    $("pairBox").hidden = false; $("pairCode").textContent = r.pairCode;
+  } else if (r.pairStatus === "code" && r.pairCode === "ERROR") {
+    msg("Linking failed — try again");
+  }
+  return r;
+}
+$("unlock").onclick = async () => {
+  PASS = $("pass").value;
+  if (!PASS) return msg("Write the admin password");
+  const r = await api({ action: "waadmin", pass: PASS }).catch(() => null);
+  if (!r || !r.ok) { msg(r ? r.error : "Server problem — try again"); PASS = ""; return; }
+  $("passCard").hidden = true; $("main").hidden = false;
+  loadStatus();
+};
+$("refresh").onclick = loadStatus;
+$("pairBtn").onclick = async () => {
+  const num = $("number").value.trim();
+  if (!num) return msg("Write the WhatsApp number first");
+  msg("Asking the bot for a code…");
+  const r = await api({ action: "waadmin", pass: PASS, op: "pair", number: num }).catch(() => null);
+  if (!r || !r.ok) return msg(r ? r.error : "Server problem — try again");
+  msg("Code requested — waiting for the bot…");
+  let tries = 0;
+  const iv = setInterval(async () => {
+    tries++;
+    const st = await loadStatus();
+    if (st && st.pairStatus === "code") { clearInterval(iv); msg(""); }
+    if (tries > 20) { clearInterval(iv); msg("The bot did not answer — check again in a moment"); }
+  }, 3000);
+};
+$("unlink").onclick = async () => {
+  if (!confirm("Unlink the bot number? Login codes will stop until a number is linked again.")) return;
+  const r = await api({ action: "waadmin", pass: PASS, op: "unlink" }).catch(() => null);
+  msg(r && r.ok ? "Unlink requested" : (r ? r.error : "Server problem"));
+  setTimeout(loadStatus, 3000);
+};
+setInterval(() => { if (PASS && !$("main").hidden) loadStatus(); }, 20000);
+</script>
+</body>
+</html>
