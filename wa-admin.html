@@ -19,6 +19,11 @@
   button:active { background: #0d4590; }
   button.red { background: #c0392b; }
   .code { font-size: 40px; font-weight: bold; letter-spacing: 6px; text-align: center; color: #1663c7; padding: 10px 0; }
+  button:disabled { background: #7fa8dd; cursor: wait; }
+  .proc { display: flex; align-items: center; gap: 10px; justify-content: center; padding: 12px 0 4px; font-size: 15px; font-weight: bold; color: #1663c7; }
+  .spin { width: 22px; height: 22px; border: 3px solid #cfe2f7; border-top-color: #1663c7; border-radius: 50%; animation: sp 0.8s linear infinite; flex: none; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .done { text-align: center; font-size: 17px; font-weight: bold; color: #0a7d2c; padding: 12px 0 4px; }
   .note { font-size: 14px; color: #456; line-height: 1.5; }
   .center { text-align: center; }
   #msg { text-align: center; font-size: 15px; min-height: 22px; margin: 8px 0; color: #c00; }
@@ -46,9 +51,11 @@
     <p class="note">If the bot number was logged out or banned, link a number again here. Enter the WhatsApp number, tap the button, then on that phone open <b>WhatsApp → ⋮ Menu → Linked devices → Link a device → “Link with phone number instead”</b> and enter the code shown here.</p>
     <input id="number" type="tel" placeholder="01XXXXXXXXX" autocomplete="tel">
     <button id="pairBtn">🔗 Get linking code</button>
+    <div id="procBox" class="proc" hidden><div class="spin"></div><span id="procText">Processing…</span></div>
+    <div id="doneBox" class="done" hidden></div>
     <div id="pairBox" hidden>
       <div class="code" id="pairCode">--------</div>
-      <p class="note center">Enter this code on the phone quickly — it expires soon. Then tap Refresh status.</p>
+      <p class="note center">Enter this code on the phone quickly — it expires soon. This page keeps Processing until the link succeeds.</p>
     </div>
   </div>
 
@@ -103,20 +110,55 @@ $("unlock").onclick = async () => {
   loadStatus();
 };
 $("refresh").onclick = loadStatus;
+let linkWatch = null;
+function setProc(on, text){
+  $("procBox").hidden = !on;
+  if (text) $("procText").textContent = text;
+  $("pairBtn").disabled = on;
+  $("pairBtn").textContent = on ? "⏳ Processing…" : "🔗 Get linking code";
+}
+function stopWatch(){ if (linkWatch) { clearInterval(linkWatch); linkWatch = null; } }
+function startLinkWatch(){
+  stopWatch();
+  let tries = 0;
+  linkWatch = setInterval(async () => {
+    tries++;
+    const st = await loadStatus();
+    if (!st) return;
+    if (st.status === "online" && st.number) {
+      stopWatch();
+      setProc(false);
+      $("pairBox").hidden = true;
+      $("doneBox").hidden = false;
+      $("doneBox").textContent = "✅ Linked successfully: " + st.number;
+      msg("");
+      return;
+    }
+    if (st.pairStatus === "code" && st.pairCode === "ERROR") {
+      stopWatch();
+      setProc(false);
+      msg("Linking failed — tap Get linking code and try again");
+      return;
+    }
+    if (st.pairStatus === "code" && st.pairCode) {
+      setProc(true, "Code ready — enter it on the phone. Waiting for the link…");
+    } else if (tries > 80) {
+      setProc(true, "Still waiting… if the phone said the code failed, close this page and try again");
+    }
+    if (tries > 200) { stopWatch(); setProc(false); msg("Still not linked — tap Get linking code to try again"); }
+  }, 3000);
+}
 $("pairBtn").onclick = async () => {
   const num = $("number").value.trim();
   if (!num) return msg("Write the WhatsApp number first");
-  msg("Asking the bot for a code…");
+  $("doneBox").hidden = true;
+  $("pairBox").hidden = true;
+  setProc(true, "Processing… asking the bot for a code");
+  msg("");
   const r = await api({ action: "waadmin", pass: PASS, op: "pair", number: num }).catch(() => null);
-  if (!r || !r.ok) return msg(r ? r.error : "Server problem — try again");
-  msg("Code requested — waiting for the bot…");
-  let tries = 0;
-  const iv = setInterval(async () => {
-    tries++;
-    const st = await loadStatus();
-    if (st && st.pairStatus === "code") { clearInterval(iv); msg(""); }
-    if (tries > 20) { clearInterval(iv); msg("The bot did not answer — check again in a moment"); }
-  }, 3000);
+  if (!r || !r.ok) { setProc(false); return msg(r ? r.error : "Server problem — try again"); }
+  setProc(true, "Processing… waiting for the bot's code");
+  startLinkWatch();
 };
 $("unlink").onclick = async () => {
   if (!confirm("Unlink the bot number? Login codes will stop until a number is linked again.")) return;
