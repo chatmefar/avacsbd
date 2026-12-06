@@ -222,25 +222,20 @@
   </div>
 </div>
 
-<!-- ===== Connect / Registration dialog (classic AVACS) ===== -->
+<!-- ===== Connect / Login dialog (classic AVACS) ===== -->
 <div id="connectModal" class="smodal" hidden>
   <div class="reg-dialog">
     <div class="settings-title"><span>Login</span><button id="regClose" class="set-x">✕</button></div>
-    <label class="reg-label sel" id="lblPhone" for="regPhone">Mobile number</label>
-    <input id="regPhone" class="reg-input" type="tel" maxlength="16" autocomplete="tel" placeholder="01XXXXXXXXX">
+    <label class="reg-label sel" id="lblUser" for="regUser">Username</label>
+    <input id="regUser" class="reg-input" maxlength="20" autocomplete="username" placeholder="Your username">
+    <label class="reg-label" id="lblPass" for="regPass">Password</label>
+    <input id="regPass" class="reg-input" type="password" maxlength="64" autocomplete="current-password" placeholder="Your password">
     <div class="reg-btns">
-      <button id="regSendCode" class="menu-btn">📲 Send code on WhatsApp</button>
+      <button id="regLogin" class="menu-btn">Login</button>
     </div>
-    <div id="codeBlock" hidden>
-      <label class="reg-label" id="lblCode" for="regCode">Code from WhatsApp</label>
-      <input id="regCode" class="reg-input" type="tel" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="6-digit code">
-      <div id="nickBlock" hidden>
-        <label class="reg-label" id="lblNick2" for="regNickNew">Choose your nick (new account)</label>
-        <input id="regNickNew" class="reg-input" maxlength="20" autocomplete="username">
-      </div>
-      <div class="reg-btns">
-        <button id="regEnter" class="menu-btn">Login</button>
-      </div>
+    <div class="reg-btns">
+      <button id="regOpenReg" class="menu-btn">Registration</button>
+      <button id="regForgot" class="menu-btn">Forgot password</button>
     </div>
   </div>
 </div>
@@ -284,7 +279,7 @@
 
 <script src="firebase-config.js"></script>
 <script src="backend-url.js"></script>
-<script type="module" src="app.js?v=204"></script>
+<script type="module" src="app.js?v=205"></script>
 
 <div id="communityModal" class="smodal" hidden>
   <div class="settings-dialog comm-dialog">

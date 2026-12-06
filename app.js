@@ -109,7 +109,7 @@ async function startSession(profile, tok){
   let homeRoom = DEFAULT_ROOMS[0];
   let place = null;
   try { place = JSON.parse(localStorage.getItem("avacsbd_place") || "null"); } catch (e) {}
-  if (justRegistered){ justRegistered = false; openRoom(homeRoom); if (!me.email && !phoneLoginFlow) setTimeout(askGmailPopup, 5000); }
+  if (justRegistered){ justRegistered = false; openRoom(homeRoom); if (!me.email) setTimeout(askGmailPopup, 5000); }
   else {
     let srvRoom = null;
     try { const sn = await profP; if (sn && sn.exists()){ const rn = (sn.val() || {}).room || ""; if (rn){ await Promise.race([loadRooms().catch(() => {}), new Promise(res => setTimeout(res, 8000))]); srvRoom = DEFAULT_ROOMS.find(x => x.name === rn) || customRooms.find(x => x.name === rn) || null; } } } catch (e) {}
@@ -210,63 +210,35 @@ function menuGo(act){
   else if (act === "exit") exitApp();
 }
 
-// ---------- Connect dialog: mobile number + WhatsApp code login ----------
-// The number alone logs in: an existing account opens; a new number creates
-// an account after the user picks a nick once. The login code is sent on
-// WhatsApp by Faruk's own bot (spare number); the backend stores only the
-// code's hash and verifies it (warequest / waverify) before issuing a session.
-let waCodeSent = false, phoneLoginFlow = false;
-function normPhone_(v){
-  const d = String(v || "").replace(/\D/g, "");
-  if (/^01\d{9}$/.test(d)) return "+880" + d.slice(1);
-  if (/^8801\d{9}$/.test(d)) return "+" + d;
-  return "";
-}
+// ---------- Connect dialog: username + password login (classic) ----------
 $("regClose").onclick = () => $("connectModal").hidden = true;
-$("regSendCode").onclick = async () => {
-  const ph = normPhone_($("regPhone").value);
-  if (!ph) return errorDialog("Write a correct mobile number");
-  const btn = $("regSendCode"); setBusy(btn, true);
-  const r = await api({ action: "warequest", phone: ph }).catch(() => null);
+$("regLogin").onclick = async () => {
+  const user = $("regUser").value.trim(), pass = $("regPass").value;
+  if (!user || !pass) return errorDialog("Write your username and password");
+  const btn = $("regLogin"); setBusy(btn, true);
+  const r = await api({ action: "login", user, pass }).catch(() => null);
   setBusy(btn, false);
-  if (r && r.ok) {
-    waCodeSent = true;
-    $("codeBlock").hidden = false; $("nickBlock").hidden = true;
-    toast("📲 Login code is being sent on WhatsApp to " + ph);
-    setTimeout(() => $("regCode").focus(), 60);
-  } else {
-    errorDialog(r ? r.error : "Server problem — try again");
+  if (!r) return errorDialog("Server problem \u2014 try again");
+  if (!r.ok) {
+    if (r.error === "User not found") return noAccountDialog(user);
+    return errorDialog(r.error);
   }
+  $("connectModal").hidden = true;
+  startSession(r.profile, r.token);
+  toast("Welcome back, " + r.profile.username + "! \uD83D\uDC4B");
 };
-$("regEnter").onclick = async () => {
-  const btn = $("regEnter");
-  if (!waCodeSent) return errorDialog("Tap 'Send code on WhatsApp' first");
-  const ph = normPhone_($("regPhone").value);
-  const code = $("regCode").value.trim();
-  if (!ph) return errorDialog("Write a correct mobile number");
-  if (!/^\d{6}$/.test(code)) return errorDialog("Write the 6-digit code from WhatsApp");
-  const nick = $("regNickNew").value.trim();
-  setBusy(btn, true);
-  const r = await api({ action: "waverify", phone: ph, code, user: nick || undefined }).catch(() => null);
-  setBusy(btn, false);
-  if (r && r.ok) {
-    waCodeSent = false;
-    phoneLoginFlow = true;
-    if (nick) justRegistered = true;
-    $("connectModal").hidden = true;
-    startSession(r.profile, r.token);
-    toast("Welcome, " + r.profile.username + "! 👋");
-    return;
-  }
-  if (r && !r.ok && r.error === "NEED_NAME") {
-    $("nickBlock").hidden = false;
-    toast("New number — choose a nick, then tap Login again");
-    setTimeout(() => $("regNickNew").focus(), 60);
-    return;
-  }
-  errorDialog(r ? r.error : "Server problem — try again");
+$("regUser").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regPass").focus(); });
+$("regPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regLogin").click(); });
+$("regOpenReg").onclick = () => {
+  $("connectModal").hidden = true;
+  $("rg2User").value = $("regUser").value.trim(); $("rg2Pass").value = ""; $("rg2Pass2").value = "";
+  $("registerModal").hidden = false;
 };
-$("regCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("regEnter").click(); });
+$("regForgot").onclick = () => {
+  $("connectModal").hidden = true;
+  $("fg2User").value = $("regUser").value.trim();
+  $("forgotModal").hidden = false;
+};
 function askGmailPopup(){ if (!me || me.email) return; $("gmInput").value = ""; $("gmailModal").hidden = false; }
 $("gmX").onclick = () => { $("gmailModal").hidden = true; };
 $("gmClose").onclick = () => { $("gmailModal").hidden = true; };
