@@ -1909,6 +1909,7 @@ function renderPmView(i){
 }
 $("pmlClose").onclick = () => { $("pmListModal").hidden = true; if ($("pmViewModal").hidden) pmDlgUser = null; };
 $("pmlChoose").onclick = () => { if (pmSel >= 0) openPmView(pmSel); else toast("Select a message first"); };
+$("pmlWrite").onclick = () => { const u = pmDlgUser; $("pmListModal").hidden = true; pmDlgUser = null; if (u) openQuickPm(u); };
 $("pmvClose").onclick = () => { $("pmViewModal").hidden = true; pmViewKey = null; if ($("pmListModal").hidden) pmDlgUser = null; };
 $("pmvAbout").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = true; $("pmListModal").hidden = true; pmViewKey = null; pmDlgUser = null; if (u) showProfile({ u }); };
 $("pmvReply").onclick = () => { const u = pmDlgUser; $("pmViewModal").hidden = true; $("pmListModal").hidden = true; pmViewKey = null; pmDlgUser = null; if (u) openQuickPm(u); };
