@@ -239,7 +239,7 @@ $("regSendCode").onclick = async () => {
     setBusy(btn, false);
     try { if (phoneVerifier) phoneVerifier.clear(); } catch (x) {}
     phoneVerifier = null; confirmRes = null;
-    errorDialog("Could not send the code — check the number and try again");
+    errorDialog("Could not send the code — check the number and try again" + (e && e.code ? " [" + e.code + "]" : ""));
   }
 };
 $("regEnter").onclick = async () => {
