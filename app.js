@@ -1624,7 +1624,8 @@ function safePhoto(v){ v = String(v == null ? "" : v); return /^(data:image\/(pn
 function todayStart(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
 const PM_KEEP_MS = 5 * 24 * 3600 * 1000; // private messages live 5 days, then auto-remove from the server
 function freshMsg(s, since){ const m = s.val(); if (!m) return null; const cut = since != null ? since : todayStart(); if (m.t && m.t < cut){ remove(s.ref); return null; } return m; }
-function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; (typeof msgBatch !== "undefined" && msgBatch ? msgBatch : $("messages")).appendChild(d); if (!(typeof msgBatch !== "undefined" && msgBatch)) $("messages").scrollTop = $("messages").scrollHeight; }
+function sysMsg(text){ const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; d.onclick = () => selectMsg(d); (typeof msgBatch !== "undefined" && msgBatch ? msgBatch : $("messages")).appendChild(d); if (!(typeof msgBatch !== "undefined" && msgBatch)) $("messages").scrollTop = $("messages").scrollHeight; }
+function selectMsg(el){ const box = $("messages"); if (!box || !el) return; const prev = box.querySelector(".msg.sel"); if (prev === el){ el.classList.remove("sel"); return; } if (prev) prev.classList.remove("sel"); el.classList.add("sel"); }
 const NICK_ICONS = ["⭐", "😊", "🌹", "💎", "🔥", "🎵", "⚡", "🦋", "🍀", "😎"];
 function nickIcon(name){ let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return NICK_ICONS[h % NICK_ICONS.length]; }
 const RANKS = [
@@ -1670,7 +1671,7 @@ function addMsg(m, target){
   const nearBottom = chatLive && (box.scrollHeight - box.scrollTop - box.clientHeight < 180);
   const own = me && m.u === me.username;
   if (!own && isIgnored(m.u)) return;
-  if (m.sys){ if (m.goUser && isIgnored(m.goUser)) return; const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); (target || msgBatch || box).appendChild(sd); if (!target && !msgBatch) trimMsgs(box); if (!target && nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
+  if (m.sys){ if (m.goUser && isIgnored(m.goUser)) return; const sd = document.createElement("div"); sd.className = "msg sys"; sd.appendChild(sysFragment(m)); sd.onclick = e => { if (e.target.closest(".sys-go, .sys-user")) return; selectMsg(sd); }; (target || msgBatch || box).appendChild(sd); if (!target && !msgBatch) trimMsgs(box); if (!target && nearBottom){ box.scrollTop = box.scrollHeight; requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); } return; }
   const d = document.createElement("div"); d.className = "msg";
   const col = cssColor(m.color);
   const time = m.t ? new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1678,6 +1679,7 @@ function addMsg(m, target){
   d.innerHTML = `${iconHtml(m, true)} <span class="nick" style="color:${col}">${esc(m.u)}</span> <span class="msg-text" style="color:${tcCol}">${esc(m.text)}</span><span class="time">${time}</span>`;
   if (settings.arabic === "On" && /[\u0600-\u06FF]/.test(m.text || "")){ const t = d.querySelector(".msg-text"); t.dir = "rtl"; t.style.display = "inline-block"; }
   const nickEl = d.querySelector(".nick");
+  d.onclick = e => { if (e.target.closest(".nick")) return; selectMsg(d); };
   if (chatMode && chatMode.type === "room") nickEl.onclick = () => { if (me) openChatMenu(m.u); };
   else nickEl.style.cursor = "default";
   (target || msgBatch || box).appendChild(d);
